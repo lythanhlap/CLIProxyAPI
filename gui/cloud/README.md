@@ -105,6 +105,7 @@ Mở http://127.0.0.1:8320, đăng ký một tài khoản hoặc đăng nhập `
 | `HOST` | | Địa chỉ lắng nghe, mặc định `0.0.0.0` |
 | `DATA_DIR` | | Thư mục dữ liệu, mặc định `./data` |
 | `TRUST_PROXY` | | `1` khi chạy sau reverse proxy (Render) để lấy IP thật |
+| `DOWNLOAD_REPO` | | Repo GitHub chứa bản cài app (mặc định `lythanhlap/CLIProxyAPI`); `/download/setup` và `/download/portable` chuyển tới bản `gui-v*` mới nhất |
 
 ## Cập nhật
 

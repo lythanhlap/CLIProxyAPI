@@ -69,6 +69,12 @@ const STATIC_ASSETS = {
   "/shell.js": ["shell.js", "text/javascript; charset=utf-8"],
   "/tour.js": ["tour.js", "text/javascript; charset=utf-8"],
 };
+// Files next to server.mjs served with byte-range support (video seeking).
+const MEDIA_ASSETS = {
+  "/black-hole.webm": ["black-hole.webm", "video/webm"],
+  "/install-guide.mp4": ["install-guide.mp4", "video/mp4"],
+  "/install-guide-poster.jpg": ["install-guide-poster.jpg", "image/jpeg"],
+};
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -122,6 +128,63 @@ export function parseLinkParams(get) {
 }
 
 // Validates and normalises options; throws with a readable message when the config is unsafe.
+// Desktop app downloads: /download/setup and /download/portable redirect to the newest "gui-v*" release asset.
+const DEFAULT_DOWNLOAD_REPO = "lythanhlap/CLIProxyAPI";
+const DOWNLOAD_CACHE_MS = 10 * 60 * 1000;
+const DOWNLOAD_KINDS = { setup: /-setup\.exe$/i, portable: /-portable\.exe$/i };
+
+// The GitHub API often rate-limits shared hosting IPs (60 calls/hour without a token), so when it fails
+// the newest tag is read from the web redirect of /releases/latest and asset URLs follow the build's
+// file names (CLIProxyUsage-<version>-setup.exe / -portable.exe). Sizes are unknown in that case.
+async function fetchGithubReleases(repo) {
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=20`, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "cliproxy-cloud" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const list = await res.json();
+    if (pickDesktopRelease(list)) return list;
+    throw new Error("no gui release in the API answer");
+  } catch (err) {
+    const res = await fetch(`https://github.com/${repo}/releases/latest`, {
+      method: "HEAD",
+      redirect: "manual",
+      headers: { "User-Agent": "cliproxy-cloud" },
+      signal: AbortSignal.timeout(8000),
+    });
+    const m = /\/releases\/tag\/(gui-v([0-9][\w.-]*))$/.exec(res.headers.get("location") || "");
+    if (!m) throw new Error(`GitHub releases: API ${err.message}; latest is not a gui release`);
+    const base = `https://github.com/${repo}/releases/download/${m[1]}/CLIProxyUsage-${m[2]}`;
+    return [
+      {
+        tag_name: m[1],
+        html_url: `https://github.com/${repo}/releases/tag/${m[1]}`,
+        assets: [
+          { name: `CLIProxyUsage-${m[2]}-setup.exe`, browser_download_url: `${base}-setup.exe` },
+          { name: `CLIProxyUsage-${m[2]}-portable.exe`, browser_download_url: `${base}-portable.exe` },
+        ],
+      },
+    ];
+  }
+}
+
+// Picks the newest published desktop release and the URLs of its installers.
+export { fetchGithubReleases };
+
+export function pickDesktopRelease(releases) {
+  const rel = (Array.isArray(releases) ? releases : []).find(
+    (r) => r && !r.draft && !r.prerelease && typeof r.tag_name === "string" && r.tag_name.startsWith("gui-v")
+  );
+  if (!rel) return null;
+  const assets = {};
+  for (const [kind, re] of Object.entries(DOWNLOAD_KINDS)) {
+    const a = (rel.assets || []).find((x) => x && re.test(String(x.name)) && /^https:\/\/github\.com\//.test(String(x.browser_download_url)));
+    if (a) assets[kind] = { url: a.browser_download_url, name: a.name, size: Number(a.size) || 0 };
+  }
+  return { version: rel.tag_name.slice("gui-v".length), page: /^https:\/\/github\.com\//.test(String(rel.html_url)) ? rel.html_url : "", assets };
+}
+
 export function resolveOptions(opts) {
   const adminUsername = String(opts.adminUsername || "admin");
   const adminPassword = opts.adminPassword == null ? "" : String(opts.adminPassword);
@@ -158,6 +221,8 @@ export function resolveOptions(opts) {
     trustProxy: Boolean(opts.trustProxy),
     now: opts.now || Date.now,
     log: opts.log || ((msg) => console.log(`[cloud] ${msg}`)),
+    downloadRepo: /^[\w.-]+\/[\w.-]+$/.test(String(opts.downloadRepo || "")) ? String(opts.downloadRepo) : DEFAULT_DOWNLOAD_REPO,
+    fetchReleases: opts.fetchReleases || null,
   };
 }
 
@@ -1069,6 +1134,38 @@ export function createCloudServer(rawOpts) {
     return sendJson(res, 202, { ok: true, command: entry });
   }
 
+  // ---------- Desktop app downloads ----------
+  const releasesPage = `https://github.com/${opts.downloadRepo}/releases/latest`;
+  let downloadCache = { at: 0, value: null, pending: null };
+  async function desktopRelease() {
+    const fresh = downloadCache.value && now() - downloadCache.at < DOWNLOAD_CACHE_MS;
+    if (fresh) return downloadCache.value;
+    if (!downloadCache.pending) {
+      downloadCache.pending = (opts.fetchReleases || fetchGithubReleases)(opts.downloadRepo)
+        .then((list) => {
+          const value = pickDesktopRelease(list);
+          downloadCache = { at: now(), value, pending: null };
+          return value;
+        })
+        .catch((err) => {
+          log(`download lookup failed: ${err.message}`);
+          // Keep serving the last known release; retry on a later request.
+          downloadCache = { ...downloadCache, pending: null };
+          return downloadCache.value;
+        });
+    }
+    return downloadCache.pending;
+  }
+
+  async function handleDownload(req, res, kind) {
+    const rel = await desktopRelease();
+    if (kind === "info") {
+      return sendJson(res, 200, rel ? { ok: true, version: rel.version, page: rel.page || releasesPage, assets: rel.assets } : { ok: false, page: releasesPage });
+    }
+    const asset = rel?.assets?.[kind];
+    return redirect(res, asset ? asset.url : rel?.page || releasesPage);
+  }
+
   // ---------- Router ----------
   async function route(req, res) {
     const url = new URL(req.url, "http://localhost");
@@ -1078,41 +1175,36 @@ export function createCloudServer(rawOpts) {
       res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
       return res.end("ok");
     }
+    if (p === "/download/setup" || p === "/download/portable" || p === "/download/info") {
+      if (req.method !== "GET" && req.method !== "HEAD") return sendJson(res, 405, { ok: false, error: "method not allowed" });
+      return handleDownload(req, res, p.slice("/download/".length));
+    }
     if (p.startsWith("/api/sync/")) return handleSync(req, res, p);
     if (p === "/api/link/exchange") {
       if (req.method !== "POST") return sendJson(res, 405, { ok: false, error: "method not allowed" });
       return handleLinkExchange(req, res);
     }
 
-    if (req.method === "GET" && p === "/black-hole.webm") {
-      const videoPath = path.join(here, "black-hole.webm");
-      if (!fs.existsSync(videoPath)) return sendJson(res, 404, { ok: false, error: "not found" });
-      const data = fs.readFileSync(videoPath);
-      const range = req.headers.range;
-      if (range) {
-        const m = /^bytes=(\d*)-(\d*)$/.exec(String(range).trim());
-        if (m) {
-          const start = m[1] ? Number(m[1]) : 0;
-          const end = m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
-          if (start <= end && start < data.length) {
-            res.writeHead(206, {
-              "Content-Type": "video/webm",
-              "Content-Range": `bytes ${start}-${end}/${data.length}`,
-              "Accept-Ranges": "bytes",
-              "Content-Length": end - start + 1,
-              "Cache-Control": "public, max-age=86400",
-            });
-            return res.end(data.subarray(start, end + 1));
-          }
+    if ((req.method === "GET" || req.method === "HEAD") && MEDIA_ASSETS[p]) {
+      const [file, type] = MEDIA_ASSETS[p];
+      const mediaPath = path.join(here, file);
+      if (!fs.existsSync(mediaPath)) return sendJson(res, 404, { ok: false, error: "not found" });
+      const data = fs.readFileSync(mediaPath);
+      const head = { "Content-Type": type, "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400" };
+      const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || "").trim());
+      if (m && (m[1] || m[2])) {
+        // "bytes=-N" asks for the last N bytes.
+        const start = m[1] ? Number(m[1]) : Math.max(0, data.length - Number(m[2]));
+        const end = m[1] && m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
+        if (start > end || start >= data.length) {
+          res.writeHead(416, { "Content-Range": `bytes */${data.length}` });
+          return res.end();
         }
+        res.writeHead(206, { ...head, "Content-Range": `bytes ${start}-${end}/${data.length}`, "Content-Length": end - start + 1 });
+        return res.end(req.method === "HEAD" ? undefined : data.subarray(start, end + 1));
       }
-      res.writeHead(200, {
-        "Content-Type": "video/webm",
-        "Accept-Ranges": "bytes",
-        "Content-Length": data.length,
-        "Cache-Control": "public, max-age=86400",
-      });
-      return res.end(data);
+      res.writeHead(200, { ...head, "Content-Length": data.length });
+      return res.end(req.method === "HEAD" ? undefined : data);
     }
 
     if (req.method === "GET" && STATIC_ASSETS[p]) {
@@ -1291,6 +1383,7 @@ export function optionsFromEnv(env) {
     maxUsers: env.MAX_USERS,
     maxRecords: env.MAX_RECORDS_PER_ACCOUNT,
     publicUrl: env.PUBLIC_URL,
+    downloadRepo: env.DOWNLOAD_REPO,
     google: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } : null,
   };
 }

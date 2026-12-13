@@ -258,7 +258,8 @@ Then open `http://127.0.0.1:8390/login`. In the local control page use
 Environment variables: `PORT` (default 10000), `HOST` (default 0.0.0.0), `ADMIN_USERNAME`
 (default `admin`), `ADMIN_PASSWORD` (required, at least 10), `SYNC_TOKEN` (required, at least
 24), `DATA_DIR` (default `./data`), `TRUST_PROXY=1` (behind Render's proxy: honour
-`X-Forwarded-For`/`X-Forwarded-Proto`).
+`X-Forwarded-For`/`X-Forwarded-Proto`), `DOWNLOAD_REPO` (default `lythanhlap/CLIProxyAPI`: the landing
+page download buttons, `/download/setup` and `/download/portable`, redirect to the newest `gui-v*` release).
 
 ## Troubleshooting
 

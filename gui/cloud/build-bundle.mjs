@@ -16,6 +16,8 @@ const files = [
   [here, "pages.mjs"],
   [here, "landing.html"],
   [here, "black-hole.webm"],
+  [here, "install-guide.mp4"],
+  [here, "install-guide-poster.jpg"],
   [here, "login.html"],
   [here, "package.json"],
   [here, "package-lock.json"],

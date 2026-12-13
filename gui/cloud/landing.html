@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#030014" />
+  <meta property="og:title" content="CLIProxy Cloud — Theo dõi AI Proxy theo thời gian thực" />
+  <meta property="og:description" content="Bảng điều khiển đám mây đồng bộ một chiều từ CLIProxyAPI — theo dõi lưu lượng token, trạng thái OAuth đa nhà cung cấp và điều khiển từ xa an toàn." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='g' cx='30%25' cy='25%25' r='80%25'%3E%3Cstop offset='0%25' stop-color='%23c084fc'/%3E%3Cstop offset='68%25' stop-color='%236d28d9'/%3E%3Cstop offset='100%25' stop-color='%23312e81'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M9 24v-6M16 24V12M23 24V7' stroke='%23fff' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
   <title>CLIProxy Cloud — Theo dõi AI Proxy theo thời gian thực</title>
   <style>
     :root {
@@ -25,7 +28,8 @@
       --good: #34d399;
       --cyan: #38bdf8;
       --amber: #fbbf24;
-      --font: "Inter", "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-heading: "AeonikPro", "Aeonik Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
       --max: 1140px;
     }
@@ -35,13 +39,18 @@
     body {
       margin: 0;
       font-family: var(--font);
+      font-weight: 400;
       background: var(--bg);
       color: var(--text);
       line-height: 1.6;
-      font-size: 15px;
+      font-size: 16px;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+    }
+    h1, h2, h3, h4 {
+      font-family: var(--font-heading);
+      font-weight: 500;
     }
     a { color: inherit; text-decoration: none; }
     button { font-family: inherit; cursor: pointer; }
@@ -152,6 +161,61 @@
       color: #fff;
       background: rgba(255, 255, 255, 0.06);
     }
+    .nav-pill a.active {
+      color: #fff;
+      background: rgba(168, 85, 247, 0.2);
+      box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.34) inset;
+    }
+    .scroll-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2px;
+      width: 100%;
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, #6366f1 0%, #c084fc 55%, #38bdf8 100%);
+      box-shadow: 0 0 12px rgba(192, 132, 252, 0.75);
+      pointer-events: none;
+    }
+    .back-to-top {
+      position: fixed;
+      right: 22px;
+      bottom: 24px;
+      z-index: 50;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #f5f3ff;
+      background:
+        linear-gradient(180deg, rgba(60, 8, 126, 0.14) 0%, rgba(60, 8, 126, 0.48) 100%),
+        rgba(15, 10, 38, 0.78);
+      border: 1px solid rgba(196, 165, 255, 0.42);
+      box-shadow:
+        inset 0 0 12px rgba(191, 151, 255, 0.32),
+        0 8px 24px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translateY(12px) scale(0.92);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .back-to-top.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .back-to-top:hover {
+      border-color: rgba(221, 202, 255, 0.75);
+      box-shadow:
+        inset 0 0 16px rgba(191, 151, 255, 0.52),
+        0 0 22px rgba(147, 51, 234, 0.42);
+      transform: translateY(-2px);
+    }
+    .back-to-top svg { width: 18px; height: 18px; }
 
     .nav-actions {
       display: flex;
@@ -196,6 +260,8 @@
       transform: translateY(-1px);
     }
     .btn-glow {
+      position: relative;
+      overflow: hidden;
       color: #f8f7ff;
       background:
         linear-gradient(180deg, rgba(60, 8, 126, 0) 0%, rgba(60, 8, 126, 0.42) 100%),
@@ -210,6 +276,22 @@
         0 4px 18px rgba(32, 10, 74, 0.55);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
+    }
+    .btn-glow::after {
+      content: "";
+      position: absolute;
+      inset: -40% auto -40% -75%;
+      width: 55%;
+      background: linear-gradient(110deg, transparent 15%, rgba(255, 255, 255, 0.26) 50%, transparent 85%);
+      transform: skewX(-18deg);
+      pointer-events: none;
+      animation: btnSheen 4.8s ease-in-out infinite;
+    }
+    @keyframes btnSheen {
+      0%, 62% { left: -75%; opacity: 0; }
+      72% { opacity: 1; }
+      92% { left: 135%; opacity: 1; }
+      100% { left: 135%; opacity: 0; }
     }
     .btn-glow:hover {
       color: #fff;
@@ -234,7 +316,8 @@
       font-size: 14.5px;
       border-radius: 12px;
     }
-    .btn svg { width: 16px; height: 16px; }
+    .btn svg { width: 16px; height: 16px; transition: transform 0.2s ease; }
+    .btn:hover svg { transform: translateX(3px); }
 
     /* ---------- Hero Section & Signature Purple Vortex ---------- */
     .hero {
@@ -243,10 +326,45 @@
       text-align: center;
       overflow: hidden;
     }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 520px;
+      background-image:
+        linear-gradient(rgba(192, 132, 252, 0.065) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(192, 132, 252, 0.065) 1px, transparent 1px);
+      background-size: 52px 52px;
+      -webkit-mask-image: radial-gradient(ellipse 68% 72% at 50% 24%, #000 0%, rgba(0, 0, 0, 0.45) 48%, transparent 82%);
+      mask-image: radial-gradient(ellipse 68% 72% at 50% 24%, #000 0%, rgba(0, 0, 0, 0.45) 48%, transparent 82%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      top: -90px;
+      left: 50%;
+      width: min(980px, 110vw);
+      height: 440px;
+      transform: translateX(-50%);
+      background:
+        radial-gradient(ellipse 58% 58% at 50% 28%, rgba(168, 85, 247, 0.24) 0%, rgba(99, 102, 241, 0.1) 46%, transparent 74%);
+      pointer-events: none;
+      z-index: 0;
+      animation: heroAurora 9s ease-in-out infinite;
+    }
+    @keyframes heroAurora {
+      0%, 100% { opacity: 0.78; transform: translateX(-50%) scale(1); }
+      50% { opacity: 1; transform: translateX(-50%) scale(1.07); }
+    }
     .hero .wrap {
+      position: relative;
+      z-index: 2;
       max-width: 1360px;
     }
     .badge {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -256,9 +374,37 @@
       font-weight: 500;
       color: var(--purple-1);
       background: linear-gradient(90deg, rgba(147, 51, 234, 0.16), rgba(99, 102, 241, 0.14));
-      border: 1px solid rgba(192, 132, 252, 0.3);
+      border: 1px solid rgba(192, 132, 252, 0.28);
       box-shadow: 0 0 24px rgba(147, 51, 234, 0.2), 0 1px 0 rgba(255, 255, 255, 0.14) inset;
       margin-bottom: 24px;
+      overflow: hidden;
+      animation: heroFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+    }
+    .badge::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: conic-gradient(from var(--badge-angle, 0deg), transparent 0deg, rgba(245, 208, 254, 0.85) 42deg, rgba(56, 189, 248, 0.55) 75deg, transparent 115deg, transparent 360deg);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      animation: badgeShimmer 5.5s linear infinite;
+    }
+    @property --badge-angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+    @keyframes badgeShimmer {
+      from { --badge-angle: 0deg; }
+      to { --badge-angle: 360deg; }
+    }
+    @keyframes heroFadeUp {
+      from { opacity: 0; transform: translateY(14px); filter: blur(5px); }
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
     }
     .badge-dot {
       width: 7px;
@@ -276,44 +422,60 @@
     .hero h1 {
       margin: 0 auto;
       max-width: 820px;
-      font-size: clamp(38px, 6.2vw, 70px);
-      font-weight: 700;
-      line-height: 1.08;
-      letter-spacing: -0.04em;
+      font-family: var(--font-heading);
+      font-size: clamp(34px, 4.3vw, 48px);
+      font-weight: 500;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
       background: linear-gradient(180deg, #ffffff 15%, rgba(235, 228, 255, 0.72) 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
+      animation: heroFadeUp 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
     }
     .hero h1 .accent {
-      background: linear-gradient(95deg, #f5d0fe 0%, #c084fc 45%, #818cf8 100%);
+      background: linear-gradient(95deg, #f5d0fe 0%, #c084fc 28%, #818cf8 52%, #e9d5ff 74%, #f5d0fe 100%);
+      background-size: 220% 100%;
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
+      animation: heroAccentFlow 7.5s linear infinite;
+    }
+    @keyframes heroAccentFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 220% 50%; }
     }
     .hero-sub {
-      margin: 20px auto 0;
-      max-width: 600px;
-      font-size: clamp(15.5px, 1.8vw, 18px);
+      margin: 14px auto 0;
+      max-width: 540px;
+      font-size: 16px;
       color: var(--text-2);
-      line-height: 1.65;
+      line-height: 1.6;
+      animation: heroFadeUp 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both;
     }
     .hero-cta {
-      margin-top: 30px;
+      margin-top: 24px;
       display: flex;
       justify-content: center;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
+      animation: heroFadeUp 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.38s both;
     }
     .hero-meta {
-      margin-top: 18px;
+      margin-top: 14px;
       display: flex;
       justify-content: center;
-      gap: 20px;
+      gap: 18px;
       flex-wrap: wrap;
       font-size: 12.5px;
       color: var(--text-3);
+      animation: heroFadeUp 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.48s both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero::after, .hero .badge, .hero .badge::before, .hero h1, .hero h1 .accent, .hero-sub, .hero-cta, .hero-meta, .btn-glow::after {
+        animation: none !important;
+      }
     }
     .hero-meta span {
       display: inline-flex;
@@ -325,8 +487,8 @@
     /* Signature Reflect 3D Black-Hole Video + Slow Inward-Drifting Stars */
     .vortex-stage {
       position: relative;
-      margin-top: 0;
-      padding-top: 295px;
+      margin-top: -12px;
+      padding-top: 270px;
     }
     .vortex {
       position: absolute;
@@ -528,17 +690,92 @@
       display: flex;
       align-items: center;
       gap: 9px;
+      width: 100%;
       padding: 8px 10px;
       border-radius: 8px;
       font-size: 12.5px;
       color: var(--text-2);
+      background: transparent;
+      border: 1px solid transparent;
+      text-align: left;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .p-nav:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.045);
     }
     .p-nav.active {
       background: rgba(168, 85, 247, 0.15);
       color: #fff;
       border: 1px solid rgba(192, 132, 252, 0.25);
     }
-    .p-nav svg { width: 15px; height: 15px; opacity: 0.85; }
+    .p-nav svg { width: 15px; height: 15px; opacity: 0.85; flex: none; }
+    .p-view { display: none; flex-direction: column; gap: 16px; }
+    .p-view.active { display: flex; }
+    .p-acc-list { display: flex; flex-direction: column; gap: 10px; }
+    .p-acc-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.024);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .p-acc-name b { display: block; font-size: 13px; color: #fff; }
+    .p-acc-name span { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
+    .p-acc-quota { display: flex; flex-direction: column; gap: 5px; }
+    .p-acc-quota small { font-size: 11px; color: var(--text-2); display: flex; justify-content: space-between; }
+    .p-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 550;
+      font-family: var(--mono);
+    }
+    .p-pill.ok { color: #6ee7b7; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(52, 211, 153, 0.26); }
+    .p-pill.warn { color: #fcd34d; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(251, 191, 36, 0.26); }
+    .p-cmd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .p-cmd-card {
+      padding: 13px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.026);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .p-cmd-card b { font-size: 12.5px; color: #fff; }
+    .p-cmd-card span { font-size: 11px; color: var(--text-3); line-height: 1.45; }
+    .p-cmd-tag {
+      align-self: flex-start;
+      margin-top: auto;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--purple-1);
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(192, 132, 252, 0.26);
+    }
+    .p-log-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-2);
+    }
+    .p-log-table th, .p-log-table td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .p-log-table th { color: var(--text-3); font-weight: 500; text-transform: uppercase; font-size: 10px; letter-spacing: 0.06em; }
+    .p-log-table tr:last-child td { border-bottom: 0; }
     .p-side-card {
       margin-top: auto;
       padding: 11px;
@@ -713,13 +950,13 @@
 
     /* ---------- Section Headers ---------- */
     section.block {
-      padding: 96px 0;
+      padding: 56px 0;
       position: relative;
     }
     .sec-head {
       text-align: center;
       max-width: 660px;
-      margin: 0 auto 56px;
+      margin: 0 auto 38px;
     }
     .sec-eyebrow {
       display: inline-block;
@@ -736,10 +973,11 @@
     }
     .sec-head h2 {
       margin: 0;
-      font-size: clamp(28px, 4vw, 44px);
-      font-weight: 700;
+      font-family: var(--font-heading);
+      font-size: clamp(28px, 3.8vw, 44px);
+      font-weight: 500;
       line-height: 1.14;
-      letter-spacing: -0.035em;
+      letter-spacing: -0.03em;
       background: linear-gradient(180deg, #ffffff 10%, rgba(226, 220, 255, 0.72) 100%);
       -webkit-background-clip: text;
       background-clip: text;
@@ -766,12 +1004,13 @@
       padding: 32px 28px;
       background: linear-gradient(180deg, rgba(10, 7, 28, 0.96) 0%, rgba(5, 3, 21, 0.98) 100%);
       transition: background 0.25s ease;
+      overflow: hidden;
     }
     .feat-card::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at 25% 15%, rgba(168, 85, 247, 0.14), transparent 62%);
+      background: radial-gradient(280px circle at var(--mx, 25%) var(--my, 15%), rgba(168, 85, 247, 0.22), transparent 65%);
       opacity: 0;
       transition: opacity 0.25s ease;
       pointer-events: none;
@@ -793,7 +1032,7 @@
     .feat-card h3 {
       margin: 0 0 8px;
       font-size: 16.5px;
-      font-weight: 650;
+      font-weight: 500;
       letter-spacing: -0.02em;
       color: #fff;
     }
@@ -920,7 +1159,7 @@
     .node-card h3 {
       margin: 0 0 6px;
       font-size: 16px;
-      font-weight: 650;
+      font-weight: 500;
     }
     .node-card p {
       margin: 0;
@@ -967,7 +1206,7 @@
       grid-template-columns: 1fr 160px 1fr;
       align-items: center;
       gap: 28px;
-      padding: 28px 0;
+      padding: 16px 0;
     }
     #securityCanvas {
       position: absolute;
@@ -1005,7 +1244,7 @@
     .sec-item h3 {
       margin: 0 0 6px;
       font-size: 15px;
-      font-weight: 650;
+      font-weight: 500;
       color: #fff;
     }
     .sec-item p {
@@ -1041,7 +1280,7 @@
 
     /* ---------- Bottom Conversion CTA (Reflect Closing Horizon) ---------- */
     .cta-section {
-      padding: 80px 0 96px;
+      padding: 48px 0 64px;
     }
     .cta-card {
       position: relative;
@@ -1068,10 +1307,11 @@
     .cta-card h2 {
       margin: 0 auto;
       max-width: 620px;
-      font-size: clamp(28px, 4.2vw, 46px);
-      font-weight: 700;
-      letter-spacing: -0.035em;
-      line-height: 1.12;
+      font-family: var(--font-heading);
+      font-size: clamp(28px, 3.8vw, 44px);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.14;
       background: linear-gradient(180deg, #ffffff 15%, rgba(233, 213, 255, 0.78) 100%);
       -webkit-background-clip: text;
       background-clip: text;
@@ -1084,27 +1324,720 @@
       font-size: 15.5px;
     }
 
-    /* ---------- Footer ---------- */
-    footer {
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      padding: 32px 0 42px;
-      font-size: 13px;
-      color: var(--text-3);
+    /* ---------- Multi-Provider Neural Routing Hub ---------- */
+    .net-stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 220px 1fr;
+      align-items: center;
+      gap: 28px;
+      padding: 16px 0;
     }
-    .foot-row {
+    #netCanvas {
+      position: absolute;
+      inset: -24px -16px;
+      width: calc(100% + 32px);
+      height: calc(100% + 48px);
+      pointer-events: none;
+      z-index: 0;
+      display: block;
+    }
+    .net-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .net-line {
+      fill: none;
+      stroke: rgba(192, 132, 252, 0.22);
+      stroke-width: 1.4;
+      transition: stroke 0.25s ease, stroke-width 0.25s ease, filter 0.25s ease;
+    }
+    .net-line.active {
+      stroke: rgba(233, 213, 255, 0.85);
+      stroke-width: 2.3;
+      filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.9));
+    }
+    .net-pulse {
+      fill: none;
+      stroke: url(#netGrad);
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-dasharray: 48 254;
+      animation: netFlow 2.9s linear infinite;
+      opacity: 0.78;
+    }
+    .net-pulse.d2 { animation-delay: -0.95s; }
+    .net-pulse.d3 { animation-delay: -1.9s; }
+    @keyframes netFlow {
+      from { stroke-dashoffset: 302; }
+      to { stroke-dashoffset: 0; }
+    }
+    .net-col {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .prov-node {
+      position: relative;
+      padding: 16px 18px;
+      border-radius: 15px;
+      background: rgba(12, 8, 34, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      overflow: hidden;
+      transition: border-color 0.24s ease, transform 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
+    }
+    .prov-node::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(168, 85, 247, 0.2), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.24s ease;
+      pointer-events: none;
+    }
+    .prov-node:hover::before, .prov-node.active::before { opacity: 1; }
+    .prov-node:hover, .prov-node.active {
+      background: rgba(19, 12, 48, 0.86);
+      border-color: rgba(192, 132, 252, 0.52);
+      transform: translateY(-2px);
+      box-shadow: 0 0 32px rgba(147, 51, 234, 0.28), inset 0 1px 0 rgba(233, 213, 255, 0.22);
+    }
+    .prov-meta { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+    .prov-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      flex: none;
+      transition: box-shadow 0.24s ease, transform 0.24s ease;
+    }
+    .prov-node:hover .prov-dot, .prov-node.active .prov-dot {
+      transform: scale(1.06);
+      box-shadow: 0 0 16px rgba(192, 132, 252, 0.45);
+    }
+    .prov-node b { display: block; font-size: 14px; color: #fff; }
+    .prov-node span { display: block; font-size: 12px; color: var(--text-3); }
+    .prov-tag {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--purple-1);
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(192, 132, 252, 0.24);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .prov-tag::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--purple-2);
+      box-shadow: 0 0 8px var(--purple-2);
+    }
+    .prov-node.active .prov-tag::before,
+    .prov-node:hover .prov-tag::before {
+      background: #6ee7b7;
+      box-shadow: 0 0 10px #34d399;
+    }
+    .net-hub {
+      position: relative;
+      z-index: 2;
+      width: 184px;
+      height: 184px;
+      margin: 0 auto;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, rgba(147, 51, 234, 0.32) 0%, rgba(15, 11, 36, 0.86) 62%, rgba(5, 3, 20, 0.94) 100%);
+      border: 1px solid rgba(192, 132, 252, 0.4);
+      box-shadow: 0 0 68px rgba(147, 51, 234, 0.4), inset 0 0 32px rgba(192, 132, 252, 0.26);
+      text-align: center;
+      padding: 18px;
+      animation: netHubBreath 4.2s ease-in-out infinite;
+    }
+    .net-hub::before {
+      content: "";
+      position: absolute;
+      inset: -14px;
+      border-radius: 50%;
+      border: 1px dashed rgba(192, 132, 252, 0.3);
+      animation: spinSlow 24s linear infinite;
+      pointer-events: none;
+    }
+    .net-hub::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      padding: 2px;
+      background: conic-gradient(from 0deg, transparent 0deg, rgba(245, 208, 254, 0.85) 48deg, rgba(56, 189, 248, 0.55) 86deg, transparent 130deg, transparent 360deg);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: spinSlow 4.8s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes netHubBreath {
+      0%, 100% {
+        box-shadow: 0 0 58px rgba(147, 51, 234, 0.34), inset 0 0 28px rgba(192, 132, 252, 0.22);
+      }
+      50% {
+        box-shadow: 0 0 86px rgba(168, 85, 247, 0.54), inset 0 0 42px rgba(216, 180, 254, 0.34);
+      }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .net-hub strong { display: block; font-size: 14.5px; color: #fff; letter-spacing: -0.02em; }
+    .net-hub small { display: block; margin-top: 4px; font-size: 11px; color: var(--purple-1); font-family: var(--mono); }
+    .net-hub-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: #a7f3d0;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+    .net-hub-live i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--good);
+      box-shadow: 0 0 8px var(--good);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    /* ---------- Quick Start / Deploy in 60s ---------- */
+    .deploy-shell {
+      border-radius: 22px;
+      border: 1px solid rgba(192, 132, 252, 0.22);
+      background: linear-gradient(180deg, rgba(12, 8, 34, 0.84) 0%, rgba(5, 3, 20, 0.95) 100%);
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+    .deploy-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.02);
+      flex-wrap: wrap;
+    }
+    .deploy-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .deploy-tabs button {
+      border: 0;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12.5px;
+      font-weight: 550;
+      padding: 6px 13px;
+      border-radius: 7px;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .deploy-tabs button.active {
+      background: rgba(168, 85, 247, 0.24);
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.3) inset;
+    }
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 550;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .copy-btn:hover {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: rgba(192, 132, 252, 0.4);
+    }
+    .copy-btn svg { width: 14px; height: 14px; }
+    .deploy-code {
+      margin: 0;
+      padding: 22px 24px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.75;
+      color: #e9e5ff;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .deploy-code .c-dim { color: var(--text-3); }
+    .deploy-code .c-key { color: #c084fc; }
+    .deploy-code .c-val { color: #6ee7b7; }
+    .deploy-code .c-cmd { color: #38bdf8; }
+    .deploy-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      background: rgba(255, 255, 255, 0.07);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .deploy-step {
+      padding: 18px 20px;
+      background: rgba(7, 4, 24, 0.92);
+    }
+    .deploy-step span {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--purple-2);
+      margin-bottom: 6px;
+    }
+    .deploy-step b { display: block; font-size: 13.5px; color: #fff; margin-bottom: 4px; }
+    .deploy-step p { margin: 0; font-size: 12.5px; color: var(--text-3); line-height: 1.55; }
+
+    /* ---------- Desktop app download ---------- */
+    .dl-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      border-radius: 22px;
+      border: 1px solid rgba(192, 132, 252, 0.22);
+      background: linear-gradient(180deg, rgba(12, 8, 34, 0.84) 0%, rgba(5, 3, 20, 0.95) 100%);
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+    .dl-main { padding: 30px 30px 26px; border-right: 1px solid rgba(255, 255, 255, 0.07); }
+    .dl-os {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11.5px; color: var(--purple-2);
+      padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(192, 132, 252, 0.25); background: rgba(147, 51, 234, 0.1);
+    }
+    .dl-os svg { width: 13px; height: 13px; }
+    .dl-main h3 { margin: 14px 0 6px; font-family: var(--font-heading); font-size: 24px; color: #fff; letter-spacing: -0.01em; }
+    .dl-main h3 span { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--purple-2); margin-left: 6px; vertical-align: middle; }
+    .dl-main > p { margin: 0 0 20px; color: var(--text-2); font-size: 14px; line-height: 1.6; }
+    .dl-buttons { display: grid; gap: 10px; }
+    .dl-btn {
+      display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.03); color: var(--text); text-decoration: none;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+    .dl-btn:hover { border-color: var(--border-hover); background: rgba(147, 51, 234, 0.1); transform: translateY(-1px); }
+    .dl-btn.primary { border-color: rgba(192, 132, 252, 0.45); background: linear-gradient(135deg, rgba(147, 51, 234, 0.32), rgba(99, 102, 241, 0.22)); }
+    .dl-btn .dl-ico {
+      flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+      background: rgba(255, 255, 255, 0.06); color: var(--purple-1);
+    }
+    .dl-btn .dl-ico svg { width: 19px; height: 19px; }
+    .dl-btn b { display: block; font-size: 14.5px; color: #fff; }
+    .dl-btn small { display: block; font-size: 12px; color: var(--text-3); margin-top: 2px; }
+    .dl-btn .dl-size { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--text-3); white-space: nowrap; }
+    .dl-video {
+      display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 11px 14px; border-radius: 14px; cursor: pointer;
+      border: 1px dashed rgba(192, 132, 252, 0.45); background: rgba(147, 51, 234, 0.06); color: var(--text); font: inherit; text-align: left;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .dl-video:hover { border-color: var(--purple-2); background: rgba(147, 51, 234, 0.14); }
+    .dl-video:focus-visible { outline: 2px solid var(--purple-2); outline-offset: 2px; }
+    .dl-video .play { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #a855f7, #6366f1); box-shadow: 0 0 22px rgba(168, 85, 247, 0.5); }
+    .dl-video .play svg { width: 15px; height: 15px; margin-left: 2px; }
+    .dl-video b { display: block; font-size: 14px; color: #fff; }
+    .dl-video small { display: block; font-size: 12px; color: var(--text-3); margin-top: 1px; }
+    .dl-video .dur { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--purple-2); }
+    .vg-modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; background: rgba(3, 0, 20, 0.82); backdrop-filter: blur(6px); }
+    .vg-modal[hidden] { display: none; }
+    .vg-box { position: relative; width: min(1040px, 100%); border-radius: 18px; overflow: hidden; border: 1px solid rgba(192, 132, 252, 0.3); background: #000; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7); }
+    .vg-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 18px; background: rgba(12, 8, 34, 0.95); color: #fff; font-size: 14px; font-weight: 600; }
+    .vg-head button { margin-left: auto; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 16px; cursor: pointer; }
+    .vg-head button:hover { border-color: var(--border-hover); }
+    .vg-box video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+    .dl-meta { margin-top: 14px; font-size: 12px; color: var(--text-3); line-height: 1.6; }
+    .dl-meta a { color: var(--purple-2); text-decoration: none; }
+    .dl-meta a:hover { text-decoration: underline; }
+    .dl-steps { margin: 0; padding: 26px 28px; list-style: none; display: grid; gap: 4px; counter-reset: dl; }
+    .dl-steps li { position: relative; padding: 12px 0 12px 46px; counter-increment: dl; }
+    .dl-steps li + li { border-top: 1px dashed rgba(255, 255, 255, 0.07); }
+    .dl-steps li::before {
+      content: counter(dl, decimal-leading-zero); position: absolute; left: 0; top: 12px;
+      width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center;
+      font-family: var(--mono); font-size: 12px; color: var(--purple-2);
+      border: 1px solid rgba(192, 132, 252, 0.28); background: rgba(147, 51, 234, 0.1);
+    }
+    .dl-steps li > b { display: block; font-size: 14px; color: #fff; margin-bottom: 3px; }
+    .dl-steps p { margin: 0; font-size: 12.8px; color: var(--text-3); line-height: 1.6; }
+    .dl-steps a { color: var(--purple-2); text-decoration: none; }
+    .dl-steps a:hover { text-decoration: underline; }
+    .dl-steps code { font-family: var(--mono); font-size: 11.5px; color: var(--purple-1); background: rgba(255, 255, 255, 0.06); padding: 1px 5px; border-radius: 5px; }
+    @media (max-width: 860px) {
+      .dl-shell { grid-template-columns: 1fr; }
+      .dl-main { border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); padding: 24px 20px; }
+      .dl-steps { padding: 18px 20px; }
+    }
+
+    /* ---------- Wall of Love (Reflect Cosmic Marquee) ---------- */
+    .love-section {
+      position: relative;
+      padding: 72px 0 60px;
+      overflow: hidden;
+    }
+    #loveCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      display: block;
+    }
+    .love-orb {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(192, 132, 252, 0.24) 0%, rgba(109, 40, 217, 0.14) 24%, rgba(10, 6, 30, 0.52) 56%, rgba(3, 0, 20, 0) 76%);
+      box-shadow:
+        inset 0 1px 0 rgba(233, 213, 255, 0.48),
+        inset 0 14px 48px rgba(147, 51, 234, 0.28),
+        0 0 110px rgba(124, 58, 237, 0.22);
+      animation: loveOrbPulse 7s ease-in-out infinite;
+    }
+    @keyframes loveOrbPulse {
+      0%, 100% {
+        box-shadow:
+          inset 0 1px 0 rgba(233, 213, 255, 0.44),
+          inset 0 14px 44px rgba(147, 51, 234, 0.24),
+          0 0 95px rgba(124, 58, 237, 0.18);
+      }
+      50% {
+        box-shadow:
+          inset 0 1px 0 rgba(245, 208, 254, 0.68),
+          inset 0 18px 60px rgba(168, 85, 247, 0.36),
+          0 0 135px rgba(147, 51, 234, 0.3);
+      }
+    }
+    .love-orb::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(192, 132, 252, 0.18);
+      -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 82%);
+      mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 82%);
+    }
+    .love-head {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .love-marquee {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    }
+    .love-row {
+      display: flex;
+      overflow: hidden;
+      width: 100%;
+    }
+    .love-track {
+      display: flex;
+      gap: 18px;
+      width: max-content;
+      will-change: transform;
+      animation: loveScrollLeft 44s linear infinite;
+    }
+    .love-row.reverse .love-track {
+      animation: loveScrollRight 48s linear infinite;
+    }
+    .love-row:hover .love-track {
+      animation-play-state: paused;
+    }
+    @keyframes loveScrollLeft {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    @keyframes loveScrollRight {
+      from { transform: translateX(-50%); }
+      to { transform: translateX(0); }
+    }
+    .love-card {
+      flex: none;
+      width: 368px;
+      padding: 22px 24px;
+      border-radius: 16px;
+      background: rgba(11, 7, 30, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.38);
+      transition: border-color 0.22s ease, background 0.22s ease;
+    }
+    .love-card:hover {
+      border-color: rgba(192, 132, 252, 0.34);
+      background: rgba(17, 11, 44, 0.84);
+    }
+    .love-author {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .love-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      flex: none;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 0 18px rgba(147, 51, 234, 0.28);
+    }
+    .love-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .love-author b {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: #f5f3ff;
+      line-height: 1.25;
+    }
+    .love-author span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+    .love-card p {
+      margin: 0;
+      font-size: 13.8px;
+      line-height: 1.62;
+      color: #cfcbe6;
+    }
+    .love-mention {
+      color: #a78bfa;
+      font-weight: 500;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .love-track, .love-row.reverse .love-track { animation: none; }
+    }
+
+    /* ---------- FAQ Accordion ---------- */
+    .faq-list {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .faq-item {
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(12, 8, 34, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      overflow: hidden;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .faq-item.open {
+      border-color: rgba(192, 132, 252, 0.34);
+      background: rgba(17, 11, 44, 0.72);
+    }
+    .faq-q {
+      width: 100%;
+      padding: 18px 22px;
+      border: 0;
+      background: transparent;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: left;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      flex-wrap: wrap;
     }
-    .foot-links {
+    .faq-q svg {
+      width: 18px;
+      height: 18px;
+      color: var(--purple-2);
+      flex: none;
+      transition: transform 0.22s ease;
+    }
+    .faq-item.open .faq-q svg { transform: rotate(180deg); }
+    .faq-a {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.28s ease;
+    }
+    .faq-a-inner {
+      padding: 0 22px 18px;
+      font-size: 13.8px;
+      color: var(--text-2);
+      line-height: 1.65;
+    }
+    .faq-a-inner code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--purple-1);
+      background: rgba(168, 85, 247, 0.14);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    /* ---------- Scroll Reveal ---------- */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      filter: blur(4px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.65s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; filter: none; transition: none; }
+      .net-pulse, .net-hub::before { animation: none; }
+    }
+
+    /* ---------- Production Multi-Column Footer ---------- */
+    footer {
+      position: relative;
+      padding: 58px 0 38px;
+      font-size: 13px;
+      color: var(--text-3);
+    }
+    footer::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(192, 132, 252, 0.28) 50%, transparent 100%);
+    }
+    .foot-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr 1fr;
+      gap: 32px;
+      padding-bottom: 36px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .foot-desc {
+      margin: 12px 0 16px;
+      max-width: 300px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-2);
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: #d1fae5;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.26);
+    }
+    .status-badge i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--good);
+      box-shadow: 0 0 8px var(--good);
+    }
+    .status-badge.offline {
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.1);
+      border-color: rgba(251, 191, 36, 0.28);
+    }
+    .status-badge.offline i { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .foot-col h4 {
+      margin: 0 0 12px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text);
+    }
+    .foot-col ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .foot-col a { color: var(--text-2); transition: color 0.18s ease; }
+    .foot-col a:hover { color: #fff; }
+    .foot-bottom {
+      padding-top: 22px;
       display: flex;
       align-items: center;
-      gap: 20px;
+      justify-content: space-between;
+      gap: 14px;
       flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-3);
     }
-    .foot-links a:hover { color: var(--text); }
 
     /* ---------- Responsive ---------- */
     @media (max-width: 960px) {
@@ -1113,19 +2046,26 @@
       .p-side { display: none; }
       .p-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .p-grid { grid-template-columns: 1fr; }
+      .p-cmd-grid { grid-template-columns: 1fr; }
       .feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .net-stage { grid-template-columns: 1fr; }
+      .net-svg { display: none; }
+      .net-hub { order: -1; }
       .portal-grid { grid-template-columns: 1fr; }
       .connector { transform: rotate(90deg); }
       .sec-orbital { grid-template-columns: 1fr; }
       .shield-orb { order: -1; margin-bottom: 8px; }
+      .deploy-steps { grid-template-columns: 1fr; }
+      .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 600px) {
       .hero { padding-top: 52px; }
       .feat-grid { grid-template-columns: 1fr; }
       .win-url { display: none; }
-      section.block { padding: 68px 0; }
+      section.block { padding: 44px 0; }
       .portal-box { padding: 30px 20px; }
       .cta-card { padding: 52px 20px; }
+      .foot-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -1150,8 +2090,11 @@
 
       <div class="nav-pill">
         <a href="#features">Tính năng</a>
+        <a href="#providers">Nhà cung cấp</a>
+        <a href="#download">Tải app</a>
         <a href="#architecture">Đồng bộ</a>
         <a href="#security">Bảo mật</a>
+        <a href="#deploy">Triển khai</a>
       </div>
 
       <div class="nav-actions">
@@ -1164,6 +2107,7 @@
         </a>
       </div>
     </nav>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
   </header>
 
   <main>
@@ -1172,7 +2116,7 @@
       <div class="wrap">
         <div class="badge">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span>CLIProxy Cloud · Giám sát Usage &amp; Tài khoản từ xa</span>
+          <span>CLIProxy Cloud · Giám sát AI Proxy từ xa</span>
         </div>
 
         <h1>
@@ -1181,32 +2125,31 @@
         </h1>
 
         <p class="hero-sub">
-          Bảng điều khiển đám mây đồng bộ trực tiếp từ máy CLIProxyAPI của bạn — theo dõi lưu lượng token,
-          trạng thái OAuth đa nhà cung cấp và điều khiển proxy từ xa trên mọi thiết bị.
+          Theo dõi lưu lượng token, trạng thái OAuth đa nhà cung cấp và điều khiển CLIProxy từ xa trên mọi thiết bị.
         </p>
 
         <div class="hero-cta">
           <a class="btn btn-glow btn-lg" href="/login">
-            Đăng nhập vào Dashboard
+            Mở Dashboard
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M5 12h14M13 5l7 7-7 7" />
             </svg>
           </a>
-          <a class="btn btn-glass btn-lg" href="#features">Khám phá tính năng</a>
+          <a class="btn btn-glass btn-lg" href="#download">Tải app cho Windows</a>
         </div>
 
         <div class="hero-meta">
           <span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
-            Lưu trữ lịch sử 90 ngày
+            Lịch sử 90 ngày
           </span>
           <span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
-            Bảo vệ bằng mật khẩu &amp; khóa brute-force
+            Chống brute-force
           </span>
           <span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
-            Zero-dependency Node.js
+            Zero-dependency
           </span>
         </div>
 
@@ -1223,29 +2166,29 @@
             <div class="preview-inner">
               <div class="preview-bar">
                 <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-                <div class="win-url">cloud.cliproxy / usage</div>
+                <div class="win-url" id="previewUrl">cloud.cliproxy / usage</div>
                 <div class="live-pill"><i></i> Local PC · Online</div>
               </div>
 
               <div class="preview-body">
-                <aside class="p-side" aria-hidden="true">
+                <aside class="p-side" role="tablist" aria-label="Chuyển màn hình xem trước">
                   <div class="p-side-title">Giám sát</div>
-                  <div class="p-nav active">
+                  <button type="button" class="p-nav active" data-view="usage" role="tab" aria-selected="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
                     Tổng quan usage
-                  </div>
-                  <div class="p-nav">
+                  </button>
+                  <button type="button" class="p-nav" data-view="accounts" role="tab" aria-selected="false">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
                     Tài khoản OAuth
-                  </div>
-                  <div class="p-nav">
+                  </button>
+                  <button type="button" class="p-nav" data-view="remote" role="tab" aria-selected="false">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
                     Điều khiển từ xa
-                  </div>
-                  <div class="p-nav">
+                  </button>
+                  <button type="button" class="p-nav" data-view="export" role="tab" aria-selected="false">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
                     Xuất báo cáo CSV
-                  </div>
+                  </button>
 
                   <div class="p-side-card">
                     <b><i></i> Đồng bộ ổn định</b>
@@ -1254,6 +2197,8 @@
                 </aside>
 
                 <div class="p-main">
+                  <!-- View 1: Usage Overview -->
+                  <div class="p-view active" data-panel="usage">
                   <div class="p-head">
                     <div>
                       <h3>Tổng quan lưu lượng</h3>
@@ -1342,6 +2287,114 @@
                       </div>
                     </div>
                   </div>
+                  </div>
+
+                  <!-- View 2: OAuth Accounts Pool -->
+                  <div class="p-view" data-panel="accounts">
+                    <div class="p-head">
+                      <div>
+                        <h3>Tài khoản OAuth &amp; Round-Robin</h3>
+                        <p>Snapshot đã ẩn toàn bộ access/refresh token · Tự động xoay vòng khi chạm hạn mức</p>
+                      </div>
+                      <span class="p-pill ok">4 / 4 Khả dụng</span>
+                    </div>
+                    <div class="p-acc-list">
+                      <div class="p-acc-row">
+                        <div class="p-acc-name"><b>Claude Pro #1</b><span>claude-sonnet-4 · OAuth</span></div>
+                        <div class="p-acc-quota">
+                          <small><span>Quota còn lại</span><span>78%</span></small>
+                          <div class="p-bar"><i style="width:78%;background:linear-gradient(90deg,#9333ea,#c084fc)"></i></div>
+                        </div>
+                        <span class="p-pill ok">Active</span>
+                      </div>
+                      <div class="p-acc-row">
+                        <div class="p-acc-name"><b>Gemini Code Assist</b><span>gemini-2.5-pro · OAuth</span></div>
+                        <div class="p-acc-quota">
+                          <small><span>Quota còn lại</span><span>91%</span></small>
+                          <div class="p-bar"><i style="width:91%;background:linear-gradient(90deg,#6366f1,#38bdf8)"></i></div>
+                        </div>
+                        <span class="p-pill ok">Active</span>
+                      </div>
+                      <div class="p-acc-row">
+                        <div class="p-acc-name"><b>OpenAI Codex #2</b><span>gpt-5-codex · WebSocket</span></div>
+                        <div class="p-acc-quota">
+                          <small><span>Quota còn lại</span><span>64%</span></small>
+                          <div class="p-bar"><i style="width:64%;background:linear-gradient(90deg,#059669,#34d399)"></i></div>
+                        </div>
+                        <span class="p-pill ok">Active</span>
+                      </div>
+                      <div class="p-acc-row">
+                        <div class="p-acc-name"><b>Claude Pro #2 (Backup)</b><span>claude-opus-4 · OAuth</span></div>
+                        <div class="p-acc-quota">
+                          <small><span>Hồi phục sau</span><span>4 phút</span></small>
+                          <div class="p-bar"><i style="width:22%;background:linear-gradient(90deg,#d97706,#fbbf24)"></i></div>
+                        </div>
+                        <span class="p-pill warn">Cooldown</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- View 3: Remote Control Queue -->
+                  <div class="p-view" data-panel="remote">
+                    <div class="p-head">
+                      <div>
+                        <h3>Hàng đợi điều khiển từ xa</h3>
+                        <p>Máy local chủ động kéo lệnh hợp lệ qua Bearer SYNC_TOKEN · Yêu cầu xác nhận mật khẩu</p>
+                      </div>
+                      <span class="p-pill ok">Polling · 10s</span>
+                    </div>
+                    <div class="p-cmd-grid">
+                      <div class="p-cmd-card">
+                        <b>Reload Proxy Config</b>
+                        <span>Áp dụng lại config.yaml mà không ngắt kết nối đang chạy.</span>
+                        <span class="p-cmd-tag">POST /commands</span>
+                      </div>
+                      <div class="p-cmd-card">
+                        <b>Force Sync Usage</b>
+                        <span>Đẩy ngay toàn bộ bản ghi usage mới nhất lên Cloud.</span>
+                        <span class="p-cmd-tag">Idempotent</span>
+                      </div>
+                      <div class="p-cmd-card">
+                        <b>Refresh OAuth Pool</b>
+                        <span>Cập nhật trạng thái quota và health của từng tài khoản.</span>
+                        <span class="p-cmd-tag">Password Guard</span>
+                      </div>
+                    </div>
+                    <div class="p-panel">
+                      <div class="p-panel-head"><span>Lịch sử lệnh gần đây</span><span>Giới hạn 10 lệnh / 10 phút</span></div>
+                      <table class="p-log-table">
+                        <thead><tr><th>Thời gian</th><th>Lệnh</th><th>Trạng thái</th><th>Độ trễ</th></tr></thead>
+                        <tbody>
+                          <tr><td>10:14:02</td><td>sync_usage_now</td><td><span style="color:#6ee7b7">completed</span></td><td>420ms</td></tr>
+                          <tr><td>09:41:18</td><td>refresh_accounts</td><td><span style="color:#6ee7b7">completed</span></td><td>680ms</td></tr>
+                          <tr><td>08:05:51</td><td>reload_config</td><td><span style="color:#6ee7b7">completed</span></td><td>290ms</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <!-- View 4: CSV Export Preview -->
+                  <div class="p-view" data-panel="export">
+                    <div class="p-head">
+                      <div>
+                        <h3>Xuất báo cáo CSV chuẩn hóa</h3>
+                        <p>Tải lịch sử 90 ngày chỉ bằng một chạm để đối chiếu chi phí hoặc nhập vào Excel / BI</p>
+                      </div>
+                      <span class="p-pill ok">UTF-8 · ~142 KB</span>
+                    </div>
+                    <div class="p-panel">
+                      <div class="p-panel-head"><span>Xem trước 4 dòng mới nhất (usage-export.csv)</span><span>GET /api/usage.csv</span></div>
+                      <table class="p-log-table">
+                        <thead><tr><th>Timestamp</th><th>Provider</th><th>Model</th><th>Input</th><th>Output</th><th>Cached</th></tr></thead>
+                        <tbody>
+                          <tr><td>10:18:44</td><td>claude</td><td>claude-sonnet-4</td><td>14,280</td><td>2,410</td><td>9,120</td></tr>
+                          <tr><td>10:17:19</td><td>gemini</td><td>gemini-2.5-pro</td><td>22,640</td><td>3,890</td><td>11,400</td></tr>
+                          <tr><td>10:15:03</td><td>codex</td><td>gpt-5-codex</td><td>8,910</td><td>1,640</td><td>3,200</td></tr>
+                          <tr><td>10:12:38</td><td>claude</td><td>claude-opus-4</td><td>31,050</td><td>4,920</td><td>18,750</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1425,6 +2478,100 @@
             <h3>Siêu nhẹ, Zero-Dependency</h3>
             <p>Vận hành hoàn toàn bằng Node.js thuần không cần thư viện ngoài, triển khai mượt mà trên Render hoặc VPS cá nhân.</p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Multi-Provider Neural Routing Hub -->
+    <section id="providers" class="block">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="sec-eyebrow">Đa nhà cung cấp · Một điểm kiểm soát</span>
+          <h2>Hợp nhất toàn bộ AI Provider qua một Router duy nhất</h2>
+          <p>
+            Điều phối OAuth Round-Robin, tự động chuyển dự phòng khi chạm rate-limit và thống kê chuẩn hóa từng token Input, Output, Cached trên mọi nhà cung cấp.
+          </p>
+        </div>
+
+        <div class="net-stage reveal" id="netStage">
+          <canvas id="netCanvas" aria-hidden="true"></canvas>
+          <svg class="net-svg" viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="netGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#c084fc" stop-opacity="0" />
+                <stop offset="50%" stop-color="#f5d0fe" stop-opacity="1" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path class="net-line" data-prov="claude" d="M 330,52 C 420,52 435,160 500,160" />
+            <path class="net-pulse" d="M 330,52 C 420,52 435,160 500,160" />
+            <path class="net-line" data-prov="gemini" d="M 330,160 L 500,160" />
+            <path class="net-pulse d2" d="M 330,160 L 500,160" />
+            <path class="net-line" data-prov="codex" d="M 330,268 C 420,268 435,160 500,160" />
+            <path class="net-pulse d3" d="M 330,268 C 420,268 435,160 500,160" />
+            <path class="net-line" data-prov="vertex" d="M 670,52 C 580,52 565,160 500,160" />
+            <path class="net-pulse d2" d="M 670,52 C 580,52 565,160 500,160" />
+            <path class="net-line" data-prov="qwen" d="M 670,160 L 500,160" />
+            <path class="net-pulse d3" d="M 670,160 L 500,160" />
+            <path class="net-line" data-prov="antigravity" d="M 670,268 C 580,268 565,160 500,160" />
+            <path class="net-pulse" d="M 670,268 C 580,268 565,160 500,160" />
+          </svg>
+
+          <div class="net-col">
+            <div class="prov-node" data-prov="claude">
+              <div class="prov-meta">
+                <div class="prov-dot" style="background:rgba(168,85,247,0.2);border-color:rgba(192,132,252,0.42)">CL</div>
+                <div><b>Anthropic Claude</b><span>Messages API · Prompt Cache</span></div>
+              </div>
+              <span class="prov-tag">OAuth Pool</span>
+            </div>
+            <div class="prov-node" data-prov="gemini">
+              <div class="prov-meta">
+                <div class="prov-dot" style="background:rgba(56,189,248,0.18);border-color:rgba(56,189,248,0.4)">GM</div>
+                <div><b>Google Gemini</b><span>Code Assist · Native Stream</span></div>
+              </div>
+              <span class="prov-tag">Auto Retry</span>
+            </div>
+            <div class="prov-node" data-prov="codex">
+              <div class="prov-meta">
+                <div class="prov-dot" style="background:rgba(52,211,153,0.16);border-color:rgba(52,211,153,0.4)">CX</div>
+                <div><b>OpenAI / Codex</b><span>Responses · WebSocket Relay</span></div>
+              </div>
+              <span class="prov-tag">Round-Robin</span>
+            </div>
+          </div>
+
+          <div class="net-hub">
+            <div>
+              <strong>CLIProxy Router</strong>
+              <small>Load Balancer · Telemetry</small>
+              <span class="net-hub-live"><i></i> Live Routing</span>
+            </div>
+          </div>
+
+          <div class="net-col">
+            <div class="prov-node" data-prov="vertex">
+              <div class="prov-meta">
+                <div class="prov-dot" style="background:rgba(99,102,241,0.22);border-color:rgba(129,140,248,0.42)">VX</div>
+                <div><b>Google Vertex AI</b><span>Enterprise Quota · Gemini &amp; Claude</span></div>
+              </div>
+              <span class="prov-tag">Multi-Region</span>
+            </div>
+            <div class="prov-node" data-prov="qwen">
+              <div class="prov-meta">
+                <div class="prov-dot" style="background:rgba(244,114,182,0.16);border-color:rgba(244,114,182,0.38)">QW</div>
+                <div><b>Qwen &amp; OpenAI-Compat</b><span>Custom Endpoints · Fallback</span></div>
+              </div>
+              <span class="prov-tag">Unified API</span>
+            </div>
+            <div class="prov-node" data-prov="antigravity">
+              <div class="prov-meta">
+                <div class="prov-dot" style="background:rgba(251,191,36,0.14);border-color:rgba(251,191,36,0.38)">AG</div>
+                <div><b>Antigravity / iFlow</b><span>Thinking Pipeline · Token Audit</span></div>
+              </div>
+              <span class="prov-tag">Live Metrics</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1539,6 +2686,365 @@
       </div>
     </section>
 
+    <!-- Desktop app download -->
+    <section id="download" class="block">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="sec-eyebrow">Ứng dụng cho máy tính</span>
+          <h2>Cài CLIProxy Usage, đăng nhập là đồng bộ</h2>
+          <p>
+            App chạy trên máy bạn: bật/tắt proxy, thêm tài khoản AI, kết nối Codex · Claude Code · Gemini CLI và gửi số liệu usage lên dashboard này.
+          </p>
+        </div>
+
+        <div class="dl-shell reveal">
+          <div class="dl-main">
+            <span class="dl-os"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>Windows 10 / 11 · 64-bit</span>
+            <h3>CLIProxy Usage <span id="dlVersion"></span></h3>
+            <p>Miễn phí, mã nguồn mở. Có kèm tour hướng dẫn từng bước ngay trên giao diện.</p>
+            <div class="dl-buttons">
+              <a class="dl-btn primary" href="/download/setup" id="dlSetup">
+                <span class="dl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
+                <span><b>Tải bộ cài (khuyên dùng)</b><small>Cài vào máy, có lối tắt trên Desktop và Start menu</small></span>
+                <span class="dl-size" id="dlSetupSize"></span>
+              </a>
+              <a class="dl-btn" href="/download/portable" id="dlPortable">
+                <span class="dl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg></span>
+                <span><b>Bản portable</b><small>Một file .exe, không cần cài đặt</small></span>
+                <span class="dl-size" id="dlPortableSize"></span>
+              </a>
+            </div>
+            <button type="button" class="dl-video" id="dlVideoBtn" aria-haspopup="dialog">
+              <span class="play"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></span>
+              <span><b>Xem video hướng dẫn cài đặt</b><small>Từ lúc tải về đến khi đăng nhập để đồng bộ</small></span>
+              <span class="dur">1:23</span>
+            </button>
+            <div class="dl-meta">
+              App chưa ký số: nếu Windows SmartScreen cảnh báo, chọn <b>More info → Run anyway</b>.
+              <a href="https://github.com/lythanhlap/CLIProxyAPI/releases/latest" id="dlNotes" target="_blank" rel="noopener">Ghi chú phát hành &amp; mã SHA-256</a>
+            </div>
+          </div>
+
+          <ol class="dl-steps">
+            <li>
+              <b>Tải proxy <code>cli-proxy-api.exe</code></b>
+              <p>Lấy bản Windows mới nhất từ <a href="https://github.com/router-for-me/CLIProxyAPI/releases/latest" target="_blank" rel="noopener">CLIProxyAPI releases</a> và giải nén vào một thư mục.</p>
+            </li>
+            <li>
+              <b>Chạy bộ cài</b>
+              <p>Bấm <b>Install</b> với thư mục mặc định. Lần đầu mở, app hỏi thư mục chứa <code>cli-proxy-api.exe</code>: chọn thư mục ở bước 01. Bản portable thì chỉ cần đặt cạnh <code>cli-proxy-api.exe</code>.</p>
+            </li>
+            <li>
+              <b>Bấm “Đăng nhập để đồng bộ”</b>
+              <p>Trong mục <b>Đồng bộ cloud</b> của app: đăng nhập hoặc đăng ký (email hay Google), bấm <b>Cho phép</b>. Máy tự nhận token riêng.</p>
+            </li>
+            <li>
+              <b>Xem usage ở mọi nơi</b>
+              <p>Mở <a href="/login">dashboard</a> trên điện thoại hay laptop khác để xem token, request và trạng thái tài khoản.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <div class="vg-modal" id="dlVideoModal" role="dialog" aria-modal="true" aria-label="Video hướng dẫn cài đặt" hidden>
+      <div class="vg-box">
+        <div class="vg-head">▶ Hướng dẫn cài CLIProxy Usage<button type="button" id="dlVideoClose" aria-label="Đóng video">✕</button></div>
+        <video id="dlVideo" controls playsinline preload="none" poster="/install-guide-poster.jpg">
+          <source src="/install-guide.mp4" type="video/mp4" />
+        </video>
+      </div>
+    </div>
+
+    <!-- Quick Start / Deploy in 60s -->
+    <section id="deploy" class="block">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="sec-eyebrow">Triển khai trong 60 giây</span>
+          <h2>Chạy ngay trên Render, VPS hoặc máy cá nhân</h2>
+          <p>
+            Không cần database ngoài, không cần cài thư viện npm — chỉ cần Node.js 20+ và hai biến môi trường bảo mật.
+          </p>
+        </div>
+
+        <div class="deploy-shell reveal">
+          <div class="deploy-bar">
+            <div class="deploy-tabs" role="tablist" aria-label="Chọn môi trường triển khai">
+              <button type="button" class="active" data-deploy="render" role="tab" aria-selected="true">Render Cloud</button>
+              <button type="button" data-deploy="node" role="tab" aria-selected="false">Self-Host Node.js</button>
+              <button type="button" data-deploy="local" role="tab" aria-selected="false">Local Preview</button>
+            </div>
+            <button type="button" class="copy-btn" id="copyDeployBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span id="copyDeployLabel">Sao chép</span>
+            </button>
+          </div>
+          <pre class="deploy-code" id="deployCode"></pre>
+          <div class="deploy-steps">
+            <div class="deploy-step">
+              <span>BƯỚC 01</span>
+              <b>Đặt mật khẩu &amp; SYNC_TOKEN</b>
+              <p>Server tự từ chối khởi động nếu mật khẩu yếu (&lt; 10 ký tự) hoặc SYNC_TOKEN ngắn (&lt; 24 ký tự).</p>
+            </div>
+            <div class="deploy-step">
+              <span>BƯỚC 02</span>
+              <b>Kết nối từ app CLIProxy Usage</b>
+              <p>Trong mục Đồng bộ cloud, đổi URL sang server của bạn (Nâng cao) rồi bấm “Đăng nhập để đồng bộ”.</p>
+            </div>
+            <div class="deploy-step">
+              <span>BƯỚC 03</span>
+              <b>Giám sát trên mọi thiết bị</b>
+              <p>Mở trình duyệt điện thoại hoặc laptop, đăng nhập quản trị để xem biểu đồ và xuất CSV tức thì.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Wall of Love (Reflect Cosmic Marquee) -->
+    <section id="wall-of-love" class="love-section">
+      <canvas id="loveCanvas" aria-hidden="true"></canvas>
+      <div class="love-orb" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="sec-head love-head reveal">
+          <span class="sec-eyebrow">Wall of love</span>
+          <h2>Được tin dùng bởi các kỹ sư AI</h2>
+          <p>Những chia sẻ thực tế từ cộng đồng đang vận hành CLIProxy mỗi ngày</p>
+        </div>
+      </div>
+
+      <div class="love-marquee reveal">
+        <!-- Row 1 -->
+        <div class="love-row">
+          <div class="love-track">
+            <article class="love-card">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Minh Khôi" loading="lazy" /></div>
+                <div><b>Minh Khôi</b><span>@minhkhoi_dev</span></div>
+              </div>
+              <p>Đừng chỉ nghe mình nói: <span class="love-mention">@cliproxy</span> thực sự kỳ diệu. Theo dõi token Claude, Gemini, Codex chung một màn hình mà không phải mở port máy nhà.</p>
+            </article>
+            <article class="love-card">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Hoàng Anh" loading="lazy" /></div>
+                <div><b>Hoàng Anh</b><span>@hoanganh_ai</span></div>
+              </div>
+              <p>Mình bật <span class="love-mention">@cliproxy</span> chạy suốt cả ngày trên Render Free. Nhìn biểu đồ Cache Hit biết ngay prompt nào đang tiết kiệm được gần 45% chi phí token.</p>
+            </article>
+            <article class="love-card">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Thảo Linh" loading="lazy" /></div>
+                <div><b>Thảo Linh</b><span>@thaolinh_eng</span></div>
+              </div>
+              <p>Khoái nhất khoản đồng bộ một chiều của <span class="love-mention">@cliproxy</span> — OAuth token nằm hoàn toàn ở local, còn mình đi ra ngoài vẫn mở điện thoại check quota tài khoản cực nhanh.</p>
+            </article>
+            <article class="love-card">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Quốc Nam" loading="lazy" /></div>
+                <div><b>Quốc Nam</b><span>@quocnam_ops</span></div>
+              </div>
+              <p>Zero-dependency Node.js, deploy lên VPS chưa tới 1 phút. <span class="love-mention">@cliproxy</span> nhẹ tênh dưới 40MB RAM mà giao diện lại đẹp như sản phẩm SaaS xịn.</p>
+            </article>
+            <article class="love-card">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Đức Phát" loading="lazy" /></div>
+                <div><b>Đức Phát</b><span>@ducphat_code</span></div>
+              </div>
+              <p>Từ lúc dùng pool Round-Robin với dashboard <span class="love-mention">@cliproxy</span>, gần như không còn cảnh đang code dở bị dính rate-limit bất ngờ nữa.</p>
+            </article>
+
+            <!-- Duplicate set for seamless infinite loop -->
+            <article class="love-card" aria-hidden="true">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Minh Khôi" loading="lazy" /></div>
+                <div><b>Minh Khôi</b><span>@minhkhoi_dev</span></div>
+              </div>
+              <p>Đừng chỉ nghe mình nói: <span class="love-mention">@cliproxy</span> thực sự kỳ diệu. Theo dõi token Claude, Gemini, Codex chung một màn hình mà không phải mở port máy nhà.</p>
+            </article>
+            <article class="love-card" aria-hidden="true">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Hoàng Anh" loading="lazy" /></div>
+                <div><b>Hoàng Anh</b><span>@hoanganh_ai</span></div>
+              </div>
+              <p>Mình bật <span class="love-mention">@cliproxy</span> chạy suốt cả ngày trên Render Free. Nhìn biểu đồ Cache Hit biết ngay prompt nào đang tiết kiệm được gần 45% chi phí token.</p>
+            </article>
+            <article class="love-card" aria-hidden="true">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Thảo Linh" loading="lazy" /></div>
+                <div><b>Thảo Linh</b><span>@thaolinh_eng</span></div>
+              </div>
+              <p>Khoái nhất khoản đồng bộ một chiều của <span class="love-mention">@cliproxy</span> — OAuth token nằm hoàn toàn ở local, còn mình đi ra ngoài vẫn mở điện thoại check quota tài khoản cực nhanh.</p>
+            </article>
+            <article class="love-card" aria-hidden="true">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Quốc Nam" loading="lazy" /></div>
+                <div><b>Quốc Nam</b><span>@quocnam_ops</span></div>
+              </div>
+              <p>Zero-dependency Node.js, deploy lên VPS chưa tới 1 phút. <span class="love-mention">@cliproxy</span> nhẹ tênh dưới 40MB RAM mà giao diện lại đẹp như sản phẩm SaaS xịn.</p>
+            </article>
+            <article class="love-card" aria-hidden="true">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Đức Phát" loading="lazy" /></div>
+                <div><b>Đức Phát</b><span>@ducphat_code</span></div>
+              </div>
+              <p>Từ lúc dùng pool Round-Robin với dashboard <span class="love-mention">@cliproxy</span>, gần như không còn cảnh đang code dở bị dính rate-limit bất ngờ nữa.</p>
+            </article>
+          </div>
+        </div>
+
+        <!-- Row 2 (Reverse direction) -->
+        <div class="love-row reverse">
+          <div class="love-track">
+            <article class="love-card">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Vũ Thành" loading="lazy" /></div>
+                <div><b>Vũ Thành</b><span>@vuthanh_ml</span></div>
+              </div>
+              <p>Mình mở <span class="love-mention">@cliproxy</span> gần như *suốt* cả ngày trên màn phụ — vừa theo dõi lưu lượng agent chạy nền, vừa biết ngay khi nào máy local rớt heartbeat.</p>
+            </article>
+            <article class="love-card">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Khánh Ly" loading="lazy" /></div>
+                <div><b>Khánh Ly</b><span>@khanhly_pm</span></div>
+              </div>
+              <p>Cuối tháng chỉ cần bấm 1 nút xuất CSV trên <span class="love-mention">@cliproxy</span> là có đủ bảng tổng hợp token Input/Output/Cached theo từng model cho cả team đối soát.</p>
+            </article>
+            <article class="love-card">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Bảo Trung" loading="lazy" /></div>
+                <div><b>Bảo Trung</b><span>@baotrung_sec</span></div>
+              </div>
+              <p>Rất ấn tượng với độ kỹ lưỡng của <span class="love-mention">@cliproxy</span>: scrypt + timing-safe, khóa brute-force 15 phút, strict CSP có nonce và sanitize toàn bộ snapshot trước khi đẩy lên cloud.</p>
+            </article>
+            <article class="love-card">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Ngọc Huy" loading="lazy" /></div>
+                <div><b>Ngọc Huy</b><span>@ngochuy_io</span></div>
+              </div>
+              <p>Hôm trước máy ở nhà bị rớt Wi-Fi 2 tiếng, cứ tưởng hụt log usage nhưng lúc có mạng lại <span class="love-mention">@cliproxy</span> tự đẩy bù đủ không thiếu 1 record nào.</p>
+            </article>
+            <article class="love-card">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Tuấn Minh" loading="lazy" /></div>
+                <div><b>Tuấn Minh</b><span>@tuanminh_dev</span></div>
+              </div>
+              <p>Thiết kế dark mode tối giản, tốc độ phản hồi tức thì. Hiếm thấy công cụ self-hosted nào như <span class="love-mention">@cliproxy</span> làm chỉn chu cả trải nghiệm lẫn bảo mật.</p>
+            </article>
+
+            <!-- Duplicate set for seamless infinite loop -->
+            <article class="love-card" aria-hidden="true">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAYEBQUFBAYFBQUHBgYHCQ8KCQgICRMNDgsPFhMXFxYTFRUYGyMeGBohGhUVHikfISQlJygnGB0rLismLiMmJyb/2wBDAQYHBwkICRIKChImGRUZJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJib/wAARCABgAGADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD5271Ig9qTHIqWPrWhAoH0pQtHenqppFWGlec4pcfT8qcW+bYmGIGSNwB+lV7uUqCwdU9Yzw4pNgTqMjtilYY9KxluAH8xAUkB5x0Ye4rSW8QkK2ATjBzwaaAlZeM8VEw9hU5qJqYiFvSgDkUrdc04dRQIQCngc1GASwxUwGDSGh4XNS9FJ44HemR8nFTlFZWUjIIxigoveAvB+r+KryRk/cQBgHlYdPXAr2NfgtokMCNcSSXEmMmR25aofhTNbaN4UsJpxO/2stMoiiLsBnA4HfivQovE+k6h+7haeLy/9Yk8ZjYY9jXkVKk3J2eh7NCjTUVdXbPIfEXw20KKJ/LjMcnRdp6V5F4o0KTSLvyQ7PDjKbuw719D+KPEehtdPbWwuZ3HJaGEuF+pHSuA8caauseGRrFtzHACJFYYbritsL7RvUjFQpte6tTzmxbzbVGJ9s/SnunNR6ZEYrRUbrk1akAAr0TyCoy4NNxyKlZfzpmBuFMQ0cMPpUuM8mohnipVz1pDRInXpWho4gbVbNLrHkNMiyZGRtLAGs9c9KmQehwfX0pNXRSdnc+l9G8LSS+HLSwSWW2a0DRtHBKYtwDEAFhyBU3hvwjFoVrdi8uWv5XicDzpDIQMHqx6ms7wX4muL/w5FfW6lWkBSTe2SJFADH6E8/jUmp6q405zpfiWwDPCQ4mKks5PLFs8AeleG07uLPoocrSkjlbXw0dV0nZZTzwSJKfNEVy0WSCeDgcjkZz6Cq99os9j4Z1iynuWuGeA5ZiCcjng9zgVH4d126sLyRZ9VtLqSVNoS3AAYjucHrzTdR1wHS7271CMyRocGIHG/cQMV14dyVS3QxqKHLc801WO1hlijtV2xCJSvGCQeQT74PWqJBzxVi+n+1Xk1wV2iRiVX+6vYfgMCoHJUV6MVZaniVGpSbWxE49TUGVDU6RyTUDH5qozFBp6sw4qEGnoxzSBFxGBHvTweagQ+lPLBeWIUDuaCjt/h34im067OlMGa2u33AKMlXx/UCvWtRtba509bnT7mxtg6DDiFXDDtxjrXhXgINe+MNNigIHlP5zM391Rkge5r0vxh4dgWOW4gmubUffU27HaSexX+teXiUlV03PXwlSXs/QxbmGLT3nljngacgr5yoob6DHSuf8AERmXQbY7iUluCCPXC5z+tV4dLvNzLukc9y5zirvia6tLLwVLaXLH7Q0gMBB+YP6j+tbUXFS8yat5Rd9DkicDpUbk4qpaakrqFnADHuOlWJGDcg8V3nkkLnmoj96nOaYOvNBIlSqAFyTjFQ57U2Z9qqvqeaAHtcn/AJZDHuaiy7nczFj70wEZx6U4dOaBl7RNTutG1a21S0I8+2fcFb7rjoVPsRkV69H8TvDl9Yoty11p9zj5kaLzFX2DDr+IFeJZphHPBI+lYVKMKmrN6dedP4T0/WPHGgW9ts0yO4vpnJLlo/KXP1PP6V5rq+oXur3ZubtwSOEReFQegFQ4B98dzQR27U4Uow2FUrTnuQqlWYJ5IuPvL/dNMUUvBXNamJdDLIu6M59QeoqItzVWKQpJuH3QatSYyHX7rc/T2q91cBqvUFxJ+89gRUw9cVTlOSc1IiWM7mY1ITUEDDZgfU1LQMWm59KRjSJ9KQElHaimk0ADNtVj7VHK2PLjHcZNNkbjFQyMfNTsMc/SgCSRsMsY9OatQPuiKH+E5FUAT80rDr0FT2pIbB7immB//9k=" alt="Vũ Thành" loading="lazy" /></div>
+                <div><b>Vũ Thành</b><span>@vuthanh_ml</span></div>
+              </div>
+              <p>Mình mở <span class="love-mention">@cliproxy</span> gần như *suốt* cả ngày trên màn phụ — vừa theo dõi lưu lượng agent chạy nền, vừa biết ngay khi nào máy local rớt heartbeat.</p>
+            </article>
+            <article class="love-card" aria-hidden="true">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Khánh Ly" loading="lazy" /></div>
+                <div><b>Khánh Ly</b><span>@khanhly_pm</span></div>
+              </div>
+              <p>Cuối tháng chỉ cần bấm 1 nút xuất CSV trên <span class="love-mention">@cliproxy</span> là có đủ bảng tổng hợp token Input/Output/Cached theo từng model cho cả team đối soát.</p>
+            </article>
+            <article class="love-card" aria-hidden="true">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Bảo Trung" loading="lazy" /></div>
+                <div><b>Bảo Trung</b><span>@baotrung_sec</span></div>
+              </div>
+              <p>Rất ấn tượng với độ kỹ lưỡng của <span class="love-mention">@cliproxy</span>: scrypt + timing-safe, khóa brute-force 15 phút, strict CSP có nonce và sanitize toàn bộ snapshot trước khi đẩy lên cloud.</p>
+            </article>
+            <article class="love-card" aria-hidden="true">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Ngọc Huy" loading="lazy" /></div>
+                <div><b>Ngọc Huy</b><span>@ngochuy_io</span></div>
+              </div>
+              <p>Hôm trước máy ở nhà bị rớt Wi-Fi 2 tiếng, cứ tưởng hụt log usage nhưng lúc có mạng lại <span class="love-mention">@cliproxy</span> tự đẩy bù đủ không thiếu 1 record nào.</p>
+            </article>
+            <article class="love-card" aria-hidden="true">
+              <div class="love-author">
+                <div class="love-avatar"><img src="data:image/jpeg;base64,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" alt="Tuấn Minh" loading="lazy" /></div>
+                <div><b>Tuấn Minh</b><span>@tuanminh_dev</span></div>
+              </div>
+              <p>Thiết kế dark mode tối giản, tốc độ phản hồi tức thì. Hiếm thấy công cụ self-hosted nào như <span class="love-mention">@cliproxy</span> làm chỉn chu cả trải nghiệm lẫn bảo mật.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Accordion -->
+    <section id="faq" class="block">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="sec-eyebrow">Câu hỏi thường gặp</span>
+          <h2>Minh bạch từng cơ chế vận hành</h2>
+          <p>Những câu hỏi quan trọng nhất về bảo mật dữ liệu, độ ổn định đồng bộ và chi phí vận hành.</p>
+        </div>
+
+        <div class="faq-list reveal">
+          <div class="faq-item open">
+            <button type="button" class="faq-q" aria-expanded="true">
+              <span>Cloud Dashboard có lưu API key hay OAuth token gốc không?</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="faq-a" style="max-height:220px;">
+              <div class="faq-a-inner">
+                Tuyệt đối không. Toàn bộ OAuth token và API key chỉ nằm cục bộ trên máy chạy <code>CLIProxyAPI</code>. Máy local chỉ gửi số liệu token, model, trạng thái tài khoản đã ẩn bí mật (sanitized) qua <code>Bearer SYNC_TOKEN</code>.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q" aria-expanded="false">
+              <span>Nếu máy local mất mạng tạm thời thì có bị mất dữ liệu usage không?</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-inner">
+                Không. Dữ liệu usage luôn được ghi vào file cục bộ trên máy local trước. Khi có mạng trở lại, bộ đồng bộ tự đối chiếu <code>epoch</code> và <code>lastTs</code> để đẩy bù phần còn thiếu và tự động chống trùng lặp (dedupe).
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q" aria-expanded="false">
+              <span>Lịch sử usage trên Cloud được lưu trữ trong bao lâu?</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-inner">
+                Mặc định lưu giữ <strong>90 ngày</strong> dưới dạng JSONL siêu nhẹ kèm tự động cắt gọn bản ghi cũ. Bạn có thể xuất toàn bộ dữ liệu sang file <code>CSV</code> bất kỳ lúc nào để lưu trữ dài hạn.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q" aria-expanded="false">
+              <span>Chạy trên Render Free hoặc VPS cấu hình thấp có mượt không?</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-inner">
+                Rất mượt. Server viết bằng <strong>Node.js thuần không thư viện ngoài</strong> (0 dependencies), tiêu thụ dưới ~40MB RAM và hỗ trợ sẵn file <code>render.yaml</code> để deploy 1 chạm.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q" aria-expanded="false">
+              <span>Tính năng điều khiển từ xa được bảo vệ như thế nào?</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-inner">
+                Mặc định tắt trên máy local. Khi bật, mọi lệnh gửi từ Cloud đều bị giới hạn danh sách hành động an toàn (allowlist), yêu cầu xác nhận lại mật khẩu quản trị, kiểm tra Same-Origin CSRF và giới hạn tối đa 10 lệnh / 10 phút.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Bottom Conversion CTA -->
     <section class="cta-section">
       <div class="wrap">
@@ -1561,25 +3067,69 @@
 
   <footer>
     <div class="wrap">
-      <div class="foot-row">
-        <div class="brand">
-          <span class="brand-icon" style="width:26px;height:26px;border-radius:7px;" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="width:14px;height:14px;">
-              <path d="M6 19V13M12 19V8M18 19V4" />
-            </svg>
-          </span>
-          <span>CLIProxy Cloud</span>
+      <div class="foot-grid">
+        <div>
+          <a class="brand" href="/">
+            <span class="brand-icon" style="width:28px;height:28px;border-radius:8px;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="width:15px;height:15px;">
+                <path d="M6 19V13M12 19V8M18 19V4" />
+              </svg>
+            </span>
+            <span>CLIProxy</span>
+            <small>Cloud</small>
+          </a>
+          <p class="foot-desc">
+            Bảng giám sát lưu lượng AI Proxy và tài khoản OAuth theo thời gian thực — gọn nhẹ, bảo mật nhiều lớp, đồng bộ một chiều không cần mở port.
+          </p>
+          <a class="status-badge" id="footHealth" href="/healthz">
+            <i></i>
+            <span id="footHealthText">Đang kiểm tra trạng thái...</span>
+          </a>
         </div>
-        <div class="foot-links">
-          <a href="#features">Tính năng</a>
-          <a href="#architecture">Đồng bộ</a>
-          <a href="#security">Bảo mật</a>
-          <a href="/healthz">Trạng thái</a>
-          <a href="/login">Đăng nhập</a>
+
+        <div class="foot-col">
+          <h4>Sản phẩm</h4>
+          <ul>
+            <li><a href="#features">Tính năng cốt lõi</a></li>
+            <li><a href="#providers">Đa nhà cung cấp</a></li>
+            <li><a href="#architecture">Kiến trúc đồng bộ</a></li>
+            <li><a href="/login">Mở Dashboard</a></li>
+          </ul>
         </div>
+
+        <div class="foot-col">
+          <h4>Triển khai</h4>
+          <ul>
+            <li><a href="#download">Tải app Windows</a></li>
+            <li><a href="#deploy">Cài đặt trong 60s</a></li>
+            <li><a href="#deploy">Render Cloud</a></li>
+            <li><a href="#deploy">Self-Host Node.js</a></li>
+            <li><a href="#faq">Câu hỏi thường gặp</a></li>
+          </ul>
+        </div>
+
+        <div class="foot-col">
+          <h4>Bảo mật &amp; Hệ thống</h4>
+          <ul>
+            <li><a href="#security">Bảo mật nhiều lớp</a></li>
+            <li><a href="/healthz">Endpoint /healthz</a></li>
+            <li><a href="/login">Đăng nhập quản trị</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="foot-bottom">
+        <span>CLIProxy Cloud · Zero-Dependency Node.js Telemetry Dashboard</span>
+        <span>Protected by Scrypt · Strict CSP · Same-Origin CSRF Guard</span>
       </div>
     </div>
   </footer>
+
+  <button type="button" class="back-to-top" id="backToTop" aria-label="Quay lên đầu trang" title="Lên đầu trang">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 19V5M5 12l7-7 7 7" />
+    </svg>
+  </button>
 
   <script>
     (function () {
@@ -1670,6 +3220,450 @@
           applyRange(this.getAttribute("data-range"));
         });
       }
+
+      /* Interactive Preview Sidebar Switcher */
+      (function initPreviewViews() {
+        var navs = document.querySelectorAll(".p-side .p-nav[data-view]");
+        var panels = document.querySelectorAll(".p-main .p-view[data-panel]");
+        var urlEl = document.getElementById("previewUrl");
+        var urlMap = {
+          usage: "cloud.cliproxy / usage",
+          accounts: "cloud.cliproxy / accounts",
+          remote: "cloud.cliproxy / remote",
+          export: "cloud.cliproxy / export.csv"
+        };
+        function showView(key) {
+          for (var j = 0; j < navs.length; j++) {
+            var active = navs[j].getAttribute("data-view") === key;
+            navs[j].classList.toggle("active", active);
+            navs[j].setAttribute("aria-selected", active ? "true" : "false");
+          }
+          for (var k = 0; k < panels.length; k++) {
+            panels[k].classList.toggle("active", panels[k].getAttribute("data-panel") === key);
+          }
+          if (urlEl && urlMap[key]) urlEl.textContent = urlMap[key];
+        }
+        for (var j = 0; j < navs.length; j++) {
+          navs[j].addEventListener("click", function () {
+            showView(this.getAttribute("data-view"));
+          });
+        }
+      })();
+
+      /* Bento Card Mouse-Follow Spotlight */
+      (function initSpotlight() {
+        var cards = document.querySelectorAll(".feat-card");
+        for (var c = 0; c < cards.length; c++) {
+          cards[c].addEventListener("pointermove", function (e) {
+            var r = this.getBoundingClientRect();
+            this.style.setProperty("--mx", (e.clientX - r.left) + "px");
+            this.style.setProperty("--my", (e.clientY - r.top) + "px");
+          }, { passive: true });
+        }
+      })();
+
+      /* Provider Neural Hub Hover Highlight + Auto Round-Robin Cycle + Live Canvas Packets */
+      (function initProviderHub() {
+        var stage = document.getElementById("netStage");
+        var canvas = document.getElementById("netCanvas");
+        var nodes = document.querySelectorAll(".prov-node[data-prov]");
+        var lines = document.querySelectorAll(".net-line[data-prov]");
+        if (!stage || !nodes.length) return;
+
+        var keys = ["claude", "gemini", "codex", "vertex", "qwen", "antigravity"];
+        var activeProv = "claude";
+        var hovering = false;
+
+        function setProv(key) {
+          activeProv = key;
+          for (var j = 0; j < nodes.length; j++) {
+            nodes[j].classList.toggle("active", key && nodes[j].getAttribute("data-prov") === key);
+          }
+          for (var k = 0; k < lines.length; k++) {
+            lines[k].classList.toggle("active", key && lines[k].getAttribute("data-prov") === key);
+          }
+        }
+
+        for (var j = 0; j < nodes.length; j++) {
+          nodes[j].addEventListener("mouseenter", function () {
+            hovering = true;
+            setProv(this.getAttribute("data-prov"));
+          });
+          nodes[j].addEventListener("mouseleave", function () {
+            hovering = false;
+            setProv(null);
+          });
+          nodes[j].addEventListener("pointermove", function (e) {
+            var r = this.getBoundingClientRect();
+            this.style.setProperty("--mx", (e.clientX - r.left) + "px");
+            this.style.setProperty("--my", (e.clientY - r.top) + "px");
+          }, { passive: true });
+        }
+
+        // Auto-cycle active provider to visualize live round-robin load balancing
+        var rm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!rm) {
+          var cycleIdx = 0;
+          setProv(keys[0]);
+          setInterval(function () {
+            if (hovering) return;
+            cycleIdx = (cycleIdx + 1) % keys.length;
+            setProv(keys[cycleIdx]);
+          }, 2200);
+        }
+
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        var visible = true;
+        if ("IntersectionObserver" in window) {
+          var io = new IntersectionObserver(function (entries) {
+            for (var e = 0; e < entries.length; e++) visible = entries[e].isIntersecting;
+          }, { rootMargin: "120px" });
+          io.observe(stage);
+        }
+
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var conduits = [
+          { key: "claude", sx: 0.33, sy: 0.19, c1x: 0.42, c1y: 0.19, c2x: 0.44, c2y: 0.50, col: "192,132,252" },
+          { key: "gemini", sx: 0.33, sy: 0.50, c1x: 0.41, c1y: 0.50, c2x: 0.45, c2y: 0.50, col: "56,189,248" },
+          { key: "codex", sx: 0.33, sy: 0.81, c1x: 0.42, c1y: 0.81, c2x: 0.44, c2y: 0.50, col: "52,211,153" },
+          { key: "vertex", sx: 0.67, sy: 0.19, c1x: 0.58, c1y: 0.19, c2x: 0.56, c2y: 0.50, col: "129,140,248" },
+          { key: "qwen", sx: 0.67, sy: 0.50, c1x: 0.59, c1y: 0.50, c2x: 0.55, c2y: 0.50, col: "244,114,182" },
+          { key: "antigravity", sx: 0.67, sy: 0.81, c1x: 0.58, c1y: 0.81, c2x: 0.56, c2y: 0.50, col: "251,191,36" }
+        ];
+
+        var packets = [];
+        for (var p = 0; p < 18; p++) {
+          packets.push({
+            ci: p % conduits.length,
+            t: Math.random(),
+            dir: p % 2 === 0 ? 1 : -1,
+            speed: 0.0045 + Math.random() * 0.0045,
+            size: 2.0 + Math.random() * 1.6
+          });
+        }
+
+        function bezierPt(c, t, w, h) {
+          var mt = 1 - t;
+          var x0 = c.sx * w, y0 = c.sy * h;
+          var x1 = c.c1x * w, y1 = c.c1y * h;
+          var x2 = c.c2x * w, y2 = c.c2y * h;
+          var x3 = 0.5 * w, y3 = 0.5 * h;
+          var x = mt * mt * mt * x0 + 3 * mt * mt * t * x1 + 3 * mt * t * t * x2 + t * t * t * x3;
+          var y = mt * mt * mt * y0 + 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t * t * t * y3;
+          return { x: x, y: y };
+        }
+
+        function drawNet(ts) {
+          if (visible) {
+            var rect = canvas.getBoundingClientRect();
+            var w = Math.max(1, Math.floor(rect.width * dpr));
+            var h = Math.max(1, Math.floor(rect.height * dpr));
+            if (canvas.width !== w || canvas.height !== h) {
+              canvas.width = w;
+              canvas.height = h;
+            }
+            ctx.clearRect(0, 0, w, h);
+
+            var cx = w * 0.5, cy = h * 0.5;
+            var time = ts * 0.001;
+
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+
+            // Expanding radar pulse waves from central router hub
+            for (var rw = 0; rw < 3; rw++) {
+              var prog = ((time * 0.36) + rw / 3) % 1;
+              var rad = (88 + prog * 190) * dpr;
+              var alpha = Math.pow(1 - prog, 1.8) * 0.24;
+              ctx.beginPath();
+              ctx.arc(cx, cy, rad, 0, 6.283);
+              ctx.strokeStyle = "rgba(192,132,252," + alpha.toFixed(3) + ")";
+              ctx.lineWidth = (1.6 - prog * 0.8) * dpr;
+              ctx.stroke();
+            }
+
+            // Streaming colored data packets along each provider conduit
+            for (var i = 0; i < packets.length; i++) {
+              var pk = packets[i];
+              var c = conduits[pk.ci];
+              var boosted = activeProv === c.key;
+              pk.t += pk.speed * pk.dir * (boosted ? 1.55 : 1);
+              if (pk.t > 1) pk.t = 0;
+              if (pk.t < 0) pk.t = 1;
+
+              var pt = bezierPt(c, pk.t, w, h);
+              var prevT = Math.max(0, Math.min(1, pk.t - pk.dir * 0.08));
+              var ptPrev = bezierPt(c, prevT, w, h);
+
+              // Glowing tail
+              var tg = ctx.createLinearGradient(ptPrev.x, ptPrev.y, pt.x, pt.y);
+              tg.addColorStop(0, "rgba(" + c.col + ",0)");
+              tg.addColorStop(1, "rgba(" + c.col + "," + (boosted ? "0.85" : "0.48") + ")");
+              ctx.strokeStyle = tg;
+              ctx.lineWidth = (boosted ? 2.4 : 1.5) * dpr;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(ptPrev.x, ptPrev.y);
+              ctx.lineTo(pt.x, pt.y);
+              ctx.stroke();
+
+              // Bright packet orb
+              var r = pk.size * (boosted ? 1.35 : 1) * dpr;
+              var og = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, r * 3.2);
+              og.addColorStop(0, "rgba(255,255,255," + (boosted ? "0.95" : "0.7") + ")");
+              og.addColorStop(0.35, "rgba(" + c.col + "," + (boosted ? "0.72" : "0.42") + ")");
+              og.addColorStop(1, "rgba(" + c.col + ",0)");
+              ctx.fillStyle = og;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, r * 3.2, 0, 6.283);
+              ctx.fill();
+            }
+
+            ctx.restore();
+          }
+          if (!rm) requestAnimationFrame(drawNet);
+        }
+        requestAnimationFrame(drawNet);
+      })();
+
+      /* Desktop app download: show the latest version and file sizes */
+      (function initDownload() {
+        var ver = document.getElementById("dlVersion");
+        if (!ver || !window.fetch) return;
+        var mb = function (n) { return n > 0 ? (n / 1048576).toFixed(0) + " MB" : ""; };
+        fetch("/download/info").then(function (r) { return r.json(); }).then(function (d) {
+          if (!d || !d.ok) return;
+          ver.textContent = "v" + d.version;
+          var a = d.assets || {};
+          if (a.setup) document.getElementById("dlSetupSize").textContent = mb(a.setup.size);
+          if (a.portable) document.getElementById("dlPortableSize").textContent = mb(a.portable.size);
+          if (d.page) document.getElementById("dlNotes").href = d.page;
+        }).catch(function () {});
+      })();
+
+      /* Install guide video in a modal */
+      (function initGuideVideo() {
+        var btn = document.getElementById("dlVideoBtn");
+        var modal = document.getElementById("dlVideoModal");
+        var video = document.getElementById("dlVideo");
+        var closeBtn = document.getElementById("dlVideoClose");
+        if (!btn || !modal || !video) return;
+        function open() {
+          modal.hidden = false;
+          document.body.style.overflow = "hidden";
+          closeBtn.focus();
+          var p = video.play();
+          if (p && p.catch) p.catch(function () {});
+        }
+        function close() {
+          if (modal.hidden) return;
+          video.pause();
+          modal.hidden = true;
+          document.body.style.overflow = "";
+          btn.focus();
+        }
+        btn.addEventListener("click", open);
+        closeBtn.addEventListener("click", close);
+        modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+      })();
+
+      /* Quick Start / Deploy Snippets + Copy */
+      (function initDeployTabs() {
+        var codeEl = document.getElementById("deployCode");
+        var tabBtns = document.querySelectorAll(".deploy-tabs button[data-deploy]");
+        var copyBtn = document.getElementById("copyDeployBtn");
+        var copyLabel = document.getElementById("copyDeployLabel");
+        if (!codeEl) return;
+
+        var snippets = {
+          render: {
+            raw: "# 1. Push dist-bundle lên GitHub và chọn New Blueprint trên Render\n# 2. Render tự đọc render.yaml, bạn chỉ cần điền 2 biến môi trường:\nADMIN_USERNAME=admin\nADMIN_PASSWORD=<mat-khau-manh-toi-thieu-10-ky-tu>\nSYNC_TOKEN=<chuoi-ngau-nhien-toi-thieu-24-ky-tu>\n\n# 3. Truy cập https://<your-service>.onrender.com/healthz để kiểm tra",
+            html: '<span class="c-dim"># 1. Push dist-bundle lên GitHub và chọn New Blueprint trên Render</span>\n' +
+              '<span class="c-dim"># 2. Render tự đọc render.yaml, bạn chỉ cần điền 2 biến môi trường:</span>\n' +
+              '<span class="c-key">ADMIN_USERNAME</span>=<span class="c-val">admin</span>\n' +
+              '<span class="c-key">ADMIN_PASSWORD</span>=<span class="c-val">&lt;mat-khau-manh-toi-thieu-10-ky-tu&gt;</span>\n' +
+              '<span class="c-key">SYNC_TOKEN</span>=<span class="c-val">&lt;chuoi-ngau-nhien-toi-thieu-24-ky-tu&gt;</span>\n\n' +
+              '<span class="c-dim"># 3. Truy cập https://&lt;your-service&gt;.onrender.com/healthz để kiểm tra</span>'
+          },
+          node: {
+            raw: "# Yêu cầu Node.js 20+ (không cần npm install)\ncd gui/cloud/dist-bundle\nADMIN_USERNAME=admin \\\nADMIN_PASSWORD=\"YourStrongPass#2026\" \\\nSYNC_TOKEN=\"$(node -e 'console.log(require(\"crypto\").randomBytes(24).toString(\"hex\"))')\" \\\nPORT=8320 node server.mjs",
+            html: '<span class="c-dim"># Yêu cầu Node.js 20+ (không cần npm install)</span>\n' +
+              '<span class="c-cmd">cd</span> gui/cloud/dist-bundle\n' +
+              '<span class="c-key">ADMIN_USERNAME</span>=<span class="c-val">admin</span> \\\n' +
+              '<span class="c-key">ADMIN_PASSWORD</span>=<span class="c-val">"YourStrongPass#2026"</span> \\\n' +
+              '<span class="c-key">SYNC_TOKEN</span>=<span class="c-val">"$(node -e \'console.log(require(\\"crypto\\").randomBytes(24).toString(\\"hex\\"))\')"</span> \\\n' +
+              '<span class="c-key">PORT</span>=<span class="c-val">8320</span> <span class="c-cmd">node server.mjs</span>'
+          },
+          local: {
+            raw: "# Chạy nhanh bản xem trước trên Windows bằng script có sẵn\n.\\start-cloud-local.bat\n\n# Hoặc build lại bundle mới nhất trước khi khởi chạy:\nnode gui/cloud/build-bundle.mjs\nnode --test gui/tests/cloud-server.test.mjs",
+            html: '<span class="c-dim"># Chạy nhanh bản xem trước trên Windows bằng script có sẵn</span>\n' +
+              '<span class="c-cmd">.\\start-cloud-local.bat</span>\n\n' +
+              '<span class="c-dim"># Hoặc build lại bundle mới nhất trước khi khởi chạy:</span>\n' +
+              '<span class="c-cmd">node</span> gui/cloud/build-bundle.mjs\n' +
+              '<span class="c-cmd">node --test</span> gui/tests/cloud-server.test.mjs'
+          }
+        };
+
+        var currentKey = "render";
+        function applySnippet(key) {
+          if (!snippets[key]) return;
+          currentKey = key;
+          codeEl.innerHTML = snippets[key].html;
+          for (var j = 0; j < tabBtns.length; j++) {
+            var active = tabBtns[j].getAttribute("data-deploy") === key;
+            tabBtns[j].classList.toggle("active", active);
+            tabBtns[j].setAttribute("aria-selected", active ? "true" : "false");
+          }
+        }
+        applySnippet("render");
+        for (var j = 0; j < tabBtns.length; j++) {
+          tabBtns[j].addEventListener("click", function () {
+            applySnippet(this.getAttribute("data-deploy"));
+          });
+        }
+        if (copyBtn && copyLabel) {
+          var copyTimer = null;
+          copyBtn.addEventListener("click", function () {
+            var text = snippets[currentKey].raw;
+            function done() {
+              copyLabel.textContent = "Đã sao chép ✓";
+              clearTimeout(copyTimer);
+              copyTimer = setTimeout(function () { copyLabel.textContent = "Sao chép"; }, 1800);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(done, done);
+            } else {
+              var ta = document.createElement("textarea");
+              ta.value = text;
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              try { document.execCommand("copy"); } catch (err) {}
+              document.body.removeChild(ta);
+              done();
+            }
+          });
+        }
+      })();
+
+      /* FAQ Accordion */
+      (function initFaq() {
+        var items = document.querySelectorAll(".faq-item");
+        for (var j = 0; j < items.length; j++) {
+          (function (item) {
+            var btn = item.querySelector(".faq-q");
+            var body = item.querySelector(".faq-a");
+            if (!btn || !body) return;
+            btn.addEventListener("click", function () {
+              var opening = !item.classList.contains("open");
+              for (var k = 0; k < items.length; k++) {
+                items[k].classList.remove("open");
+                var b = items[k].querySelector(".faq-q");
+                var a = items[k].querySelector(".faq-a");
+                if (b) b.setAttribute("aria-expanded", "false");
+                if (a) a.style.maxHeight = "0px";
+              }
+              if (opening) {
+                item.classList.add("open");
+                btn.setAttribute("aria-expanded", "true");
+                body.style.maxHeight = body.scrollHeight + "px";
+              }
+            });
+          })(items[j]);
+        }
+      })();
+
+      /* Scroll Reveal */
+      (function initScrollReveal() {
+        var els = document.querySelectorAll(".reveal");
+        if (!els.length) return;
+        var rm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (rm || !("IntersectionObserver" in window)) {
+          for (var j = 0; j < els.length; j++) els[j].classList.add("visible");
+          return;
+        }
+        var io = new IntersectionObserver(function (entries) {
+          for (var j = 0; j < entries.length; j++) {
+            if (entries[j].isIntersecting) {
+              entries[j].target.classList.add("visible");
+              io.unobserve(entries[j].target);
+            }
+          }
+        }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+        for (var k = 0; k < els.length; k++) io.observe(els[k]);
+      })();
+
+      /* Live /healthz Status Check in Footer */
+      (function initFooterHealth() {
+        var badge = document.getElementById("footHealth");
+        var label = document.getElementById("footHealthText");
+        if (!badge || !label || !window.fetch) return;
+        fetch("/healthz", { credentials: "same-origin" })
+          .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status)); })
+          .then(function () {
+            badge.classList.remove("offline");
+            label.textContent = "Hệ thống hoạt động · Online";
+          })
+          .catch(function () {
+            badge.classList.add("offline");
+            label.textContent = "Không thể kiểm tra /healthz";
+          });
+      })();
+
+      /* Scroll Progress Bar, Navbar Scroll-Spy & Back-to-Top */
+      (function initScrollChrome() {
+        var bar = document.getElementById("scrollProgress");
+        var topBtn = document.getElementById("backToTop");
+        var navLinks = document.querySelectorAll(".nav-pill a[href^='#']");
+        var targets = [];
+        for (var j = 0; j < navLinks.length; j++) {
+          var id = navLinks[j].getAttribute("href").slice(1);
+          var el = document.getElementById(id);
+          if (el) targets.push({ link: navLinks[j], el: el });
+        }
+
+        if (topBtn) {
+          topBtn.addEventListener("click", function () {
+            window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+          });
+        }
+
+        var ticking = false;
+        function update() {
+          ticking = false;
+          var y = window.scrollY || window.pageYOffset || 0;
+          var max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+          if (bar) bar.style.transform = "scaleX(" + Math.min(1, Math.max(0, y / max)).toFixed(4) + ")";
+          if (topBtn) topBtn.classList.toggle("show", y > 480);
+
+          var probe = y + window.innerHeight * 0.34;
+          // Nearest section above the probe, whatever the order of the nav links.
+          var current = null;
+          var best = -1;
+          for (var k = 0; k < targets.length; k++) {
+            var top = targets[k].el.offsetTop;
+            if (top <= probe && top > best) {
+              best = top;
+              current = targets[k].link;
+            }
+          }
+          for (var m = 0; m < targets.length; m++) {
+            targets[m].link.classList.toggle("active", targets[m].link === current);
+          }
+        }
+        window.addEventListener("scroll", function () {
+          if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(update);
+          }
+        }, { passive: true });
+        update();
+      })();
 
       /* =====================================================================
          3D CINEMATIC BACKGROUND ANIMATIONS (Reflect.app-inspired)
@@ -2267,6 +4261,177 @@
             prevTs = 0;
           }
         }
+      })();
+
+      /* 7. Wall of Love Cosmic Eclipse, Orbiting Rings & Ambient Meteors */
+      (function initLoveCosmos() {
+        var canvas = document.getElementById("loveCanvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        var visible = true;
+        setupVisibility(canvas, function (v) { visible = v; });
+
+        var stars = [];
+        for (var i = 0; i < 85; i++) {
+          stars.push({
+            x: Math.random(),
+            y: Math.random(),
+            r: 0.55 + Math.random() * 1.25,
+            phase: Math.random() * 6.283,
+            speed: 0.7 + Math.random() * 1.4,
+            hue: Math.random() > 0.45 ? "233,213,255" : (Math.random() > 0.5 ? "255,255,255" : "129,140,248")
+          });
+        }
+
+        var orbiters = [];
+        for (var j = 0; j < 18; j++) {
+          orbiters.push({
+            ring: j % 2,
+            angle: (j / 18) * 6.283,
+            speed: (j % 2 === 0 ? 0.24 : -0.17) * (0.85 + Math.random() * 0.35),
+            r: 1.1 + Math.random() * 1.4
+          });
+        }
+
+        var meteor = null;
+        var nextMeteorAt = performance.now() + 1800;
+
+        function spawnMeteor(now, w, h) {
+          var fromLeft = Math.random() > 0.45;
+          var angle = fromLeft ? (0.28 + Math.random() * 0.25) : (Math.PI - 0.28 - Math.random() * 0.25);
+          var speed = (6.5 + Math.random() * 4.5) * DPR;
+          meteor = {
+            x: fromLeft ? w * (0.08 + Math.random() * 0.35) : w * (0.58 + Math.random() * 0.34),
+            y: h * (0.04 + Math.random() * 0.32),
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            len: (55 + Math.random() * 55) * DPR,
+            life: 0,
+            maxLife: 48 + Math.random() * 24
+          };
+          nextMeteorAt = now + 2600 + Math.random() * 3400;
+        }
+
+        function draw(ts) {
+          if (visible) {
+            var dim = sizeCanvas(canvas);
+            var w = dim.w, h = dim.h;
+            var t = ts * 0.001;
+            var cx = w * 0.5;
+            var cy = 238 * DPR;
+            var R = 220 * DPR;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Soft breathing cosmic nebula aura behind the eclipse planet
+            var auraR = R * (1.75 + Math.sin(t * 0.7) * 0.08);
+            var aura = ctx.createRadialGradient(cx, cy - R * 0.22, R * 0.2, cx, cy, auraR);
+            aura.addColorStop(0, "rgba(168,85,247,0.22)");
+            aura.addColorStop(0.42, "rgba(99,102,241,0.1)");
+            aura.addColorStop(1, "rgba(3,0,20,0)");
+            ctx.fillStyle = aura;
+            ctx.fillRect(0, 0, w, h);
+
+            // Twinkling deep-space stars
+            for (var i = 0; i < stars.length; i++) {
+              var st = stars[i];
+              var sx = st.x * w;
+              var sy = st.y * h;
+              var tw = 0.22 + 0.78 * (0.5 + 0.5 * Math.sin(t * st.speed + st.phase));
+              ctx.fillStyle = "rgba(" + st.hue + "," + (tw * 0.68).toFixed(3) + ")";
+              ctx.beginPath();
+              ctx.arc(sx, sy, st.r * DPR, 0, 6.283);
+              ctx.fill();
+            }
+
+            // Two tilted cosmic orbital rings + luminous orbiting dust particles
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            var rings = [
+              { rx: R * 1.42, ry: R * 0.42, rot: -0.18 + Math.sin(t * 0.25) * 0.04, col: "rgba(192,132,252,0.16)" },
+              { rx: R * 1.68, ry: R * 0.52, rot: 0.14 - Math.cos(t * 0.2) * 0.04, col: "rgba(129,140,248,0.13)" }
+            ];
+            for (var r = 0; r < rings.length; r++) {
+              var rg = rings[r];
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.rotate(rg.rot);
+              ctx.beginPath();
+              ctx.ellipse(0, 0, rg.rx, rg.ry, 0, 0, 6.283);
+              ctx.strokeStyle = rg.col;
+              ctx.lineWidth = 1.1 * DPR;
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // Shimmering corona light arc gliding along the top rim of the planet
+            var arcCenter = -Math.PI * 0.5 + Math.sin(t * 0.55) * 0.48;
+            var arcGrad = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy - R * 0.3);
+            arcGrad.addColorStop(0, "rgba(192,132,252,0)");
+            arcGrad.addColorStop(0.5, "rgba(245,208,254,0.82)");
+            arcGrad.addColorStop(1, "rgba(129,140,248,0)");
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, arcCenter - 0.55, arcCenter + 0.55);
+            ctx.strokeStyle = arcGrad;
+            ctx.lineWidth = 2.4 * DPR;
+            ctx.shadowColor = "rgba(192,132,252,0.85)";
+            ctx.shadowBlur = 14 * DPR;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            // Orbiting stardust nodes
+            for (var j = 0; j < orbiters.length; j++) {
+              var ob = orbiters[j];
+              var rg2 = rings[ob.ring];
+              var ang = ob.angle + t * ob.speed;
+              var lx = Math.cos(ang) * rg2.rx;
+              var ly = Math.sin(ang) * rg2.ry;
+              var cr = Math.cos(rg2.rot), sr = Math.sin(rg2.rot);
+              var px = cx + lx * cr - ly * sr;
+              var py = cy + lx * sr + ly * cr;
+              var depthAlpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(ang));
+              ctx.fillStyle = ob.ring === 0
+                ? "rgba(245,208,254," + depthAlpha.toFixed(3) + ")"
+                : "rgba(165,180,252," + depthAlpha.toFixed(3) + ")";
+              ctx.beginPath();
+              ctx.arc(px, py, ob.r * DPR, 0, 6.283);
+              ctx.fill();
+            }
+
+            // Occasional subtle ambient shooting star
+            if (!reducedMotion) {
+              if (!meteor && ts >= nextMeteorAt) spawnMeteor(ts, w, h);
+              if (meteor) {
+                meteor.x += meteor.vx;
+                meteor.y += meteor.vy;
+                meteor.life++;
+                var mProg = meteor.life / meteor.maxLife;
+                var mAlpha = Math.sin(Math.min(1, mProg) * Math.PI) * 0.85;
+                var spd = Math.hypot(meteor.vx, meteor.vy) || 1;
+                var tx = meteor.x - (meteor.vx / spd) * meteor.len;
+                var ty = meteor.y - (meteor.vy / spd) * meteor.len;
+                var mg = ctx.createLinearGradient(tx, ty, meteor.x, meteor.y);
+                mg.addColorStop(0, "rgba(168,85,247,0)");
+                mg.addColorStop(0.65, "rgba(216,180,254," + (mAlpha * 0.5).toFixed(3) + ")");
+                mg.addColorStop(1, "rgba(255,255,255," + mAlpha.toFixed(3) + ")");
+                ctx.strokeStyle = mg;
+                ctx.lineWidth = 1.7 * DPR;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(tx, ty);
+                ctx.lineTo(meteor.x, meteor.y);
+                ctx.stroke();
+                if (meteor.life >= meteor.maxLife) meteor = null;
+              }
+            }
+
+            ctx.restore();
+          }
+          if (!reducedMotion) requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
       })();
     })();
   </script>
