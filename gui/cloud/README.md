@@ -1,8 +1,8 @@
 # Token Usage Monitor
 
-Dashboard trên cloud để **theo dõi lượng token, request và tình trạng tài khoản** của CLIProxyAPI từ bất kỳ đâu. Proxy và tài khoản ChatGPT/Codex vẫn chạy trên máy của bạn; máy chỉ **đẩy số liệu** lên dashboard này.
+Dashboard trên cloud để **theo dõi token, request, hạn mức còn lại và tình trạng tài khoản** của CLIProxyAPI từ bất kỳ đâu. Proxy và tài khoản AI vẫn chạy trên máy của bạn; app **CLIProxy Usage** trên máy chỉ **đẩy số liệu** lên dashboard này. Bản đang chạy: https://token-usage-monitor.onrender.com
 
-- Trang giới thiệu (landing) ở `/`, đăng nhập ở `/login`, đăng ký ở `/signup`, dashboard ở `/usage`, tài khoản ở `/account`
+- Trang giới thiệu (landing) ở `/` — có mục **Tải app** (bộ cài / portable, luôn trỏ tới bản `gui-v*` mới nhất) và **video hướng dẫn cài đặt**; đăng nhập ở `/login`, đăng ký ở `/signup`, dashboard ở `/usage`, tài khoản ở `/account`
 - **Nhiều người dùng**: ai cũng tự đăng ký được (email + mật khẩu hoặc Google), mỗi tài khoản chỉ thấy dữ liệu của mình
 - App trên máy đăng nhập bằng nút **Đăng nhập để đồng bộ**, không cần copy token
 - Tuỳ chọn điều khiển từ xa có giới hạn (bật / tắt / khởi động lại proxy)
@@ -15,16 +15,17 @@ Dashboard trên cloud để **theo dõi lượng token, request và tình trạn
 | Token | Tổng token, input mới / input cached / output, reasoning, tỉ lệ cache, số liệu hôm nay |
 | Request | Số request, tỉ lệ thành công, request/phút, độ trễ p50/p95, thời gian tới token đầu |
 | Biểu đồ | Token và request theo thời gian: 1 giờ, 24 giờ, 7, 30, 90 ngày |
-| Phân tích | Theo model, tài khoản, API key client (đã che), endpoint; request gần đây; lỗi thường gặp |
-| Tài khoản | Trạng thái, hết quota / tạm nghỉ, bộ đếm thành công/lỗi, tín hiệu quota |
-| Khác | Xuất CSV, giao diện sáng/tối, dùng được trên điện thoại |
-| Điều khiển từ xa | Bật / Tắt / Khởi động lại proxy, phải nhập lại mật khẩu, có nhật ký thao tác (tắt mặc định) |
+| Phân tích | Theo provider, model, tài khoản, **gói** (Codex Plus / Pro, Claude Max…), API key client (đã che), endpoint; request gần đây; lỗi thường gặp |
+| Hạn mức | Mỗi tài khoản Codex / Claude còn bao nhiêu % trong 5 giờ và trong tuần, khi nào làm mới (theo request gần nhất qua proxy) |
+| Tài khoản | Trạng thái, hết quota / tạm nghỉ, bộ đếm thành công/lỗi |
+| Khác | Tour hướng dẫn 🧭, xuất CSV, giao diện sáng/tối, dùng được trên điện thoại |
+| Điều khiển từ xa | Bật / Tắt / Khởi động lại proxy trên từng máy, phải xác nhận lại mật khẩu (hoặc đăng nhập Google gần đây), có nhật ký thao tác (tắt mặc định) |
 
 ## Cách hoạt động
 
 ```
   Máy của bạn                                         Render (cloud)
- ┌───────────────────────────────┐   HTTPS + SYNC_TOKEN   ┌──────────────────────────┐
+ ┌───────────────────────────────┐ HTTPS + token của máy  ┌──────────────────────────┐
  │ CLIProxyAPI (proxy, tài khoản)│                        │ token-usage-monitor      │
  │        ▲  usage queue         │  ── đẩy số liệu ─────▶ │  /        landing        │
  │        │                      │     mỗi 10 giây        │  /login   đăng nhập      │
@@ -33,21 +34,23 @@ Dashboard trên cloud để **theo dõi lượng token, request và tình trạn
  └───────────────────────────────┘                        └──────────────────────────┘
 ```
 
-Cloud **không bao giờ kết nối vào máy bạn**. Máy chủ động gửi dữ liệu và (nếu bạn cho phép) chủ động hỏi xem có lệnh nào không.
+Cloud **không bao giờ kết nối vào máy bạn**. Máy chủ động gửi dữ liệu và (nếu bạn cho phép) chủ động hỏi xem có lệnh nào không. Mỗi máy có token riêng, nhận được khi bấm **Đăng nhập để đồng bộ** → **Cho phép**; `SYNC_TOKEN` chỉ còn là cách cũ cho máy của admin.
 
 ## Bảo mật
 
-**Được gửi lên cloud:** số token, tên model, email tài khoản, API key client đã che (`sk-c…ocal`), độ trễ, mã lỗi và trích đoạn lỗi, trạng thái proxy.
+**Được gửi lên cloud:** số token, tên model, email và tên gói của tài khoản, tín hiệu hạn mức, API key client đã che (`sk-c…ocal`), độ trễ, mã lỗi và trích đoạn lỗi, trạng thái proxy, tên máy.
 
-**Không bao giờ rời khỏi máy:** token đăng nhập ChatGPT/OAuth, `config.yaml`, API key đầy đủ, management key.
+**Không bao giờ rời khỏi máy:** token đăng nhập OAuth của các tài khoản AI, `config.yaml`, API key đầy đủ, management key, nội dung prompt.
 
-- Đăng nhập bằng một tài khoản admin; mật khẩu so sánh bằng scrypt + so sánh thời gian hằng
-- Sai mật khẩu 5 lần → khoá IP 15 phút (dùng chung cho đăng nhập và xác nhận lệnh)
+- Mỗi người dùng chỉ thấy dữ liệu của các máy đã liên kết với tài khoản của mình
+- Mật khẩu băm bằng scrypt (salt riêng), so sánh thời gian hằng; đăng nhập Google chỉ nhận email đã xác minh
+- Sai mật khẩu 5 lần → khoá IP 15 phút (dùng chung cho đăng nhập, xác nhận lệnh và xoá tài khoản)
 - Cookie phiên `HttpOnly`, `SameSite=Lax`, `Secure` khi chạy HTTPS; chống CSRF; CSP và các security header
-- API đồng bộ chỉ nhận `SYNC_TOKEN`; dữ liệu được kiểm tra, làm sạch, giới hạn 5 MB / 5000 bản ghi mỗi lần
-- Điều khiển từ xa: chỉ 3 lệnh, phải bật trên máy, nhập lại mật khẩu, mỗi lệnh chạy một lần, quá 2 phút thì huỷ, ghi nhật ký (không ghi mật khẩu)
+- Liên kết máy: mã dùng một lần (5 phút) + PKCE, chỉ chuyển về địa chỉ loopback; token máy lưu dạng băm, huỷ được ở trang **Tài khoản & máy tính**
+- API đồng bộ chỉ nhận token của máy (hoặc `SYNC_TOKEN` cách cũ); dữ liệu được kiểm tra, làm sạch, giới hạn 5 MB / 5000 bản ghi mỗi lần, tối đa 20 máy và `MAX_RECORDS_PER_ACCOUNT` bản ghi mỗi tài khoản
+- Điều khiển từ xa: chỉ 3 lệnh, phải bật trên máy, xác nhận lại, mỗi lệnh chạy một lần, quá 2 phút thì huỷ, ghi nhật ký (không ghi mật khẩu)
 
-Giữ kín `SYNC_TOKEN`: người có token có thể gửi số liệu giả lên dashboard (nhưng không ra lệnh được).
+Giữ kín `SYNC_TOKEN` (nếu dùng): người có token có thể gửi số liệu giả vào tài khoản admin (nhưng không ra lệnh được).
 
 ## Deploy lên Render
 
@@ -122,7 +125,9 @@ Render tự deploy lại sau mỗi lần push.
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| Dashboard trống | Kiểm tra mục *Đồng bộ cloud* đã bật và "Kiểm tra kết nối" thành công; proxy phải được bật từ GUI và đã có request |
+| Dashboard trống | Kiểm tra mục *Đồng bộ cloud* trong app đã đăng nhập và không báo lỗi; proxy phải được bật từ app và đã có request |
+| *Hạn mức còn lại* báo "Chưa có số liệu" | Tài khoản chưa có request nào đi qua proxy kể từ khi proxy bật |
+| Nút tải app chuyển tới trang release thay vì tải thẳng | Không lấy được thông tin release từ GitHub; trang release vẫn có đủ file |
 | "Máy local chưa đồng bộ trong X phút" | Máy tắt, GUI không chạy, hoặc mất mạng |
 | Kiểm tra kết nối báo 401 | `SYNC_TOKEN` sai (cách cũ), hoặc máy đã bị huỷ liên kết: bấm **Đăng nhập để đồng bộ** lại |
 | Đăng ký xong, hôm sau mất tài khoản | Chưa đặt `DATABASE_URL`: gói free xoá ổ đĩa khi khởi động lại |
