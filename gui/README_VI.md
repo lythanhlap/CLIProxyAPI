@@ -18,7 +18,23 @@ Proxy và tài khoản ChatGPT **luôn ở trên máy bạn**. Bản web và app
 
 - Windows 10/11
 - [Node.js](https://nodejs.org) ≥ 20 (cho bản web; app desktop đã đóng gói sẵn)
-- `cli-proxy-api.exe` và `config.yaml` trong `D:\CLI_Proxy`
+- `cli-proxy-api.exe` (xem phần **Cài đặt**); `config.yaml` được tạo tự động
+
+## Cài đặt
+
+Dành cho người mới, chỉ cần Windows 10/11 (64-bit):
+
+1. **Tải proxy**: vào [trang phát hành CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI/releases/latest), tải `CLIProxyAPI_<phiên bản>_windows_amd64.zip`, giải nén vào một thư mục (ví dụ `C:\CLIProxy`). Thư mục phải có `cli-proxy-api.exe`.
+2. **Tải app** ở [bản phát hành CLIProxy Usage](https://github.com/lythanhlap/CLIProxyAPI/releases/tag/gui-v1.0.0):
+   - `CLIProxyUsage-1.0.0-portable.exe`: chép **vào cùng thư mục** với `cli-proxy-api.exe` rồi chạy, không cần cài.
+   - hoặc `CLIProxyUsage-1.0.0-setup.exe`: cài vào máy, có shortcut ngoài Desktop. Lần đầu mở, chọn thư mục chứa `cli-proxy-api.exe` (app sẽ nhớ).
+3. Nếu Windows SmartScreen cảnh báo (app chưa ký số), bấm **More info → Run anyway**. Có thể đối chiếu mã SHA256 trong `SHA256SUMS.txt` của bản phát hành.
+4. Lần đầu chạy, app tự tạo `config.yaml` với API key và mật khẩu quản lý **ngẫu nhiên**, bật sẵn thống kê usage.
+5. Làm tiếp theo phần **Bắt đầu nhanh** bên dưới.
+
+**Bản web (không cần cài)**: cần [Node.js](https://nodejs.org) ≥ 20. Clone repo, đặt `cli-proxy-api.exe` vào thư mục gốc repo (tải như bước 1 hoặc build: `go build -o cli-proxy-api.exe ./cmd/server`), chạy `start-usage-web.bat`.
+
+**Gỡ cài đặt**: *Settings → Apps* (bản cài) hoặc xoá file portable. Dữ liệu nằm ở `config.yaml`, `usage-data\` (cạnh `cli-proxy-api.exe`), `%USERPROFILE%\.cli-proxy-api` (token tài khoản) và `%APPDATA%\CLIProxy Usage`.
 
 ## Bắt đầu nhanh
 
@@ -78,7 +94,7 @@ Dữ liệu lưu ở `usage-data\usage.jsonl`, giữ 90 ngày.
 
 **Dữ liệu gửi lên cloud**: số token, model, email tài khoản, API key đã che, độ trễ, lỗi rút gọn, trạng thái proxy. **Không bao giờ gửi**: token đăng nhập ChatGPT, `config.yaml`, API key đầy đủ.
 
-Chạy thử cloud ngay trên máy: `start-cloud-local.bat` → http://127.0.0.1:8320.
+Chạy thử cloud ngay trên máy: xem mục *Chạy thử trên máy* trong [cloud/README.md](cloud/README.md).
 
 ## Xem bản web từ máy khác trong mạng LAN
 
@@ -118,7 +134,7 @@ Biến môi trường của GUI:
 
 | Hiện tượng | Nguyên nhân / cách xử lý |
 |---|---|
-| Bấm *Khởi động Proxy* nhưng proxy tắt ngay | Cổng proxy bị chương trình khác chiếm (ví dụ IDE Antigravity giữ cổng 8317). Đổi *Cổng Proxy* ở mục 3 (máy này đang dùng **8327**), lưu, bật lại; cấu hình lại Codex CLI ở mục 4 |
+| Bấm *Khởi động Proxy* nhưng proxy tắt ngay | Cổng proxy (mặc định 8317) bị chương trình khác chiếm, ví dụ IDE Antigravity. Đổi *Cổng Proxy* ở mục 3, lưu, bật lại; cấu hình lại Codex CLI ở mục 4 |
 | Usage báo "Chưa có management key" | Proxy không được bật từ GUI. Tắt proxy đang chạy riêng rồi bật lại từ GUI, hoặc đặt `CLIPROXY_MANAGEMENT_KEY` |
 | Usage trống | Chưa có request nào đi qua proxy tới tài khoản thật (request bị từ chối ngay, ví dụ sai model, không được ghi) |
 | Tài khoản "Tạm nghỉ" / "Hết quota" | Bị giới hạn tạm thời; proxy tự chuyển tài khoản khác, xem thời điểm reset ở thẻ tài khoản |
@@ -131,8 +147,6 @@ Biến môi trường của GUI:
 
 ```
 start-usage-web.bat      chạy bản web local
-start-cloud-local.bat    chạy thử dashboard cloud trên máy (chứa mật khẩu thử, không commit)
-CLIProxyUsage.exe        app desktop bản portable
 usage-data\              số liệu usage, cài đặt đồng bộ
 gui\
   server.mjs             server bảng điều khiển (cổng 8318)

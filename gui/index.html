@@ -149,11 +149,11 @@
             </div>
             <div class="field">
               <label>Mật khẩu Web Management</label>
-              <input id="cfgSecret" type="text" value="admin123" />
+              <input id="cfgSecret" type="text" value="" placeholder="để trống = tạo ngẫu nhiên" />
             </div>
             <div class="field full">
               <label>API Key cho Codex CLI</label>
-              <input id="cfgApiKey" type="text" value="sk-cliproxy-local" />
+              <input id="cfgApiKey" type="text" value="" placeholder="để trống = tạo ngẫu nhiên" />
             </div>
             <div class="field full">
               <label class="checkbox-row">
@@ -290,7 +290,7 @@
         port: Number(document.getElementById("cfgPort").value) || 8317,
         strategy: document.getElementById("cfgStrategy").value,
         requestRetry: Number(document.getElementById("cfgRetry").value) || 0,
-        apiKey: document.getElementById("cfgApiKey").value.trim() || "sk-cliproxy-local",
+        apiKey: document.getElementById("cfgApiKey").value.trim(),
         managementSecret: document.getElementById("cfgSecret").value.trim(),
         sessionAffinity: document.getElementById("cfgAffinity").checked,
         authDir: "~/.cli-proxy-api",

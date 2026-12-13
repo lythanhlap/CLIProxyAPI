@@ -4,6 +4,37 @@ Tracks token usage, requests, latency, errors and account status for the local C
 
 User guide in Vietnamese: [README_VI.md](README_VI.md).
 
+## Install
+
+Windows 10/11 (x64). The app is a control panel for `cli-proxy-api.exe`, so you need both.
+
+1. **Get the proxy.** Download `CLIProxyAPI_<version>_windows_amd64.zip` from the
+   [CLIProxyAPI releases](https://github.com/router-for-me/CLIProxyAPI/releases/latest) and extract it to a folder,
+   for example `C:\CLIProxy`. The folder must contain `cli-proxy-api.exe`.
+2. **Get the app** from the [CLIProxy Usage release](https://github.com/lythanhlap/CLIProxyAPI/releases/tag/gui-v1.0.0):
+   - `CLIProxyUsage-1.0.0-portable.exe`: put it **in the same folder** as `cli-proxy-api.exe` and run it. No install needed.
+   - or `CLIProxyUsage-1.0.0-setup.exe`: installs per user and adds a Desktop shortcut. On first launch, pick the folder that contains `cli-proxy-api.exe` (remembered).
+3. **Windows SmartScreen** may warn because the app is not code-signed: click *More info → Run anyway*. Verify the file against `SHA256SUMS.txt` in the release if you want to be sure.
+4. On first launch the app creates `config.yaml` next to `cli-proxy-api.exe`, with a **random** API key and management secret and usage statistics enabled.
+5. In the app:
+   1. **Add accounts** (card 2): sign in with ChatGPT in the browser. Use *Lấy link* with a private window to add more accounts.
+   2. **Start the proxy** (card 1). Always start it from the app, otherwise the usage dashboard cannot read statistics.
+   3. Point your client at `http://127.0.0.1:8317/v1` with the API key shown in card 3, or click the Codex CLI button (card 4).
+   4. Open **Tổng quan usage** in the sidebar to see tokens, requests, latency and account quota.
+
+If port 8317 is already used by another program, change *Cổng Proxy* in card 3, save, and start the proxy again.
+
+**Web version (no installer).** Requires [Node.js](https://nodejs.org) ≥ 20. Clone this repository, put `cli-proxy-api.exe` in the repository root (download it as above, or build it with `go build -o cli-proxy-api.exe ./cmd/server`), run `start-usage-web.bat` and open http://127.0.0.1:8318.
+
+**Remote monitoring (optional).** Deploy the cloud dashboard and connect it in card 6; see [cloud/README.md](cloud/README.md).
+
+**Where data is stored.**
+- `config.yaml` and `usage-data/` (usage history, sync settings) sit next to `cli-proxy-api.exe`.
+- Account tokens are in `%USERPROFILE%\.cli-proxy-api`.
+- App settings are in `%APPDATA%\CLIProxy Usage`.
+
+Uninstall from *Settings → Apps* (installer) or delete the portable exe; remove those folders to wipe all data.
+
 ## How it works
 - `gui/server.mjs` (Node, no dependencies) serves the control page (`/`) and the usage dashboard (`/usage`).
 - `gui/usage-store.mjs` drains the proxy usage queue (`/v8/management/observability/usage/queue`) every 3 s,

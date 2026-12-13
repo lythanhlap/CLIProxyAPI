@@ -63,12 +63,12 @@ function parseSimpleConfig() {
   const defaults = {
     host: "127.0.0.1",
     port: 8317,
-    apiKey: "sk-cliproxy-local",
+    apiKey: "",
     strategy: "round-robin",
     sessionAffinity: false,
     requestRetry: 3,
     authDir: "~/.cli-proxy-api",
-    managementSecret: "admin123",
+    managementSecret: "",
   };
   if (!fs.existsSync(CONFIG_PATH)) return defaults;
   const raw = fs.readFileSync(CONFIG_PATH, "utf8");
@@ -102,14 +102,15 @@ function parseSimpleConfig() {
 function saveSimpleConfig(next) {
   const safeHost = String(next.host || "127.0.0.1").replace(/"/g, "");
   const safePort = Math.max(1, Math.min(65535, Number(next.port) || 8317));
-  const safeApiKey = String(next.apiKey || "sk-cliproxy-local").replace(/"/g, "");
+  // Never ship well-known defaults: an empty key/secret gets a random value.
+  const safeApiKey = String(next.apiKey || `sk-cliproxy-${crypto.randomBytes(18).toString("hex")}`).replace(/"/g, "");
   const safeStrategy = ["round-robin", "fill-first", "weighted-round-robin"].includes(next.strategy)
     ? next.strategy
     : "round-robin";
   const safeAffinity = Boolean(next.sessionAffinity);
   const safeRetry = Math.max(0, Math.min(20, Number(next.requestRetry ?? 3)));
   const safeAuthDir = String(next.authDir || "~/.cli-proxy-api").replace(/"/g, "");
-  const safeSecret = String(next.managementSecret ?? "admin123").replace(/"/g, "");
+  const safeSecret = String(next.managementSecret || crypto.randomBytes(18).toString("hex")).replace(/"/g, "");
 
   const content = `# CLIProxyAPI v8 configuration for multi-account ChatGPT / Codex
 config-version: 8
@@ -714,6 +715,13 @@ let started = false;
 
 // Starts the GUI HTTP server and the usage collector. Resolves with the dashboard URL.
 // Rejects with the listen error (e.g. EADDRINUSE when another instance is already running).
+// First run on a fresh install: write a starter config.yaml with random credentials.
+function ensureConfig() {
+  if (fs.existsSync(CONFIG_PATH) || !fs.existsSync(ROOT_DIR)) return;
+  saveSimpleConfig({});
+  addLog("GUI", `Đã tạo config.yaml mới tại ${CONFIG_PATH} (API key và mật khẩu quản lý ngẫu nhiên)`);
+}
+
 export function startGuiServer() {
   return new Promise((resolve, reject) => {
     if (started) return resolve(`http://127.0.0.1:${GUI_PORT}`);
@@ -724,6 +732,11 @@ export function startGuiServer() {
     server.listen(GUI_PORT, GUI_HOST, () => {
       started = true;
       server.off("error", reject);
+      try {
+        ensureConfig();
+      } catch (err) {
+        addLog("GUI", `Không tạo được config.yaml: ${err.message}`);
+      }
       usageStore.start();
       cloudSync.start();
       addLog("GUI", `Bảng điều khiển đang chạy tại http://${GUI_HOST}:${GUI_PORT}`);

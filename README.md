@@ -6,6 +6,9 @@ If you want to use CLIProxyAPI on your desktop, we recommend our [EasyCLIProxyAP
 
 CLIProxyAPI is a proxy server that provides OpenAI/Gemini/Claude/Codex/Grok compatible API interfaces for CLI.
 
+> **This fork adds a Windows desktop app and dashboard for token usage** — manage multiple ChatGPT/Codex accounts, start/stop the proxy, and track tokens, requests, latency and account quota (locally or remotely).
+> **Download:** [CLIProxy Usage 1.0.0 for Windows](https://github.com/lythanhlap/CLIProxyAPI/releases/tag/gui-v1.0.0) · **Install guide:** [English](gui/README.md#install) · [Tiếng Việt](gui/README_VI.md#cài-đặt)
+
 You can access the following providers locally and with multiple CLI accounts through any OpenAI (including Responses), Gemini (including Interactions), or Claude-compatible client or SDK.
 
 <table>
