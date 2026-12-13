@@ -1,0 +1,15 @@
+{
+  "name": "cliproxy-usage-cloud",
+  "version": "1.0.0",
+  "description": "Read-only, login-protected cloud dashboard for CLIProxyAPI usage (fed by the local GUI)",
+  "type": "module",
+  "private": true,
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "bundle": "node build-bundle.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

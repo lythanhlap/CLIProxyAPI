@@ -1,0 +1,2274 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#030014" />
+  <title>CLIProxy Cloud — Theo dõi AI Proxy theo thời gian thực</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #030014;
+      --bg-elev: rgba(15, 11, 36, 0.58);
+      --bg-card: rgba(17, 13, 40, 0.48);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(192, 132, 252, 0.36);
+      --text: #f5f3ff;
+      --text-2: #b4b0cc;
+      --text-3: #787396;
+      --purple-1: #e9d5ff;
+      --purple-2: #c084fc;
+      --purple-3: #9333ea;
+      --purple-4: #6d28d9;
+      --indigo: #6366f1;
+      --good: #34d399;
+      --cyan: #38bdf8;
+      --amber: #fbbf24;
+      --font: "Inter", "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
+      --max: 1140px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 15px;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+
+    /* ---------- Cosmic Starfield & Ambient Layers ---------- */
+    .cosmos {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -12%, rgba(124, 58, 237, 0.22), transparent 65%),
+        radial-gradient(ellipse 60% 40% at 85% 22%, rgba(79, 70, 229, 0.1), transparent 60%),
+        #030014;
+    }
+    #starfieldCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #meteorTrailCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+      display: block;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ---------- Sticky Glassmorphic Navbar ---------- */
+    .nav-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: 16px 24px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: linear-gradient(180deg, rgba(3, 0, 20, 0.82) 0%, rgba(3, 0, 20, 0.42) 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .nav {
+      max-width: var(--max);
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 650;
+      font-size: 15.5px;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 30% 25%, #c084fc, #6d28d9 68%, #312e81 100%);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22) inset, 0 0 22px rgba(147, 51, 234, 0.55);
+      color: #fff;
+    }
+    .brand-icon svg { width: 17px; height: 17px; }
+    .brand small {
+      font-size: 11px;
+      font-weight: 550;
+      color: var(--purple-2);
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(192, 132, 252, 0.25);
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 2px;
+    }
+
+    .nav-pill {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+    }
+    .nav-pill a {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      color: var(--text-2);
+      transition: color 0.2s, background 0.2s;
+    }
+    .nav-pill a:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ---------- Buttons (Reflect Luminous Style) ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 560;
+      letter-spacing: -0.01em;
+      border: 1px solid transparent;
+      transition: transform 0.18s ease, box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+      white-space: nowrap;
+    }
+    .btn-ghost {
+      color: var(--text-2);
+      background: transparent;
+    }
+    .btn-ghost:hover { color: #fff; }
+    .btn-glass {
+      color: var(--text);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.015) 100%);
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 0 10px rgba(255, 255, 255, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .btn-glass:hover {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+      border-color: rgba(196, 165, 255, 0.36);
+      box-shadow:
+        inset 0 0 12px rgba(191, 151, 255, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transform: translateY(-1px);
+    }
+    .btn-glow {
+      color: #f8f7ff;
+      background:
+        linear-gradient(180deg, rgba(60, 8, 126, 0) 0%, rgba(60, 8, 126, 0.42) 100%),
+        rgba(113, 47, 255, 0.14);
+      border-color: rgba(196, 165, 255, 0.48);
+      border-top-color: rgba(221, 202, 255, 0.62);
+      border-bottom-color: rgba(167, 139, 250, 0.38);
+      box-shadow:
+        inset 0 0 14px rgba(191, 151, 255, 0.36),
+        inset 0 0 26px rgba(124, 58, 237, 0.24),
+        inset 0 1px 1px rgba(243, 232, 255, 0.28),
+        0 4px 18px rgba(32, 10, 74, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .btn-glow:hover {
+      color: #fff;
+      transform: translateY(-1px);
+      background:
+        linear-gradient(180deg, rgba(76, 29, 149, 0.16) 0%, rgba(91, 33, 182, 0.52) 100%),
+        rgba(113, 47, 255, 0.24);
+      border-color: rgba(216, 194, 255, 0.68);
+      border-top-color: rgba(237, 224, 255, 0.8);
+      box-shadow:
+        inset 0 0 16px rgba(191, 151, 255, 0.52),
+        inset 0 0 30px rgba(139, 92, 246, 0.34),
+        inset 0 1px 1px rgba(255, 255, 255, 0.4),
+        0 0 24px rgba(139, 92, 246, 0.34),
+        0 6px 22px rgba(46, 16, 101, 0.6);
+    }
+    .btn-glow:active {
+      transform: translateY(0);
+    }
+    .btn-lg {
+      padding: 12px 24px;
+      font-size: 14.5px;
+      border-radius: 12px;
+    }
+    .btn svg { width: 16px; height: 16px; }
+
+    /* ---------- Hero Section & Signature Purple Vortex ---------- */
+    .hero {
+      position: relative;
+      padding: 76px 0 44px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .hero .wrap {
+      max-width: 1360px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px 6px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--purple-1);
+      background: linear-gradient(90deg, rgba(147, 51, 234, 0.16), rgba(99, 102, 241, 0.14));
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      box-shadow: 0 0 24px rgba(147, 51, 234, 0.2), 0 1px 0 rgba(255, 255, 255, 0.14) inset;
+      margin-bottom: 24px;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--purple-2);
+      box-shadow: 0 0 10px var(--purple-2), 0 0 20px var(--purple-3);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.85); }
+    }
+
+    .hero h1 {
+      margin: 0 auto;
+      max-width: 820px;
+      font-size: clamp(38px, 6.2vw, 70px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      background: linear-gradient(180deg, #ffffff 15%, rgba(235, 228, 255, 0.72) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero h1 .accent {
+      background: linear-gradient(95deg, #f5d0fe 0%, #c084fc 45%, #818cf8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub {
+      margin: 20px auto 0;
+      max-width: 600px;
+      font-size: clamp(15.5px, 1.8vw, 18px);
+      color: var(--text-2);
+      line-height: 1.65;
+    }
+    .hero-cta {
+      margin-top: 30px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hero-meta {
+      margin-top: 18px;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-3);
+    }
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hero-meta svg { width: 14px; height: 14px; color: var(--purple-2); }
+
+    /* Signature Reflect 3D Black-Hole Video + Slow Inward-Drifting Stars */
+    .vortex-stage {
+      position: relative;
+      margin-top: 0;
+      padding-top: 295px;
+    }
+    .vortex {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1440px, 100vw);
+      height: 620px;
+      pointer-events: none;
+      z-index: 1;
+      -webkit-mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, #000 52%, transparent 94%);
+      mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, #000 52%, transparent 94%);
+    }
+    .hero-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 50%;
+      mix-blend-mode: screen;
+      display: block;
+    }
+    .hero-black-hole-stars {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 630px;
+      height: 630px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+      will-change: transform;
+      animation: heroBlackHoleStarsRotate 70s linear infinite;
+    }
+    @keyframes heroBlackHoleStarsRotate {
+      0% {
+        transform: translate(-50%, -50%) rotate(0deg);
+      }
+      100% {
+        transform: translate(-50%, -50%) rotate(-360deg);
+      }
+    }
+    .hero-black-hole-stars div {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 6px rgba(233, 213, 255, 0.9);
+      opacity: 0;
+      will-change: transform, opacity;
+      animation-name: heroBlackHoleStarsTwinkle;
+      animation-timing-function: ease-in;
+      animation-iteration-count: infinite;
+    }
+    @keyframes heroBlackHoleStarsTwinkle {
+      0% {
+        opacity: 0;
+        transform: translate(0, 0) scale(0.8);
+      }
+      15% {
+        opacity: 0.95;
+        transform: translate(0, 0) scale(1.15);
+      }
+      45% {
+        opacity: 0.45;
+      }
+      70% {
+        opacity: 0.95;
+      }
+      100% {
+        opacity: 0;
+        transform: var(--transform) scale(0.2);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-black-hole-stars,
+      .hero-black-hole-stars div {
+        animation: none;
+      }
+      .hero-black-hole-stars div {
+        opacity: 0.55;
+      }
+    }
+
+    /* ---------- Floating App Preview Window ---------- */
+    .preview-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      border-radius: 20px;
+      padding: 1px;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(168, 85, 247, 0.12) 22%,
+        rgba(255, 255, 255, 0.05) 100%
+      );
+      box-shadow:
+        0 0 60px rgba(147, 51, 234, 0.18),
+        0 30px 90px rgba(0, 0, 0, 0.82);
+    }
+    .preview-inner {
+      position: relative;
+      background:
+        radial-gradient(
+          ellipse 34% 46% at 50% 0%,
+          rgba(4, 1, 18, 0.09) 0%,
+          rgba(4, 1, 18, 0.41) 52%,
+          rgba(4, 1, 18, 0.81) 100%
+        ),
+        linear-gradient(
+          180deg,
+          rgba(4, 1, 18, 0.13) 0%,
+          rgba(4, 1, 18, 0.5) 45%,
+          rgba(3, 1, 15, 0.77) 100%
+        );
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-radius: 19px;
+      overflow: hidden;
+      text-align: left;
+    }
+    .preview-bar, .preview-body {
+      position: relative;
+      z-index: 1;
+    }
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: transparent;
+    }
+    .win-dots { display: flex; gap: 7px; }
+    .win-dots i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      display: block;
+    }
+    .win-url {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-3);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 4px 14px;
+      border-radius: 999px;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 550;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .live-pill i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--good);
+      box-shadow: 0 0 8px var(--good);
+    }
+
+    .preview-body {
+      display: grid;
+      grid-template-columns: 196px 1fr;
+      min-height: 410px;
+    }
+    .p-side {
+      padding: 18px 14px;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.012);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .p-side-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+      padding: 6px 10px 4px;
+    }
+    .p-nav {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+    .p-nav.active {
+      background: rgba(168, 85, 247, 0.15);
+      color: #fff;
+      border: 1px solid rgba(192, 132, 252, 0.25);
+    }
+    .p-nav svg { width: 15px; height: 15px; opacity: 0.85; }
+    .p-side-card {
+      margin-top: auto;
+      padding: 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 11.5px;
+      color: var(--text-3);
+    }
+    .p-side-card b {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+    .p-side-card b i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--good);
+      box-shadow: 0 0 8px var(--good);
+    }
+
+    .p-main {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .p-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .p-head h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .p-head p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+    .p-tabs {
+      display: inline-flex;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .p-tabs button {
+      border: 0;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 11.5px;
+      font-weight: 550;
+      padding: 5px 10px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .p-tabs button.active {
+      background: rgba(168, 85, 247, 0.24);
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.3) inset;
+    }
+
+    .p-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .p-kpi {
+      padding: 13px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .p-kpi span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-3);
+    }
+    .p-kpi strong {
+      display: block;
+      margin-top: 5px;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+    .p-kpi small {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--purple-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .p-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 12px;
+    }
+    .p-panel {
+      padding: 15px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.022);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .p-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    .p-legend {
+      display: flex;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-3);
+    }
+    .p-legend i {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      margin-right: 4px;
+    }
+    .p-chart { width: 100%; height: 148px; display: block; }
+
+    .p-prov-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .p-prov {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .p-prov-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .p-prov-row b { font-weight: 600; color: var(--text); }
+    .p-prov-row span { color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .p-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+    .p-bar i {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* ---------- Section Headers ---------- */
+    section.block {
+      padding: 96px 0;
+      position: relative;
+    }
+    .sec-head {
+      text-align: center;
+      max-width: 660px;
+      margin: 0 auto 56px;
+    }
+    .sec-eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--purple-2);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.1);
+      border: 1px solid rgba(192, 132, 252, 0.24);
+      margin-bottom: 16px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 700;
+      line-height: 1.14;
+      letter-spacing: -0.035em;
+      background: linear-gradient(180deg, #ffffff 10%, rgba(226, 220, 255, 0.72) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .sec-head p {
+      margin: 14px 0 0;
+      color: var(--text-2);
+      font-size: 15.5px;
+    }
+
+    /* ---------- Reflect-style Thin-Hairline 6-Feature Grid ---------- */
+    .feat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.04);
+      gap: 1px;
+    }
+    .feat-card {
+      position: relative;
+      padding: 32px 28px;
+      background: linear-gradient(180deg, rgba(10, 7, 28, 0.96) 0%, rgba(5, 3, 21, 0.98) 100%);
+      transition: background 0.25s ease;
+    }
+    .feat-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 25% 15%, rgba(168, 85, 247, 0.14), transparent 62%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+    .feat-card:hover::before { opacity: 1; }
+    .feat-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: rgba(168, 85, 247, 0.12);
+      border: 1px solid rgba(192, 132, 252, 0.25);
+      color: var(--purple-1);
+      margin-bottom: 18px;
+      box-shadow: 0 0 20px rgba(147, 51, 234, 0.18);
+    }
+    .feat-icon svg { width: 20px; height: 20px; }
+    .feat-card h3 {
+      margin: 0 0 8px;
+      font-size: 16.5px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+    .feat-card p {
+      margin: 0;
+      font-size: 13.8px;
+      color: var(--text-2);
+      line-height: 1.6;
+    }
+
+    /* ---------- Cosmic Sync Pipeline Spotlight (Reflect "Portal" Section) ---------- */
+    .portal-box {
+      position: relative;
+      border: 0;
+      background:
+        radial-gradient(ellipse 68% 58% at 50% 0%, rgba(147, 51, 234, 0.16), transparent 68%),
+        radial-gradient(ellipse 82% 78% at 50% 50%, rgba(12, 8, 34, 0.68), transparent 100%);
+      padding: 48px 36px;
+      overflow: hidden;
+    }
+    .portal-box::before,
+    .portal-box::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .portal-box::before {
+      top: 0;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(192, 132, 252, 0.16) 18%,
+        rgba(192, 132, 252, 0.34) 50%,
+        rgba(192, 132, 252, 0.16) 82%,
+        transparent 100%
+      );
+    }
+    .portal-box::after {
+      bottom: 0;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(192, 132, 252, 0.1) 20%,
+        rgba(192, 132, 252, 0.22) 50%,
+        rgba(192, 132, 252, 0.1) 80%,
+        transparent 100%
+      );
+    }
+    #portalCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.9;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+    }
+    .portal-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .node-card {
+      position: relative;
+      padding: 22px 20px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(12px);
+    }
+    .portal-grid > .node-card:first-child,
+    .portal-grid > .node-card:last-child {
+      border: 0;
+    }
+    .portal-grid > .node-card:first-child {
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.032) 100%);
+    }
+    .portal-grid > .node-card:last-child {
+      background: linear-gradient(270deg, transparent 0%, rgba(255, 255, 255, 0.032) 100%);
+    }
+    .portal-grid > .node-card:first-child::before,
+    .portal-grid > .node-card:last-child::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      pointer-events: none;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+    }
+    .portal-grid > .node-card:first-child::before {
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.04) 28%, rgba(255, 255, 255, 0.14) 100%);
+    }
+    .portal-grid > .node-card:last-child::before {
+      background: linear-gradient(270deg, transparent 0%, rgba(255, 255, 255, 0.04) 28%, rgba(255, 255, 255, 0.14) 100%);
+    }
+    .node-card.center {
+      border-color: rgba(192, 132, 252, 0.42);
+      background: linear-gradient(180deg, rgba(124, 58, 237, 0.16), rgba(15, 11, 36, 0.78));
+      box-shadow: 0 0 42px rgba(147, 51, 234, 0.25);
+    }
+    .node-tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--purple-2);
+      background: rgba(168, 85, 247, 0.14);
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .node-card h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 650;
+    }
+    .node-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-2);
+    }
+    .node-list {
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-3);
+      font-family: var(--mono);
+    }
+    .node-list li {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .node-list li::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--purple-2);
+      flex: none;
+    }
+    .connector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--purple-2);
+      opacity: 0.8;
+    }
+    .connector svg { width: 28px; height: 28px; }
+
+    /* ---------- Security Orbital Centerpiece (Reflect Encryption Section) ---------- */
+    .sec-orbital {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 160px 1fr;
+      align-items: center;
+      gap: 28px;
+      padding: 28px 0;
+    }
+    #securityCanvas {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(860px, 118%);
+      height: 620px;
+      pointer-events: none;
+      z-index: 0;
+      -webkit-mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 52%, transparent 96%);
+      mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 52%, transparent 96%);
+    }
+    .sec-col {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .sec-item {
+      padding: 20px 22px;
+      border-radius: 16px;
+      background: rgba(11, 7, 30, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+    }
+    .sec-item:hover {
+      background: rgba(16, 11, 40, 0.68);
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+    }
+    .sec-item h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 650;
+      color: #fff;
+    }
+    .sec-item p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-2);
+    }
+
+    .shield-orb {
+      position: relative;
+      z-index: 2;
+      width: 140px;
+      height: 140px;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+    }
+    .shield-core {
+      position: relative;
+      z-index: 2;
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(192, 132, 252, 0.34), rgba(76, 29, 149, 0.78));
+      border: 1px solid rgba(233, 213, 255, 0.5);
+      color: #fff;
+      box-shadow: 0 0 36px rgba(168, 85, 247, 0.72), 0 0 12px rgba(255, 255, 255, 0.25) inset;
+      backdrop-filter: blur(8px);
+    }
+    .shield-core svg { width: 28px; height: 28px; }
+
+    /* ---------- Bottom Conversion CTA (Reflect Closing Horizon) ---------- */
+    .cta-section {
+      padding: 80px 0 96px;
+    }
+    .cta-card {
+      position: relative;
+      text-align: center;
+      padding: 84px 28px;
+      border-radius: 28px;
+      border: 1px solid rgba(192, 132, 252, 0.26);
+      background: linear-gradient(180deg, rgba(11, 7, 30, 0.85), rgba(5, 3, 20, 0.96));
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+    }
+    #ctaCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .cta-content {
+      position: relative;
+      z-index: 1;
+    }
+    .cta-card h2 {
+      margin: 0 auto;
+      max-width: 620px;
+      font-size: clamp(28px, 4.2vw, 46px);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+      background: linear-gradient(180deg, #ffffff 15%, rgba(233, 213, 255, 0.78) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .cta-card p {
+      margin: 14px auto 28px;
+      max-width: 480px;
+      color: var(--text-2);
+      font-size: 15.5px;
+    }
+
+    /* ---------- Footer ---------- */
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 32px 0 42px;
+      font-size: 13px;
+      color: var(--text-3);
+    }
+    .foot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .foot-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .foot-links a:hover { color: var(--text); }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 960px) {
+      .nav-pill { display: none; }
+      .preview-body { grid-template-columns: 1fr; }
+      .p-side { display: none; }
+      .p-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .p-grid { grid-template-columns: 1fr; }
+      .feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .portal-grid { grid-template-columns: 1fr; }
+      .connector { transform: rotate(90deg); }
+      .sec-orbital { grid-template-columns: 1fr; }
+      .shield-orb { order: -1; margin-bottom: 8px; }
+    }
+    @media (max-width: 600px) {
+      .hero { padding-top: 52px; }
+      .feat-grid { grid-template-columns: 1fr; }
+      .win-url { display: none; }
+      section.block { padding: 68px 0; }
+      .portal-box { padding: 30px 20px; }
+      .cta-card { padding: 52px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cosmos" aria-hidden="true">
+    <canvas id="starfieldCanvas"></canvas>
+  </div>
+  <canvas id="meteorTrailCanvas" aria-hidden="true"></canvas>
+
+  <!-- Sticky Glassmorphic Navigation -->
+  <header class="nav-wrap">
+    <nav class="nav" aria-label="Điều hướng chính">
+      <a class="brand" href="/">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M6 19V13M12 19V8M18 19V4" />
+          </svg>
+        </span>
+        <span>CLIProxy</span>
+        <small>Cloud</small>
+      </a>
+
+      <div class="nav-pill">
+        <a href="#features">Tính năng</a>
+        <a href="#architecture">Đồng bộ</a>
+        <a href="#security">Bảo mật</a>
+      </div>
+
+      <div class="nav-actions">
+        <a class="btn btn-ghost" href="/login">Đăng nhập</a>
+        <a class="btn btn-glow" href="/login">
+          Mở Dashboard
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 5l7 7-7 7" />
+          </svg>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="wrap">
+        <div class="badge">
+          <span class="badge-dot" aria-hidden="true"></span>
+          <span>CLIProxy Cloud · Giám sát Usage &amp; Tài khoản từ xa</span>
+        </div>
+
+        <h1>
+          Theo dõi AI Proxy<br />
+          <span class="accent">rõ ràng, tức thì, an toàn.</span>
+        </h1>
+
+        <p class="hero-sub">
+          Bảng điều khiển đám mây đồng bộ trực tiếp từ máy CLIProxyAPI của bạn — theo dõi lưu lượng token,
+          trạng thái OAuth đa nhà cung cấp và điều khiển proxy từ xa trên mọi thiết bị.
+        </p>
+
+        <div class="hero-cta">
+          <a class="btn btn-glow btn-lg" href="/login">
+            Đăng nhập vào Dashboard
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 5l7 7-7 7" />
+            </svg>
+          </a>
+          <a class="btn btn-glass btn-lg" href="#features">Khám phá tính năng</a>
+        </div>
+
+        <div class="hero-meta">
+          <span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+            Lưu trữ lịch sử 90 ngày
+          </span>
+          <span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+            Bảo vệ bằng mật khẩu &amp; khóa brute-force
+          </span>
+          <span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+            Zero-dependency Node.js
+          </span>
+        </div>
+
+        <!-- Authentic Reflect Black-Hole Video + Reflect .hero-black-hole-stars -->
+        <div class="vortex-stage">
+          <div class="vortex" aria-hidden="true">
+            <video class="hero-video" autoplay muted loop playsinline preload="auto">
+              <source src="/black-hole.webm" type="video/webm" />
+            </video>
+            <div class="hero-black-hole-stars" id="heroBlackHoleStars"></div>
+          </div>
+
+          <div class="preview-shell" aria-label="Xem trước giao diện bảng theo dõi">
+            <div class="preview-inner">
+              <div class="preview-bar">
+                <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                <div class="win-url">cloud.cliproxy / usage</div>
+                <div class="live-pill"><i></i> Local PC · Online</div>
+              </div>
+
+              <div class="preview-body">
+                <aside class="p-side" aria-hidden="true">
+                  <div class="p-side-title">Giám sát</div>
+                  <div class="p-nav active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+                    Tổng quan usage
+                  </div>
+                  <div class="p-nav">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
+                    Tài khoản OAuth
+                  </div>
+                  <div class="p-nav">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+                    Điều khiển từ xa
+                  </div>
+                  <div class="p-nav">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+                    Xuất báo cáo CSV
+                  </div>
+
+                  <div class="p-side-card">
+                    <b><i></i> Đồng bộ ổn định</b>
+                    Heartbeat mới nhất: 8 giây trước
+                  </div>
+                </aside>
+
+                <div class="p-main">
+                  <div class="p-head">
+                    <div>
+                      <h3>Tổng quan lưu lượng</h3>
+                      <p id="previewSubtitle">Dữ liệu minh họa · Khung 24 giờ gần nhất</p>
+                    </div>
+                    <div class="p-tabs" role="tablist" aria-label="Chọn khung thời gian xem trước">
+                      <button type="button" data-range="1h" role="tab" aria-selected="false">1 giờ</button>
+                      <button type="button" data-range="24h" class="active" role="tab" aria-selected="true">24 giờ</button>
+                      <button type="button" data-range="7d" role="tab" aria-selected="false">7 ngày</button>
+                      <button type="button" data-range="30d" role="tab" aria-selected="false">30 ngày</button>
+                    </div>
+                  </div>
+
+                  <div class="p-kpis">
+                    <div class="p-kpi">
+                      <span>Tổng Tokens</span>
+                      <strong id="mTokens">4.82M</strong>
+                      <small id="mTokensSub">Input 3.1M · Out 1.7M</small>
+                    </div>
+                    <div class="p-kpi">
+                      <span>Tổng Requests</span>
+                      <strong id="mReqs">1,428</strong>
+                      <small id="mReqsSub">Trung bình 59 req/giờ</small>
+                    </div>
+                    <div class="p-kpi">
+                      <span>Tỷ lệ thành công</span>
+                      <strong id="mRate">99.4%</strong>
+                      <small id="mRateSub">8 lỗi đã tự retry</small>
+                    </div>
+                    <div class="p-kpi">
+                      <span>Cache Hit</span>
+                      <strong id="mCache">38.2%</strong>
+                      <small id="mCacheSub">Tiết kiệm 1.84M token</small>
+                    </div>
+                  </div>
+
+                  <div class="p-grid">
+                    <div class="p-panel">
+                      <div class="p-panel-head">
+                        <span>Biểu đồ lưu lượng Token</span>
+                        <div class="p-legend">
+                          <span><i style="background:#a855f7"></i>Input</span>
+                          <span><i style="background:#38bdf8"></i>Output</span>
+                          <span><i style="background:#34d399"></i>Cached</span>
+                        </div>
+                      </div>
+                      <svg class="p-chart" viewBox="0 0 460 150" preserveAspectRatio="none" aria-hidden="true">
+                        <defs>
+                          <linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#a855f7" stop-opacity="0.45" />
+                            <stop offset="100%" stop-color="#a855f7" stop-opacity="0.0" />
+                          </linearGradient>
+                          <linearGradient id="gLine" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#818cf8" />
+                            <stop offset="50%" stop-color="#c084fc" />
+                            <stop offset="100%" stop-color="#38bdf8" />
+                          </linearGradient>
+                        </defs>
+                        <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+                          <line x1="0" y1="30" x2="460" y2="30" />
+                          <line x1="0" y1="75" x2="460" y2="75" />
+                          <line x1="0" y1="120" x2="460" y2="120" />
+                        </g>
+                        <path id="mArea" d="M0,118 C40,110 65,86 100,92 C140,98 165,54 205,60 C245,66 275,32 315,44 C355,56 390,22 460,34 L460,150 L0,150 Z" fill="url(#gArea)" />
+                        <path id="mLine" d="M0,118 C40,110 65,86 100,92 C140,98 165,54 205,60 C245,66 275,32 315,44 C355,56 390,22 460,34" fill="none" stroke="url(#gLine)" stroke-width="2.5" stroke-linecap="round" />
+                      </svg>
+                    </div>
+
+                    <div class="p-panel">
+                      <div class="p-panel-head">
+                        <span>Phân bổ theo Provider</span>
+                      </div>
+                      <div class="p-prov-list">
+                        <div class="p-prov">
+                          <div class="p-prov-row"><b>Claude</b><span id="pClaude">46%</span></div>
+                          <div class="p-bar"><i id="bClaude" style="width:46%;background:linear-gradient(90deg,#9333ea,#c084fc)"></i></div>
+                        </div>
+                        <div class="p-prov">
+                          <div class="p-prov-row"><b>Gemini</b><span id="pGemini">31%</span></div>
+                          <div class="p-bar"><i id="bGemini" style="width:31%;background:linear-gradient(90deg,#6366f1,#38bdf8)"></i></div>
+                        </div>
+                        <div class="p-prov">
+                          <div class="p-prov-row"><b>OpenAI / Codex</b><span id="pOpenai">23%</span></div>
+                          <div class="p-bar"><i id="bOpenai" style="width:23%;background:linear-gradient(90deg,#059669,#34d399)"></i></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Grid (Reflect 6-Cell Hairline Grid) -->
+    <section id="features" class="block">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-eyebrow">Tính năng cốt lõi</span>
+          <h2>Mọi chỉ số bạn cần, trong một không gian tập trung</h2>
+          <p>
+            Thiết kế tối giản để nắm bắt ngay tình trạng proxy, lượng tiêu thụ token và sức khỏe từng tài khoản chỉ trong vài giây.
+          </p>
+        </div>
+
+        <div class="feat-grid">
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18" />
+                <path d="M7 15l4-4 4 3 5-7" />
+              </svg>
+            </div>
+            <h3>Phân tích Token chi tiết</h3>
+            <p>Tách bạch rõ Input, Output và Cached tokens theo từng khung 1 giờ, 24 giờ, 7 ngày, 30 ngày đến 90 ngày.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+            </div>
+            <h3>Giám sát tài khoản OAuth</h3>
+            <p>Theo dõi trạng thái hoạt động, hạn mức và phân bổ tải round-robin của từng tài khoản Claude, Gemini, OpenAI và Codex.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </div>
+            <h3>Điều khiển Proxy từ xa</h3>
+            <p>Gửi lệnh bật, tắt hoặc khởi động lại proxy trên máy local ngay từ điện thoại, kèm xác thực mật khẩu và nhật ký kiểm toán.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+              </svg>
+            </div>
+            <h3>Heartbeat &amp; Trạng thái Online</h3>
+            <p>Biết ngay máy local đang trực tuyến hay mất kết nối, kèm thời điểm đồng bộ cuối cùng và thông báo lỗi nếu có.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12M7 10l5 5 5-5" />
+                <path d="M5 21h14" />
+              </svg>
+            </div>
+            <h3>Xuất CSV một chạm</h3>
+            <p>Tải toàn bộ lịch sử usage đã chuẩn hóa sang định dạng CSV để thống kê chi phí hoặc đối chiếu nội bộ bất kỳ lúc nào.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+            </div>
+            <h3>Siêu nhẹ, Zero-Dependency</h3>
+            <p>Vận hành hoàn toàn bằng Node.js thuần không cần thư viện ngoài, triển khai mượt mà trên Render hoặc VPS cá nhân.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture / Sync Portal Section -->
+    <section id="architecture" class="block">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-eyebrow">Kiến trúc đồng bộ</span>
+          <h2>Máy local chủ động đẩy, Cloud chỉ việc hiển thị</h2>
+          <p>
+            Không cần mở port hay expose máy cá nhân ra Internet. Dữ liệu được lọc sạch trước khi đồng bộ một chiều lên Cloud.
+          </p>
+        </div>
+
+        <div class="portal-box">
+          <canvas id="portalCanvas" aria-hidden="true"></canvas>
+          <div class="portal-grid">
+            <div class="node-card">
+              <span class="node-tag">01 · LOCAL PC</span>
+              <h3>CLIProxyAPI &amp; GUI</h3>
+              <p>Thu thập bản ghi usage, snapshot tài khoản (đã ẩn secret) và gửi heartbeat định kỳ.</p>
+              <ul class="node-list">
+                <li>Bearer SYNC_TOKEN</li>
+                <li>Tự động chống trùng lặp</li>
+                <li>Tự phục hồi khi mất mạng</li>
+              </ul>
+            </div>
+
+            <div class="connector" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </div>
+
+            <div class="node-card center">
+              <span class="node-tag">02 · CLOUD SERVER</span>
+              <h3>CLIProxy Cloud</h3>
+              <p>Xác thực token, chuẩn hóa dữ liệu, lưu trữ 90 ngày và điều phối hàng đợi lệnh từ xa.</p>
+              <ul class="node-list">
+                <li>POST /api/sync/records</li>
+                <li>POST /api/sync/heartbeat</li>
+                <li>GET /api/sync/commands</li>
+              </ul>
+            </div>
+
+            <div class="connector" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </div>
+
+            <div class="node-card">
+              <span class="node-tag">03 · TRÌNH DUYỆT</span>
+              <h3>Dashboard cá nhân</h3>
+              <p>Đăng nhập an toàn từ máy tính hoặc điện thoại để xem biểu đồ và gửi lệnh khi cần.</p>
+              <ul class="node-list">
+                <li>Phiên đăng nhập 7 ngày</li>
+                <li>HttpOnly + SameSite=Lax</li>
+                <li>Xác nhận mật khẩu khi gửi lệnh</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security Orbital Section -->
+    <section id="security" class="block">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-eyebrow">Bảo mật nhiều lớp</span>
+          <h2>Riêng tư tuyệt đối, khóa chặt từ tầng giao thức</h2>
+          <p>
+            Mọi tuyến API và trang quản trị đều được bảo vệ nghiêm ngặt — không bao giờ lưu hay lộ khóa API gốc của nhà cung cấp.
+          </p>
+        </div>
+
+        <div class="sec-orbital">
+          <canvas id="securityCanvas" aria-hidden="true"></canvas>
+          <div class="sec-col">
+            <div class="sec-item">
+              <h3>Scrypt &amp; Timing-Safe</h3>
+              <p>Mật khẩu quản trị được băm bằng scrypt kèm salt ngẫu nhiên và so sánh theo thời gian hằng để chống dò kênh bên.</p>
+            </div>
+            <div class="sec-item">
+              <h3>Chống Brute-Force tự động</h3>
+              <p>Tự động khóa IP trong 15 phút sau 5 lần nhập sai liên tiếp, áp dụng cho cả đăng nhập lẫn xác thực lệnh từ xa.</p>
+            </div>
+          </div>
+
+          <div class="shield-orb" aria-hidden="true">
+            <div class="shield-core">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z" />
+                <path d="M9.5 12l1.8 1.8 3.7-3.8" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="sec-col">
+            <div class="sec-item">
+              <h3>Strict CSP &amp; Chống CSRF</h3>
+              <p>Áp dụng Content-Security-Policy có nonce, chặn nhúng iframe, kiểm tra Same-Origin trên toàn bộ yêu cầu POST.</p>
+            </div>
+            <div class="sec-item">
+              <h3>Làm sạch dữ liệu đầu vào</h3>
+              <p>Mọi bản ghi usage và snapshot tài khoản đều được sanitize trước khi lưu — không chứa token hay thông tin nhạy cảm.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Conversion CTA -->
+    <section class="cta-section">
+      <div class="wrap">
+        <div class="cta-card">
+          <canvas id="ctaCanvas" aria-hidden="true"></canvas>
+          <div class="cta-content">
+            <h2>Sẵn sàng theo dõi hệ thống CLIProxy của bạn?</h2>
+            <p>Đăng nhập bằng tài khoản quản trị để xem lưu lượng thực tế, trạng thái tài khoản OAuth và tình trạng máy local.</p>
+            <a class="btn btn-glow btn-lg" href="/login">
+              Đăng nhập ngay
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="foot-row">
+        <div class="brand">
+          <span class="brand-icon" style="width:26px;height:26px;border-radius:7px;" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="width:14px;height:14px;">
+              <path d="M6 19V13M12 19V8M18 19V4" />
+            </svg>
+          </span>
+          <span>CLIProxy Cloud</span>
+        </div>
+        <div class="foot-links">
+          <a href="#features">Tính năng</a>
+          <a href="#architecture">Đồng bộ</a>
+          <a href="#security">Bảo mật</a>
+          <a href="/healthz">Trạng thái</a>
+          <a href="/login">Đăng nhập</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var presets = {
+        "1h": {
+          sub: "Dữ liệu minh họa · Khung 1 giờ gần nhất",
+          tokens: "312K",
+          tokensSub: "Input 204K · Out 108K",
+          reqs: "94",
+          reqsSub: "Trung bình 1.6 req/phút",
+          rate: "100%",
+          rateSub: "0 lỗi trong giờ qua",
+          cache: "41.5%",
+          cacheSub: "Tiết kiệm 129K token",
+          claude: 52, gemini: 29, openai: 19,
+          line: "M0,124 C45,112 70,104 110,88 C155,70 190,94 235,62 C280,30 330,52 385,36 C415,28 438,24 460,20"
+        },
+        "24h": {
+          sub: "Dữ liệu minh họa · Khung 24 giờ gần nhất",
+          tokens: "4.82M",
+          tokensSub: "Input 3.1M · Out 1.7M",
+          reqs: "1,428",
+          reqsSub: "Trung bình 59 req/giờ",
+          rate: "99.4%",
+          rateSub: "8 lỗi đã tự retry",
+          cache: "38.2%",
+          cacheSub: "Tiết kiệm 1.84M token",
+          claude: 46, gemini: 31, openai: 23,
+          line: "M0,118 C40,110 65,86 100,92 C140,98 165,54 205,60 C245,66 275,32 315,44 C355,56 390,22 460,34"
+        },
+        "7d": {
+          sub: "Dữ liệu minh họa · Khung 7 ngày gần nhất",
+          tokens: "31.6M",
+          tokensSub: "Input 20.9M · Out 10.7M",
+          reqs: "9,840",
+          reqsSub: "Trung bình 1,405 req/ngày",
+          rate: "99.6%",
+          rateSub: "39 lỗi đã tự retry",
+          cache: "44.0%",
+          cacheSub: "Tiết kiệm 13.9M token",
+          claude: 49, gemini: 33, openai: 18,
+          line: "M0,108 C48,96 80,68 128,74 C170,80 205,40 250,48 C295,56 335,24 385,32 C418,38 440,26 460,22"
+        },
+        "30d": {
+          sub: "Dữ liệu minh họa · Khung 30 ngày gần nhất",
+          tokens: "128.4M",
+          tokensSub: "Input 84.2M · Out 44.2M",
+          reqs: "41,210",
+          reqsSub: "Trung bình 1,373 req/ngày",
+          rate: "99.5%",
+          rateSub: "Ổn định 30 ngày liên tiếp",
+          cache: "46.8%",
+          cacheSub: "Tiết kiệm 60.1M token",
+          claude: 44, gemini: 35, openai: 21,
+          line: "M0,126 C55,116 95,92 145,84 C195,76 235,58 285,46 C335,34 385,28 460,18"
+        }
+      };
+
+      var tabs = document.querySelectorAll(".p-tabs button[data-range]");
+      function applyRange(key) {
+        var d = presets[key];
+        if (!d) return;
+        document.getElementById("previewSubtitle").textContent = d.sub;
+        document.getElementById("mTokens").textContent = d.tokens;
+        document.getElementById("mTokensSub").textContent = d.tokensSub;
+        document.getElementById("mReqs").textContent = d.reqs;
+        document.getElementById("mReqsSub").textContent = d.reqsSub;
+        document.getElementById("mRate").textContent = d.rate;
+        document.getElementById("mRateSub").textContent = d.rateSub;
+        document.getElementById("mCache").textContent = d.cache;
+        document.getElementById("mCacheSub").textContent = d.cacheSub;
+        document.getElementById("pClaude").textContent = d.claude + "%";
+        document.getElementById("bClaude").style.width = d.claude + "%";
+        document.getElementById("pGemini").textContent = d.gemini + "%";
+        document.getElementById("bGemini").style.width = d.gemini + "%";
+        document.getElementById("pOpenai").textContent = d.openai + "%";
+        document.getElementById("bOpenai").style.width = d.openai + "%";
+        document.getElementById("mLine").setAttribute("d", d.line);
+        document.getElementById("mArea").setAttribute("d", d.line + " L460,150 L0,150 Z");
+        for (var i = 0; i < tabs.length; i++) {
+          var active = tabs[i].getAttribute("data-range") === key;
+          tabs[i].classList.toggle("active", active);
+          tabs[i].setAttribute("aria-selected", active ? "true" : "false");
+        }
+      }
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].addEventListener("click", function () {
+          applyRange(this.getAttribute("data-range"));
+        });
+      }
+
+      /* =====================================================================
+         3D CINEMATIC BACKGROUND ANIMATIONS (Reflect.app-inspired)
+         1. 3D Perspective Starfield
+         2. Hero 3D Black-Hole / Volumetric Purple Accretion Vortex (WebGL + 2D fallback)
+         3. Architecture 3D Orbital Energy Flow
+         4. Security 3D Holographic Geodesic Shield Sphere
+         5. CTA 3D Cosmic Plasma Horizon Wave (WebGL + 2D fallback)
+         ===================================================================== */
+      var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      function setupVisibility(el, onToggle) {
+        if (!("IntersectionObserver" in window)) { onToggle(true); return; }
+        var io = new IntersectionObserver(function (entries) {
+          for (var j = 0; j < entries.length; j++) onToggle(entries[j].isIntersecting);
+        }, { rootMargin: "120px" });
+        io.observe(el);
+      }
+
+      function sizeCanvas(canvas) {
+        var rect = canvas.getBoundingClientRect();
+        var w = Math.max(1, Math.floor(rect.width * DPR));
+        var h = Math.max(1, Math.floor(rect.height * DPR));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        return { w: w, h: h };
+      }
+
+      /* 1. Global 3D Starfield */
+      (function initStarfield() {
+        var canvas = document.getElementById("starfieldCanvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        var stars = [];
+        var count = 170;
+        for (var i = 0; i < count; i++) {
+          stars.push({
+            x: (Math.random() - 0.5) * 2.2,
+            y: (Math.random() - 0.5) * 2.2,
+            z: Math.random() * 1.8 + 0.2,
+            s: Math.random() * 1.4 + 0.4,
+            hue: Math.random() > 0.72 ? "rgba(216,180,254," : (Math.random() > 0.5 ? "rgba(196,181,253," : "rgba(255,255,255,"),
+            tw: Math.random() * 6.28
+          });
+        }
+        var last = performance.now();
+        function frame(now) {
+          var dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          var sz = sizeCanvas(canvas);
+          var w = sz.w, h = sz.h;
+          ctx.clearRect(0, 0, w, h);
+          var cx = w * 0.5, cy = h * 0.42;
+          var scrollShift = (window.scrollY || 0) * 0.00018;
+          for (var i = 0; i < stars.length; i++) {
+            var st = stars[i];
+            if (!reducedMotion) {
+              st.z -= dt * 0.055;
+              if (st.z <= 0.08) {
+                st.x = (Math.random() - 0.5) * 2.2;
+                st.y = (Math.random() - 0.5) * 2.2;
+                st.z = 2.0;
+              }
+            }
+            var px = cx + (st.x / st.z) * w * 0.45;
+            var py = cy + ((st.y - scrollShift) / st.z) * h * 0.45;
+            if (px < -10 || px > w + 10 || py < -10 || py > h + 10) continue;
+            var depthAlpha = Math.max(0, Math.min(1, (2.0 - st.z) / 1.5));
+            var twinkle = 0.65 + 0.35 * Math.sin(now * 0.002 + st.tw);
+            var r = (st.s / st.z) * 0.9 * DPR;
+            ctx.beginPath();
+            ctx.fillStyle = st.hue + (depthAlpha * twinkle * 0.85).toFixed(3) + ")";
+            ctx.arc(px, py, Math.min(r, 2.8 * DPR), 0, 6.283);
+            ctx.fill();
+          }
+          if (!reducedMotion) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      })();
+
+      /* Helper: Compile WebGL Fullscreen Shader */
+      function createShaderLoop(canvas, fragSrc, fallbackDraw) {
+        var gl = null;
+        try {
+          gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: false }) ||
+               canvas.getContext("experimental-webgl", { alpha: true });
+        } catch (e) { gl = null; }
+
+        var active = true;
+        setupVisibility(canvas, function (v) { active = v; });
+
+        if (!gl) {
+          var ctx2d = canvas.getContext("2d");
+          if (!ctx2d) return;
+          function tick2d(t) {
+            if (active) {
+              var sz = sizeCanvas(canvas);
+              fallbackDraw(ctx2d, sz.w, sz.h, t * 0.001);
+            }
+            if (!reducedMotion) requestAnimationFrame(tick2d);
+          }
+          requestAnimationFrame(tick2d);
+          return;
+        }
+
+        var vertSrc =
+          "attribute vec2 a_pos; varying vec2 v_uv;" +
+          "void main(){ v_uv = a_pos * 0.5 + 0.5; gl_Position = vec4(a_pos, 0.0, 1.0); }";
+
+        function compile(type, src) {
+          var s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+          return s;
+        }
+        var vs = compile(gl.VERTEX_SHADER, vertSrc);
+        var fs = compile(gl.FRAGMENT_SHADER, fragSrc);
+        if (!vs || !fs) return;
+        var prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+
+        var buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        var locPos = gl.getAttribLocation(prog, "a_pos");
+        var locRes = gl.getUniformLocation(prog, "u_res");
+        var locTime = gl.getUniformLocation(prog, "u_time");
+
+        gl.useProgram(prog);
+        gl.enableVertexAttribArray(locPos);
+        gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+
+        function tick(t) {
+          if (active) {
+            var sz = sizeCanvas(canvas);
+            gl.viewport(0, 0, sz.w, sz.h);
+            gl.uniform2f(locRes, sz.w, sz.h);
+            gl.uniform1f(locTime, reducedMotion ? 4.2 : t * 0.001);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          }
+          if (!reducedMotion) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      /* 2. Reflect-style 2-layer .hero-black-hole-stars (70s global rotation + individual drift/twinkle) */
+      (function initBlackHoleStars() {
+        var box = document.getElementById("heroBlackHoleStars");
+        if (!box) return;
+        var SIZE = 630;
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < 100; i++) {
+          var topPct, leftPct, dxPct, dyPct;
+          do {
+            topPct = Math.random() * 100;
+            leftPct = Math.random() * 100;
+            dxPct = 50 - leftPct;
+            dyPct = 50 - topPct;
+          } while (dxPct * dxPct + dyPct * dyPct < 20 * 20);
+
+          var tx = (dxPct / 100) * SIZE;
+          var ty = (dyPct / 100) * SIZE;
+          var dur = 10 + Math.random() * 10; // 10s - 20s smooth drift
+          var delay = -Math.random() * dur;  // evenly active from frame 1
+
+          var el = document.createElement("div");
+          el.style.top = topPct.toFixed(4) + "%";
+          el.style.left = leftPct.toFixed(4) + "%";
+          el.style.animationDuration = dur.toFixed(3) + "s";
+          el.style.animationDelay = delay.toFixed(3) + "s";
+          el.style.setProperty("--transform", "translate(" + tx.toFixed(2) + "px, " + ty.toFixed(2) + "px)");
+          frag.appendChild(el);
+        }
+        box.appendChild(frag);
+      })();
+
+      /* 3. Architecture 3D Orbital Energy Flow */
+      (function initPortalCanvas() {
+        var canvas = document.getElementById("portalCanvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        var active = true;
+        setupVisibility(canvas, function (v) { active = v; });
+
+        var packets = [];
+        for (var i = 0; i < 28; i++) {
+          packets.push({
+            t: Math.random(),
+            speed: 0.08 + Math.random() * 0.14,
+            lane: (Math.random() - 0.5) * 2,
+            color: i % 3 === 0 ? "#38bdf8" : (i % 3 === 1 ? "#c084fc" : "#f5d0fe")
+          });
+        }
+        function draw(now) {
+          if (active) {
+            var t = reducedMotion ? 2.0 : now * 0.001;
+            var sz = sizeCanvas(canvas);
+            var w = sz.w, h = sz.h;
+            ctx.clearRect(0, 0, w, h);
+
+            // 3D tilted orbital ellipses around center node
+            var cx = w * 0.5, cy = h * 0.5;
+            for (var r = 0; r < 3; r++) {
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.rotate((r - 1) * 0.28 + Math.sin(t * 0.35 + r) * 0.06);
+              ctx.beginPath();
+              ctx.ellipse(0, 0, w * (0.22 + r * 0.09), h * (0.26 + r * 0.08), 0, 0, 6.283);
+              ctx.strokeStyle = "rgba(168,85,247," + (0.15 - r * 0.03) + ")";
+              ctx.lineWidth = 1.2 * DPR;
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // Luminous data packets streaming left -> center -> right along 3D arcs
+            for (var i = 0; i < packets.length; i++) {
+              var p = packets[i];
+              if (!reducedMotion) p.t = (p.t + p.speed * 0.016) % 1;
+              var u = p.t;
+              var x = w * (0.08 + u * 0.84);
+              var arc = Math.sin(u * Math.PI) * h * 0.28 * p.lane;
+              var y = cy + arc * Math.cos(t * 0.7 + i) + Math.sin(u * 6.283 - t * 2.0) * 10 * DPR;
+              var fade = Math.sin(u * Math.PI);
+              var rad = (1.6 + fade * 2.2) * DPR;
+
+              var grad = ctx.createRadialGradient(x, y, 0, x, y, rad * 4.5);
+              grad.addColorStop(0, p.color);
+              grad.addColorStop(1, "rgba(147,51,234,0)");
+              ctx.globalAlpha = fade * 0.78;
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(x, y, rad * 4.5, 0, 6.283);
+              ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+          }
+          if (!reducedMotion) requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
+      })();
+
+      /* 4. Security 3D Holographic Rotating Wireframe Sphere */
+      (function initSecuritySphere() {
+        var canvas = document.getElementById("securityCanvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        var active = true;
+        setupVisibility(canvas, function (v) { active = v; });
+
+        var pts = [];
+        var latCount = 7, lonCount = 12;
+        for (var i = 1; i < latCount; i++) {
+          var phi = (i / latCount) * Math.PI;
+          for (var j = 0; j < lonCount; j++) {
+            var theta = (j / lonCount) * Math.PI * 2;
+            pts.push([
+              Math.sin(phi) * Math.cos(theta),
+              Math.cos(phi),
+              Math.sin(phi) * Math.sin(theta)
+            ]);
+          }
+        }
+
+        function draw(now) {
+          if (active) {
+            var t = reducedMotion ? 1.2 : now * 0.001;
+            var sz = sizeCanvas(canvas);
+            var w = sz.w, h = sz.h;
+            var cx = w * 0.5, cy = h * 0.5;
+            var R = Math.min(w, h) * 0.44;
+            ctx.clearRect(0, 0, w, h);
+
+            // Ambient purple glow
+            var glow = ctx.createRadialGradient(cx, cy, R * 0.08, cx, cy, R * 1.25);
+            glow.addColorStop(0, "rgba(168,85,247,0.3)");
+            glow.addColorStop(0.5, "rgba(109,40,217,0.12)");
+            glow.addColorStop(1, "rgba(3,0,20,0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 1.25, 0, 6.283);
+            ctx.fill();
+
+            var ry = t * 0.45, rx = 0.38 + Math.sin(t * 0.5) * 0.15;
+            var cyR = Math.cos(ry), syR = Math.sin(ry);
+            var cxR = Math.cos(rx), sxR = Math.sin(rx);
+
+            var proj = [];
+            for (var k = 0; k < pts.length; k++) {
+              var x = pts[k][0], y = pts[k][1], z = pts[k][2];
+              var x1 = x * cyR - z * syR;
+              var z1 = x * syR + z * cyR;
+              var y2 = y * cxR - z1 * sxR;
+              var z2 = y * sxR + z1 * cxR;
+              var scale = 2.6 / (2.6 - z2);
+              proj.push({ x: cx + x1 * R * scale * 0.92, y: cy + y2 * R * scale * 0.92, z: z2 });
+            }
+
+            // Connect latitude & longitude wireframe lines
+            ctx.lineWidth = 0.9 * DPR;
+            for (var i = 0; i < latCount - 1; i++) {
+              for (var j = 0; j < lonCount; j++) {
+                var idx = i * lonCount + j;
+                var nextLon = i * lonCount + ((j + 1) % lonCount);
+                var p1 = proj[idx], p2 = proj[nextLon];
+                var a1 = Math.max(0.06, (p1.z + p2.z) * 0.22 + 0.25);
+                ctx.strokeStyle = "rgba(192,132,252," + a1.toFixed(3) + ")";
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+
+                if (i < latCount - 2) {
+                  var nextLat = (i + 1) * lonCount + j;
+                  var p3 = proj[nextLat];
+                  var a2 = Math.max(0.05, (p1.z + p3.z) * 0.2 + 0.22);
+                  ctx.strokeStyle = "rgba(129,140,248," + a2.toFixed(3) + ")";
+                  ctx.beginPath();
+                  ctx.moveTo(p1.x, p1.y);
+                  ctx.lineTo(p3.x, p3.y);
+                  ctx.stroke();
+                }
+              }
+            }
+
+            // Glowing depth-sorted vertices
+            for (var k = 0; k < proj.length; k++) {
+              var pr = proj[k];
+              var alpha = Math.max(0.12, (pr.z + 1) * 0.45);
+              ctx.fillStyle = pr.z > 0.2 ? "rgba(245,208,254," + alpha.toFixed(3) + ")" : "rgba(168,85,247," + alpha.toFixed(3) + ")";
+              ctx.beginPath();
+              ctx.arc(pr.x, pr.y, (1.2 + Math.max(0, pr.z) * 1.4) * DPR, 0, 6.283);
+              ctx.fill();
+            }
+
+            // Outer orbiting holographic ring
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(t * 0.25);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, R * 1.12, R * 0.36, 0.35, 0, 6.283);
+            ctx.strokeStyle = "rgba(233,213,255,0.28)";
+            ctx.lineWidth = 1.2 * DPR;
+            ctx.stroke();
+            ctx.restore();
+          }
+          if (!reducedMotion) requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
+      })();
+
+      /* 5. Bottom CTA 3D Cosmic Horizon Wave Shader */
+      (function initCtaHorizon() {
+        var canvas = document.getElementById("ctaCanvas");
+        if (!canvas) return;
+        var frag =
+          "precision highp float;" +
+          "varying vec2 v_uv;" +
+          "uniform vec2 u_res;" +
+          "uniform float u_time;" +
+          "void main(){" +
+          "  vec2 uv = v_uv;" +
+          "  float t = u_time * 0.55;" +
+          "  // Rising 3D cosmic dome horizon at the bottom\n" +
+          "  float x = (uv.x - 0.5) * 2.0;" +
+          "  float curve = 0.22 - x * x * 0.28 + 0.025 * sin(x * 4.5 + t) + 0.015 * cos(x * 8.0 - t * 1.3);" +
+          "  float d = uv.y - curve;" +
+          "  float ridge = exp(-abs(d) * 24.0);" +
+          "  float aura = exp(-max(0.0, d) * 4.2) * (0.75 + 0.25 * sin(x * 3.0 - t));" +
+          "  float below = smoothstep(0.05, -0.25, d) * 0.35;" +
+          "  vec3 c1 = vec3(0.38, 0.24, 0.92);" +
+          "  vec3 c2 = vec3(0.75, 0.45, 0.99);" +
+          "  vec3 c3 = vec3(0.98, 0.9, 1.0);" +
+          "  vec3 col = c1 * (aura + below) + c2 * ridge * 1.1 + c3 * pow(ridge, 3.0) * 0.9;" +
+          "  float sideFade = smoothstep(1.15, 0.15, abs(x));" +
+          "  float alpha = clamp(length(col) * 0.95 * sideFade, 0.0, 1.0);" +
+          "  gl_FragColor = vec4(col * sideFade, alpha);" +
+          "}";
+        createShaderLoop(canvas, frag, function (ctx, w, h, t) {
+          ctx.clearRect(0, 0, w, h);
+          var g = ctx.createRadialGradient(w * 0.5, h * 1.08, 10, w * 0.5, h * 1.08, w * 0.55);
+          g.addColorStop(0, "rgba(192,132,252,0.55)");
+          g.addColorStop(0.45, "rgba(124,58,237,0.22)");
+          g.addColorStop(1, "rgba(3,0,20,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+        });
+      })();
+
+      /* 6. Shooting-Star Cursor Trail */
+      (function initMeteorTrail() {
+        if (reducedMotion) return;
+        if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return;
+        var canvas = document.getElementById("meteorTrailCanvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        var trail = [];
+        var sparks = [];
+        var maxTrail = 31;
+        var maxSparks = 70;
+        var trailLife = 350;
+        var running = false;
+        var lastX = null;
+        var lastY = null;
+        var lastMoveAt = 0;
+
+        function resize() {
+          sizeCanvas(canvas);
+        }
+        resize();
+        window.addEventListener("resize", resize, { passive: true });
+
+        function spawnSpark(x, y, vx, vy, speed) {
+          if (sparks.length >= maxSparks) return;
+          var angle = Math.atan2(vy, vx) + Math.PI + (Math.random() - 0.5) * 1.15;
+          var drift = Math.min(speed * 0.08, 2.2) * (0.4 + Math.random() * 0.8);
+          var palette = [
+            "255,255,255",
+            "245,208,254",
+            "216,180,254",
+            "192,132,252",
+            "129,140,248"
+          ];
+          sparks.push({
+            x: x + (Math.random() - 0.5) * 4,
+            y: y + (Math.random() - 0.5) * 4,
+            vx: Math.cos(angle) * drift + (Math.random() - 0.5) * 0.35,
+            vy: Math.sin(angle) * drift + (Math.random() - 0.5) * 0.35 + 0.12,
+            r: 0.85 + Math.random() * 1.5,
+            life: 0,
+            maxLife: 260 + Math.random() * 280,
+            rgb: palette[Math.floor(Math.random() * palette.length)]
+          });
+        }
+
+        function startLoop() {
+          if (running) return;
+          running = true;
+          requestAnimationFrame(tick);
+        }
+
+        window.addEventListener("pointermove", function (e) {
+          if (e.pointerType === "touch") return;
+          var now = performance.now();
+          var x = e.clientX;
+          var y = e.clientY;
+          var dx = lastX === null ? 0 : x - lastX;
+          var dy = lastY === null ? 0 : y - lastY;
+          var dist = Math.hypot(dx, dy);
+
+          if (lastX !== null && dist > 18) {
+            var steps = Math.min(4, Math.floor(dist / 12));
+            for (var s = 1; s < steps; s++) {
+              var f = s / steps;
+              trail.push({ x: lastX + dx * f, y: lastY + dy * f, t: now - (1 - f) * 12 });
+            }
+          }
+          trail.push({ x: x, y: y, t: now });
+          if (trail.length > maxTrail) trail.splice(0, trail.length - maxTrail);
+
+          if (dist > 3) {
+            var count = dist > 22 ? 2 : 1;
+            for (var c = 0; c < count; c++) {
+              if (Math.random() < 0.72) spawnSpark(x, y, dx, dy, dist);
+            }
+          }
+
+          lastX = x;
+          lastY = y;
+          lastMoveAt = now;
+          startLoop();
+        }, { passive: true });
+
+        window.addEventListener("pointerleave", function () {
+          lastX = null;
+          lastY = null;
+        });
+
+        var prevTs = 0;
+        function tick(now) {
+          var dt = prevTs ? Math.min(34, now - prevTs) : 16;
+          prevTs = now;
+
+          var w = canvas.width;
+          var h = canvas.height;
+          ctx.clearRect(0, 0, w, h);
+
+          // Prune expired trail points
+          while (trail.length && now - trail[0].t > trailLife) {
+            trail.shift();
+          }
+
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+
+          // Tapered shooting-star ribbon (outer purple aura + inner white-lavender core)
+          if (trail.length >= 2) {
+            for (var i = 1; i < trail.length; i++) {
+              var p0 = trail[i - 1];
+              var p1 = trail[i];
+              var age = (now - p1.t) / trailLife;
+              if (age >= 1) continue;
+              var progress = i / (trail.length - 1);
+              var fade = Math.pow(1 - age, 1.5) * Math.pow(progress, 1.25);
+              if (fade <= 0.005) continue;
+
+              var x0 = p0.x * DPR, y0 = p0.y * DPR;
+              var x1 = p1.x * DPR, y1 = p1.y * DPR;
+
+              // Outer violet glow
+              ctx.strokeStyle = "rgba(168, 85, 247, " + (fade * 0.34).toFixed(3) + ")";
+              ctx.lineWidth = (1.35 + fade * 7.2) * DPR;
+              ctx.beginPath();
+              ctx.moveTo(x0, y0);
+              ctx.lineTo(x1, y1);
+              ctx.stroke();
+
+              // Mid lavender trail
+              ctx.strokeStyle = "rgba(233, 213, 255, " + (fade * 0.52).toFixed(3) + ")";
+              ctx.lineWidth = (0.8 + fade * 3.3) * DPR;
+              ctx.beginPath();
+              ctx.moveTo(x0, y0);
+              ctx.lineTo(x1, y1);
+              ctx.stroke();
+
+              // Hot white core
+              ctx.strokeStyle = "rgba(255, 255, 255, " + (fade * 0.85).toFixed(3) + ")";
+              ctx.lineWidth = (0.45 + fade * 1.55) * DPR;
+              ctx.beginPath();
+              ctx.moveTo(x0, y0);
+              ctx.lineTo(x1, y1);
+              ctx.stroke();
+            }
+
+            // Shooting-star head glow
+            var head = trail[trail.length - 1];
+            var headAge = Math.min(1, (now - lastMoveAt) / 220);
+            var headAlpha = Math.pow(1 - headAge, 1.4);
+            if (headAlpha > 0.02) {
+              var hx = head.x * DPR;
+              var hy = head.y * DPR;
+              var hr = 12.5 * DPR;
+              var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr);
+              hg.addColorStop(0, "rgba(255, 255, 255, " + (headAlpha * 0.92).toFixed(3) + ")");
+              hg.addColorStop(0.28, "rgba(233, 213, 255, " + (headAlpha * 0.55).toFixed(3) + ")");
+              hg.addColorStop(0.65, "rgba(168, 85, 247, " + (headAlpha * 0.22).toFixed(3) + ")");
+              hg.addColorStop(1, "rgba(168, 85, 247, 0)");
+              ctx.fillStyle = hg;
+              ctx.beginPath();
+              ctx.arc(hx, hy, hr, 0, 6.283);
+              ctx.fill();
+            }
+          }
+
+          // Twinkling stardust sparkles
+          for (var s = sparks.length - 1; s >= 0; s--) {
+            var sp = sparks[s];
+            sp.life += dt;
+            if (sp.life >= sp.maxLife) {
+              sparks.splice(s, 1);
+              continue;
+            }
+            sp.x += sp.vx * (dt / 16);
+            sp.y += sp.vy * (dt / 16);
+            sp.vx *= 0.96;
+            sp.vy *= 0.96;
+            var sf = 1 - sp.life / sp.maxLife;
+            var twinkle = 0.65 + 0.35 * Math.sin(sp.life * 0.045);
+            var sa = sf * sf * twinkle * 0.85;
+            ctx.fillStyle = "rgba(" + sp.rgb + ", " + sa.toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.arc(sp.x * DPR, sp.y * DPR, sp.r * (0.45 + sf * 0.55) * DPR, 0, 6.283);
+            ctx.fill();
+          }
+
+          ctx.restore();
+
+          if (trail.length > 0 || sparks.length > 0) {
+            requestAnimationFrame(tick);
+          } else {
+            running = false;
+            prevTs = 0;
+          }
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>

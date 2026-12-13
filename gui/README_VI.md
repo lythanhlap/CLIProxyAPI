@@ -1,0 +1,156 @@
+# CLIProxy — Bảng điều khiển & theo dõi token usage
+
+Bộ công cụ đi kèm **CLIProxyAPI** để quản lý nhiều tài khoản ChatGPT / Codex, xoay vòng tự động và **theo dõi lượng token, request, độ trễ, tình trạng tài khoản** — trên máy, trong app desktop, hoặc từ xa qua cloud.
+
+> English developer notes: [README.md](README.md)
+
+## Thành phần
+
+| Thành phần | Dùng để | Mở bằng |
+|---|---|---|
+| **Bản web local** | Điều khiển proxy + xem usage trên trình duyệt | `start-usage-web.bat` → http://127.0.0.1:8318 |
+| **App desktop** "CLIProxy Usage" | Giống bản web, trong cửa sổ riêng, thu nhỏ xuống khay | Shortcut trên Desktop hoặc `CLIProxyUsage.exe` |
+| **Dashboard cloud** | Xem usage từ điện thoại / máy khác, có đăng nhập; điều khiển từ xa có giới hạn | `https://<tên>.onrender.com` (repo `token-usage-monitor`) |
+
+Proxy và tài khoản ChatGPT **luôn ở trên máy bạn**. Bản web và app desktop dùng chung một server (cổng 8318) nên số liệu không bị chia đôi.
+
+## Yêu cầu
+
+- Windows 10/11
+- [Node.js](https://nodejs.org) ≥ 20 (cho bản web; app desktop đã đóng gói sẵn)
+- `cli-proxy-api.exe` và `config.yaml` trong `D:\CLI_Proxy`
+
+## Bắt đầu nhanh
+
+1. **Mở bảng điều khiển**: chạy `start-usage-web.bat` (hoặc mở app *CLIProxy Usage*).
+2. **Thêm tài khoản** (mục 2): bấm *+ Thêm tài khoản*
+   - *Mở trình duyệt*: đăng nhập ChatGPT bình thường
+   - *Lấy link*: copy link, mở bằng cửa sổ ẩn danh / profile khác để thêm tài khoản thứ 2, 3…
+   - *Mã thiết bị*: nhập mã hiển thị trên trang của OpenAI
+3. **Bật proxy** (mục 1): bấm *▶ Khởi động Proxy*. ⚠️ Luôn bật proxy **từ GUI** — GUI mới đọc được số liệu usage.
+4. **Kết nối Codex CLI** (mục 4): bấm *⚡ Tự động cấu hình*, mở Terminal mới và gõ `codex`.
+5. Mở **Tổng quan usage** ở thanh bên trái để xem số liệu.
+
+Client khác (Cursor, Cline, script…) dùng endpoint `http://127.0.0.1:<cổng>/v1` với API key ở mục 3.
+
+## Trang Điều khiển proxy
+
+| Mục | Chức năng |
+|---|---|
+| 1. Điều khiển Proxy | Bật / tắt / khởi động lại, kiểm tra danh sách model |
+| 2. Tài khoản | Thêm (3 cách), xem, xoá tài khoản |
+| 3. Cấu hình | Chiến lược chia tải (round-robin / fill-first / weighted), số lần thử lại, cổng, API key, session-affinity |
+| 4. Codex CLI | Ghi `~/.codex/config.toml` và biến `CLIPROXY_API_KEY` (tự sao lưu file cũ) |
+| 5. Nhật ký | Log trực tiếp của GUI, proxy, đăng nhập, usage, cloud |
+| 6. Đồng bộ lên cloud | URL + token của dashboard cloud, bật đồng bộ, cho phép điều khiển từ xa |
+
+## Trang Tổng quan usage
+
+- **Tổng token**: input mới / input cached / output, reasoning, tỉ lệ cache, số liệu hôm nay
+- **Chỉ số**: số request, tỉ lệ thành công, request/phút, độ trễ p50/p95, thời gian tới token đầu
+- **Biểu đồ** token và request theo 1 giờ / 24 giờ / 7 / 30 / 90 ngày (rê chuột để xem chi tiết)
+- **Xếp hạng** theo model, tài khoản, API key client, endpoint
+- **Tình trạng tài khoản**: active / tạm nghỉ / hết quota, bộ đếm thành công–lỗi, thông tin quota (gói, thời điểm reset…)
+- **Request gần đây** (lọc theo model, chỉ lỗi) và **lỗi thường gặp**
+- **Xuất CSV**, **Xoá lịch sử**, giao diện **sáng / tối**
+
+Dữ liệu lưu ở `usage-data\usage.jsonl`, giữ 90 ngày.
+
+## App desktop
+
+- Cài: `gui\desktop\dist\CLIProxyUsage-1.0.0-setup.exe` (hoặc dùng bản portable `CLIProxyUsage.exe` đặt cạnh `cli-proxy-api.exe`).
+- Lần đầu mở, nếu không tìm thấy `cli-proxy-api.exe` app sẽ hỏi thư mục và ghi nhớ.
+- Đóng cửa sổ → app thu xuống khay. Menu khay: mở dashboard, mở bảng điều khiển, mở trong trình duyệt, **Thoát (dừng proxy)**.
+- Nếu bản web đang chạy, app dùng chung server đó.
+
+## Theo dõi từ xa (cloud)
+
+```
+ Máy bạn (proxy + GUI)  ── HTTPS, mỗi 10 giây ──▶  Dashboard cloud (Render)
+                        ◀── lấy lệnh (nếu bật) ──  landing / đăng nhập / dashboard
+```
+
+1. Deploy repo `token-usage-monitor` lên Render (*New → Blueprint*), đặt `ADMIN_PASSWORD`, sao chép `SYNC_TOKEN`. Chi tiết: [cloud/README.md](cloud/README.md), [cloud/DEPLOY.md](cloud/DEPLOY.md).
+2. Mục **6. Đồng bộ lên cloud**: nhập URL + token → *Kiểm tra kết nối* → tích *Bật đồng bộ tự động* → *Lưu*.
+3. Mở link Render, đăng nhập `admin`.
+
+**Điều khiển từ xa** (tuỳ chọn, mặc định tắt): tích *Cho phép điều khiển từ xa* ở mục 6 → trên dashboard cloud có nút **Bật / Tắt / Khởi động lại** proxy, phải nhập lại mật khẩu, mỗi thao tác được ghi nhật ký. Chỉ 3 lệnh này — không thể sửa config hay xoá tài khoản từ xa.
+
+**Dữ liệu gửi lên cloud**: số token, model, email tài khoản, API key đã che, độ trễ, lỗi rút gọn, trạng thái proxy. **Không bao giờ gửi**: token đăng nhập ChatGPT, `config.yaml`, API key đầy đủ.
+
+Chạy thử cloud ngay trên máy: `start-cloud-local.bat` → http://127.0.0.1:8320.
+
+## Xem bản web từ máy khác trong mạng LAN
+
+Sửa `start-usage-web.bat`, bỏ `rem` ở hai dòng:
+
+```bat
+set CLIPROXY_GUI_HOST=0.0.0.0
+set CLIPROXY_GUI_TOKEN=mot-token-dai-ngau-nhien
+```
+
+Mở `http://<IP-máy>:8318/usage?token=<token>` một lần (trình duyệt sẽ nhớ). Không đặt token thì server từ chối chạy, vì trang điều khiển có quyền xoá tài khoản và sửa config.
+
+## Cấu hình liên quan
+
+`config.yaml` cần bật thống kê usage (GUI đã tự thêm):
+
+```yaml
+observability:
+  usage:
+    usage-statistics-enabled: true
+    redis-usage-queue-retention-seconds: 3600
+```
+
+Biến môi trường của GUI:
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `CLIPROXY_GUI_PORT` | `8318` | Cổng bảng điều khiển |
+| `CLIPROXY_GUI_HOST` | `127.0.0.1` | Địa chỉ lắng nghe (khác loopback thì bắt buộc có token) |
+| `CLIPROXY_GUI_TOKEN` | | Token truy cập khi mở ra LAN |
+| `CLIPROXY_ROOT` | thư mục cha của `gui` | Nơi có `cli-proxy-api.exe` và `config.yaml` |
+| `CLIPROXY_USAGE_DIR` | `<root>\usage-data` | Nơi lưu số liệu usage và cài đặt đồng bộ |
+| `CLIPROXY_MANAGEMENT_KEY` | | Management key khi proxy được chạy riêng, không qua GUI |
+| `CLIPROXY_CLOUD_URL` / `CLIPROXY_CLOUD_TOKEN` | | Ghi đè cài đặt đồng bộ ở mục 6 |
+
+## Xử lý sự cố
+
+| Hiện tượng | Nguyên nhân / cách xử lý |
+|---|---|
+| Bấm *Khởi động Proxy* nhưng proxy tắt ngay | Cổng proxy bị chương trình khác chiếm (ví dụ IDE Antigravity giữ cổng 8317). Đổi *Cổng Proxy* ở mục 3 (máy này đang dùng **8327**), lưu, bật lại; cấu hình lại Codex CLI ở mục 4 |
+| Usage báo "Chưa có management key" | Proxy không được bật từ GUI. Tắt proxy đang chạy riêng rồi bật lại từ GUI, hoặc đặt `CLIPROXY_MANAGEMENT_KEY` |
+| Usage trống | Chưa có request nào đi qua proxy tới tài khoản thật (request bị từ chối ngay, ví dụ sai model, không được ghi) |
+| Tài khoản "Tạm nghỉ" / "Hết quota" | Bị giới hạn tạm thời; proxy tự chuyển tài khoản khác, xem thời điểm reset ở thẻ tài khoản |
+| Cloud: "Máy local chưa đồng bộ trong X phút" | Máy tắt, GUI không chạy, hoặc mất mạng |
+| Cloud: Kiểm tra kết nối báo 401 | `SYNC_TOKEN` sai |
+| Cloud: đăng nhập bị khoá | Sai mật khẩu 5 lần, chờ 15 phút |
+| Nút điều khiển từ xa bị mờ | Chưa tích *Cho phép điều khiển từ xa*, hoặc máy offline > 60 giây |
+
+## Cấu trúc thư mục
+
+```
+start-usage-web.bat      chạy bản web local
+start-cloud-local.bat    chạy thử dashboard cloud trên máy (chứa mật khẩu thử, không commit)
+CLIProxyUsage.exe        app desktop bản portable
+usage-data\              số liệu usage, cài đặt đồng bộ
+gui\
+  server.mjs             server bảng điều khiển (cổng 8318)
+  usage-store.mjs        thu thập & tổng hợp usage
+  cloud-sync.mjs         đẩy số liệu / nhận lệnh từ cloud
+  index.html usage.html  hai trang giao diện; theme.css, shell.js dùng chung
+  desktop\               app Electron (npm run build)
+  cloud\                 dashboard cloud; build-bundle.mjs → dist-bundle\ (repo token-usage-monitor)
+  tests\                 kiểm thử tự động
+```
+
+## Dành cho người phát triển
+
+```bash
+node --test gui/tests/                       # chạy toàn bộ test
+cd gui/desktop && npm install && npm run build   # build app desktop
+node gui/cloud/build-bundle.mjs              # tạo gói deploy cloud
+cd gui/cloud/dist-bundle && git add -A && git commit -m "..." && git push   # cập nhật Render
+```
+
+Báo cáo kiểm thử và bảo mật: [cloud/BUILD_NOTES.md](cloud/BUILD_NOTES.md), [cloud/VERIFY_REPORT.md](cloud/VERIFY_REPORT.md).

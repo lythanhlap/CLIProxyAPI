@@ -69,3 +69,12 @@ docker-compose.override.yml
 
 # Local LLM Wiki vault
 .llm-wiki
+
+# GUI / desktop dashboard
+/usage-data/
+gui/desktop/node_modules/
+gui/desktop/dist/
+gui/desktop/app/
+/gui/cloud/dist-bundle/
+/gui/cloud/data/
+/start-cloud-local.bat

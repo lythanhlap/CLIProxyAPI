@@ -1,0 +1,28 @@
+{
+  "name": "cliproxy-usage-desktop",
+  "productName": "CLIProxy Usage",
+  "version": "1.0.0",
+  "description": "Desktop dashboard for CLIProxyAPI: token usage, requests and account status",
+  "type": "module",
+  "main": "main.mjs",
+  "private": true,
+  "scripts": {
+    "prepare-app": "node prepare.mjs",
+    "start": "node prepare.mjs && electron .",
+    "build": "node prepare.mjs && electron-builder --win portable nsis"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "local.cliproxy.usage",
+    "productName": "CLIProxy Usage",
+    "directories": { "output": "dist" },
+    "files": ["main.mjs", "app/**/*", "package.json"],
+    "icon": "app/icon.png",
+    "win": { "target": ["portable", "nsis"] },
+    "portable": { "artifactName": "CLIProxyUsage-${version}-portable.exe" },
+    "nsis": { "artifactName": "CLIProxyUsage-${version}-setup.exe", "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
