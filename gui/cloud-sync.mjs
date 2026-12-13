@@ -2,6 +2,8 @@
 // dashboard (gui/cloud/server.mjs). Settings live in <dataDir>/cloud-sync.json.
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
+import crypto from "node:crypto";
 import { recordKey } from "./usage-store.mjs";
 
 const SYNC_INTERVAL_MS = 10e3;
@@ -16,6 +18,9 @@ const FULL_RESYNC_MIN_GAP_MS = 10 * 60e3;
 export const REMOTE_ACTIONS = ["start", "stop", "restart"];
 export const COMMAND_MAX_AGE_MS = 2 * 60e3;
 const MAX_EXECUTED_IDS = 200;
+// Account linking: the cloud the "Đăng nhập để đồng bộ" button points to when no URL is saved.
+export const DEFAULT_CLOUD_URL = "https://token-usage-monitor.onrender.com";
+const LINK_TTL_MS = 10 * 60e3;
 
 export function maskToken(t) {
   const s = String(t || "");
@@ -48,7 +53,7 @@ export function validateCloudUrl(raw) {
 export function createCloudSync({ dataDir, usageStore, getHeartbeat, proxyControl, log, env = process.env, intervalMs = SYNC_INTERVAL_MS, credIntervalMs = CRED_INTERVAL_MS }) {
   const file = path.join(dataDir, "cloud-sync.json");
   const commandsFile = path.join(dataDir, "cloud-commands.json");
-  let settings = { enabled: false, url: "", token: "", allowRemoteControl: false };
+  let settings = { enabled: false, url: "", token: "", allowRemoteControl: false, account: "", deviceName: "" };
   try {
     const saved = JSON.parse(fs.readFileSync(file, "utf8"));
     settings = {
@@ -56,6 +61,9 @@ export function createCloudSync({ dataDir, usageStore, getHeartbeat, proxyContro
       url: String(saved.url || ""),
       token: String(saved.token || ""),
       allowRemoteControl: saved.allowRemoteControl === true,
+      // Set when the token came from signing in to a cloud account (see beginLink).
+      account: String(saved.account || ""),
+      deviceName: String(saved.deviceName || ""),
     };
   } catch {
     // no settings yet
@@ -71,6 +79,9 @@ export function createCloudSync({ dataDir, usageStore, getHeartbeat, proxyContro
   }
   const envUrl = env.CLIPROXY_CLOUD_URL || "";
   const envToken = env.CLIPROXY_CLOUD_TOKEN || "";
+  const defaultUrl = env.CLIPROXY_DEFAULT_CLOUD_URL || DEFAULT_CLOUD_URL;
+  // One sign-in at a time: { state, verifier, url, expiresAt }.
+  let pendingLink = null;
 
   const state = {
     lastSyncAt: null,
@@ -114,6 +125,9 @@ export function createCloudSync({ dataDir, usageStore, getHeartbeat, proxyContro
       cloudCount: state.cloudCount,
       allowRemoteControl: settings.allowRemoteControl,
       lastCommand: state.lastCommand,
+      account: envUrl || envToken ? "" : settings.account,
+      deviceName: settings.deviceName,
+      defaultUrl,
     };
   }
 
@@ -137,7 +151,13 @@ export function createCloudSync({ dataDir, usageStore, getHeartbeat, proxyContro
       throw new Error(`Không kết nối được cloud: ${err.name === "TimeoutError" ? "hết thời gian chờ" : err.message}${cause}`);
     }
     const text = await res.text();
-    if (res.status === 401) throw new Error("Cloud từ chối token đồng bộ (HTTP 401). Kiểm tra lại SYNC_TOKEN.");
+    if (res.status === 401) {
+      throw new Error(
+        settings.account && !envToken
+          ? "Cloud từ chối token của máy này (HTTP 401): máy đã bị huỷ liên kết hoặc tài khoản đã bị xoá. Hãy bấm “Đăng nhập để đồng bộ” lại."
+          : "Cloud từ chối token đồng bộ (HTTP 401). Kiểm tra lại SYNC_TOKEN."
+      );
+    }
     if (!res.ok) throw new Error(`Cloud trả về HTTP ${res.status}: ${text.slice(0, 200)}`);
     try {
       return JSON.parse(text);
@@ -327,11 +347,28 @@ export function createCloudSync({ dataDir, usageStore, getHeartbeat, proxyContro
   }
 
   // Saves settings from the browser. An empty token keeps the saved one (the browser only sees it masked).
+  function writeSettings() {
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(settings, null, 2), { mode: 0o600 });
+  }
+
+  // Forgets what the cloud is known to hold, so the next pass re-reads its state.
+  function resetSyncState(changedTarget) {
+    pushed = new Set();
+    primed = false;
+    lastEpoch = null;
+    lastCredAt = 0;
+    state.failures = 0;
+    if (changedTarget) state.pushedCount = 0;
+    state.lastError = "";
+  }
+
   function saveSettings(body) {
     const enabled = body.enabled === true;
     const allowRemoteControl = body.allowRemoteControl === true;
     const url = String(body.url || "").trim();
     const token = String(body.token || "").trim() || settings.token;
+    const previousUrl = settings.url;
     if (url || enabled) {
       const check = validateCloudUrl(url);
       if (!check.ok) return { ok: false, message: check.error };
@@ -342,17 +379,19 @@ export function createCloudSync({ dataDir, usageStore, getHeartbeat, proxyContro
     if (enabled && !token) return { ok: false, message: "Chưa nhập token đồng bộ (SYNC_TOKEN)." };
     if (token.length > 512) return { ok: false, message: "Token quá dài." };
     const changedTarget = settings.token !== token;
-    settings = { enabled, url: settings.url, token, allowRemoteControl };
-    fs.mkdirSync(dataDir, { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(settings, null, 2), { mode: 0o600 });
+    // A pasted token is not tied to the signed-in account any more.
+    const keepAccount = !changedTarget && settings.url === previousUrl;
+    settings = {
+      enabled,
+      url: settings.url,
+      token,
+      allowRemoteControl,
+      account: keepAccount ? settings.account : "",
+      deviceName: keepAccount ? settings.deviceName : "",
+    };
+    writeSettings();
     // A new target or token means the cloud state must be re-read from scratch.
-    pushed = new Set();
-    primed = false;
-    lastEpoch = null;
-    lastCredAt = 0;
-    state.failures = 0;
-    if (changedTarget) state.pushedCount = 0;
-    state.lastError = "";
+    resetSyncState(changedTarget);
     log?.(`Đã lưu cấu hình đồng bộ cloud (${enabled ? "bật" : "tắt"}, điều khiển từ xa ${allowRemoteControl ? "bật" : "tắt"}).`);
     if (!stopped) schedule(0);
     return { ok: true, status: status() };
@@ -378,5 +417,78 @@ export function createCloudSync({ dataDir, usageStore, getHeartbeat, proxyContro
     }
   }
 
-  return { start, stop, status, saveSettings, test, syncOnce };
+  const b64url = (buf) => Buffer.from(buf).toString("base64url");
+
+  // Starts "sign in to sync": returns the cloud URL the browser must open. The cloud asks the
+  // user to log in and approve, then redirects to <callbackBase>/cloud-link/callback with a
+  // one-time code that completeLink() exchanges (with the PKCE verifier) for a device token.
+  function beginLink({ url, callbackBase, deviceName } = {}) {
+    if (envUrl || envToken) {
+      return { ok: false, message: "Đồng bộ đang được cấu hình bằng biến môi trường CLIPROXY_CLOUD_URL / CLIPROXY_CLOUD_TOKEN." };
+    }
+    const check = validateCloudUrl(String(url || "").trim() || settings.url || defaultUrl);
+    if (!check.ok) return { ok: false, message: check.error };
+    const verifier = b64url(crypto.randomBytes(32));
+    pendingLink = { state: b64url(crypto.randomBytes(24)), verifier, url: check.url, expiresAt: Date.now() + LINK_TTL_MS };
+    const name = String(deviceName || os.hostname() || "Máy tính").slice(0, 64);
+    const q = new URLSearchParams({
+      callback: `${callbackBase}/cloud-link/callback`,
+      state: pendingLink.state,
+      challenge: b64url(crypto.createHash("sha256").update(verifier).digest()),
+      name,
+    });
+    return { ok: true, authorizeUrl: `${check.url}/link?${q}` };
+  }
+
+  // Handles the browser coming back from the cloud. Never throws.
+  async function completeLink({ state: st, code, error } = {}) {
+    const p = pendingLink;
+    if (!p || p.expiresAt < Date.now() || typeof st !== "string" || st !== p.state) {
+      return { ok: false, message: "Yêu cầu liên kết không hợp lệ hoặc đã hết hạn. Hãy bấm lại “Đăng nhập để đồng bộ” trong ứng dụng." };
+    }
+    pendingLink = null;
+    if (error) return { ok: false, message: "Bạn đã từ chối liên kết máy này với tài khoản cloud." };
+    if (typeof code !== "string" || !code) return { ok: false, message: "Thiếu mã liên kết từ cloud." };
+    let res;
+    let data = {};
+    try {
+      res = await fetch(p.url + "/api/link/exchange", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, verifier: p.verifier }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        redirect: "error",
+      });
+      data = await res.json().catch(() => ({}));
+    } catch (err) {
+      return { ok: false, message: `Không kết nối được cloud: ${err.message}` };
+    }
+    if (!res.ok || typeof data.token !== "string" || !data.token) {
+      return { ok: false, message: data.message || `Cloud trả về HTTP ${res.status}.` };
+    }
+    settings = {
+      enabled: true,
+      url: p.url,
+      token: data.token.slice(0, 512),
+      allowRemoteControl: settings.allowRemoteControl,
+      account: String(data.account || "").slice(0, 200),
+      deviceName: String(data.deviceName || "").slice(0, 64),
+    };
+    writeSettings();
+    resetSyncState(true);
+    log?.(`Đã liên kết với tài khoản cloud ${settings.account} (${p.url}).`);
+    if (!stopped) schedule(0);
+    return { ok: true, account: settings.account, url: p.url };
+  }
+
+  // Forgets the device token (the device stays listed on the cloud until removed there).
+  function unlink() {
+    settings = { ...settings, enabled: false, token: "", account: "", deviceName: "" };
+    writeSettings();
+    resetSyncState(true);
+    log?.("Đã đăng xuất khỏi tài khoản cloud trên máy này.");
+    return { ok: true, status: status() };
+  }
+
+  return { start, stop, status, saveSettings, test, syncOnce, beginLink, completeLink, unlink };
 }

@@ -193,7 +193,7 @@ button.icon { padding: 8px; }
 button.sm, a.btn.sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-input[type="text"], input[type="number"], input[type="password"], input[type="file"], select, textarea {
+input[type="text"], input[type="email"], input[type="number"], input[type="password"], input[type="file"], select, textarea {
   font: inherit; font-size: 13px; color: var(--text);
   background: var(--surface-2); border: 1px solid var(--border-strong);
   padding: 8px 11px; border-radius: var(--radius-sm); outline: none; transition: border-color 0.15s, box-shadow 0.15s;

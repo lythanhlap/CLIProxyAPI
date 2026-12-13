@@ -99,6 +99,8 @@
     .model-tag { font-size: 11px; color: var(--text-3); margin-left: 6px; }
 
     /* Remote control (cloud mode only) */
+    .remote-device { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+    .remote-device[hidden] { display: none; }
     .remote-state { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 13px; color: var(--text-2); margin-bottom: 12px; align-items: center; }
     .remote-state b { color: var(--text); margin-left: 4px; }
     .remote-msg { font-size: 12.5px; color: var(--text-3); margin-bottom: 10px; }
@@ -514,7 +516,7 @@
       const n = $("notice");
       let msg = "";
       if (!last) {
-        msg = "Chưa nhận dữ liệu nào từ máy local. Trên máy tính chạy proxy, mở trang Điều khiển proxy → mục “Đồng bộ cloud”, dán URL và token rồi bấm Lưu.";
+        msg = "Chưa nhận dữ liệu nào từ máy tính của bạn. Trong ứng dụng CLIProxy trên máy tính, mở mục “Đồng bộ cloud”, bấm “Đăng nhập để đồng bộ” rồi bấm “Cho phép”.";
       } else if (stale) {
         msg = `Máy local chưa đồng bộ trong ${Math.floor((Date.now() - last) / 60e3)} phút (lần cuối ${new Date(last).toLocaleString("vi-VN", { hour12: false })}). Có thể máy tính đã tắt, GUI local không chạy hoặc mất mạng — số liệu bên dưới có thể đã cũ.`;
       } else if (hb && !hb.collectorOk) {
@@ -581,6 +583,7 @@
             <button data-act="restart">↻ Khởi động lại</button>
           </div>
         </div>
+        <div class="remote-device" id="remoteDeviceRow" hidden><label for="remoteDevice">Máy:</label> <select id="remoteDevice"></select></div>
         <div class="remote-state" id="remoteState">Đang tải…</div>
         <div class="remote-msg" id="remoteMsg"></div>
         <div class="tbl-wrap" id="remoteLog"></div>`;
@@ -592,7 +595,7 @@
       modal.innerHTML = `<form class="card modal" id="cmdForm" autocomplete="off">
           <h2 id="cmdTitle"></h2>
           <p class="muted" id="cmdText"></p>
-          <div class="field"><label for="cmdPass">Nhập lại mật khẩu quản trị để xác nhận</label>
+          <div class="field" id="cmdPassField"><label for="cmdPass">Nhập lại mật khẩu tài khoản để xác nhận</label>
             <input type="password" id="cmdPass" autocomplete="current-password" required maxlength="256" /></div>
           <div class="modal-err" id="cmdErr" role="alert"></div>
           <div class="btn-row modal-actions"><button type="button" id="cmdCancel">Huỷ</button><button class="primary" type="submit" id="cmdOk">Xác nhận</button></div>
@@ -603,7 +606,15 @@
       modal.addEventListener("click", (ev) => { if (ev.target === modal) closeCommand(); });
       document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !modal.hidden) closeCommand(); });
       $("cmdForm").addEventListener("submit", submitCommand);
+      $("remoteDevice").addEventListener("change", () => {
+        remoteDevice = $("remoteDevice").value;
+        loadRemote();
+      });
     }
+
+    let remoteDevice = "";
+    // Accounts without a password (Google only) confirm with a recent sign-in instead.
+    const usesPassword = () => !remote || remote.confirmWith !== "recent_login";
 
     function openCommand(action) {
       pendingAction = action;
@@ -615,9 +626,11 @@
           : "Proxy trên máy local sẽ được khởi động.";
       $("cmdErr").textContent = "";
       $("cmdPass").value = "";
+      $("cmdPassField").hidden = !usesPassword();
+      $("cmdPass").required = usesPassword();
       $("cmdOk").disabled = false;
       $("cmdModal").hidden = false;
-      $("cmdPass").focus();
+      (usesPassword() ? $("cmdPass") : $("cmdOk")).focus();
     }
 
     function closeCommand() {
@@ -636,11 +649,16 @@
         const r = await fetch("/api/cloud/commands", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: pendingAction, password }),
+          body: JSON.stringify({ action: pendingAction, password, deviceId: remote && remote.deviceId ? remote.deviceId : "" }),
         });
         const body = await r.json().catch(() => ({}));
         if (r.status === 401 && body.code !== "wrong_password") {
           location.href = "/login";
+          return;
+        }
+        if (body.code === "reauth_required") {
+          $("cmdErr").innerHTML = esc(body.message) + ' <a href="/auth/google?next=%2Fusage">Đăng nhập lại bằng Google</a>';
+          $("cmdOk").disabled = false;
           return;
         }
         if (!r.ok) {
@@ -661,6 +679,11 @@
 
     function renderRemote() {
       if (!remote) return;
+      const devs = remote.devices || [];
+      $("remoteDeviceRow").hidden = devs.length < 2;
+      if (devs.length > 1) {
+        $("remoteDevice").innerHTML = devs.map((d) => `<option value="${esc(d.id)}" ${d.id === remote.deviceId ? "selected" : ""}>${esc(d.name)}${d.online ? "" : " (offline)"}</option>`).join("");
+      }
       const hb = remote.heartbeat;
       const active = remote.commands.some((c) => c.status === "pending" || c.status === "sent");
       const proxy = !remote.online ? `<span class="pill neutral">Không rõ</span>`
@@ -681,12 +704,13 @@
       $("remoteMsg").textContent = blocked;
       const rows = remote.commands.slice(0, 50);
       $("remoteLog").innerHTML = rows.length
-        ? `<table><thead><tr><th>Thời gian</th><th>Lệnh</th><th>IP yêu cầu</th><th>Trạng thái</th><th>Kết quả</th></tr></thead><tbody>` +
+        ? `<table><thead><tr><th>Thời gian</th><th>Lệnh</th><th>Máy</th><th>IP yêu cầu</th><th>Trạng thái</th><th>Kết quả</th></tr></thead><tbody>` +
           rows.map((c) => {
             const [label, cls] = STATUS_LABEL[c.status] || [c.status, "neutral"];
             return `<tr>
               <td title="${esc(new Date(c.ts).toLocaleString("vi-VN"))}">${esc(new Date(c.ts).toLocaleString("vi-VN", { hour12: false }))}</td>
               <td>${esc(ACTION_LABEL[c.action] || c.action || "—")}</td>
+              <td class="muted">${esc(c.deviceName || "—")}</td>
               <td class="muted">${esc(c.ip)}</td>
               <td><span class="pill ${cls}">${esc(label)}</span></td>
               <td class="err-text" title="${esc(c.result)}">${esc(c.result)}</td>
@@ -697,7 +721,7 @@
 
     async function loadRemote() {
       try {
-        const r = await fetch("/api/cloud/commands");
+        const r = await fetch("/api/cloud/commands" + (remoteDevice ? "?device=" + encodeURIComponent(remoteDevice) : ""));
         if (r.status === 401) return;
         remote = await r.json();
         renderRemote();

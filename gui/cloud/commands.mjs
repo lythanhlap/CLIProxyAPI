@@ -12,7 +12,9 @@ export const STATUSES = ["pending", "sent", "done", "failed", "expired", "reject
 const FINAL = new Set(["done", "failed", "expired", "rejected"]);
 const ACTIVE = new Set(["pending", "sent"]);
 
-export function createCommandQueue({ file, now = Date.now, keep = 200 }) {
+// Storage: either `file` (append-only JSONL) or `initial` + `persist(entries)` (for example a
+// database row holding the whole list).
+export function createCommandQueue({ file, initial, persist, now = Date.now, keep = 200 }) {
   const entries = new Map();
 
   // Drops the oldest entries beyond `keep`, but never a pending/sent command: otherwise a burst of
@@ -26,29 +28,36 @@ export function createCommandQueue({ file, now = Date.now, keep = 200 }) {
 
   // Load: fold snapshots by id, then compact the file when it grew large.
   let lines = 0;
-  try {
-    for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-      if (!line.trim()) continue;
-      lines++;
-      try {
-        const e = JSON.parse(line);
-        if (e && typeof e.id === "string") {
-          if (entries.has(e.id)) entries.set(e.id, { ...entries.get(e.id), ...e });
-          else entries.set(e.id, e);
-        }
-      } catch {
-        // skip malformed line
-      }
+  const fold = (e) => {
+    if (e && typeof e.id === "string") {
+      if (entries.has(e.id)) entries.set(e.id, { ...entries.get(e.id), ...e });
+      else entries.set(e.id, e);
     }
-  } catch {
-    // no audit log yet
+  };
+  if (file) {
+    try {
+      for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        lines++;
+        try {
+          fold(JSON.parse(line));
+        } catch {
+          // skip malformed line
+        }
+      }
+    } catch {
+      // no audit log yet
+    }
+  } else {
+    for (const e of Array.isArray(initial) ? initial : []) fold(e);
   }
   trim();
-  if (lines > keep * 5) fs.writeFileSync(file, [...entries.values()].map((e) => JSON.stringify(e)).join("\n") + "\n");
+  if (file && lines > keep * 5) fs.writeFileSync(file, [...entries.values()].map((e) => JSON.stringify(e)).join("\n") + "\n");
 
   function write(entry) {
     entry.updatedAt = now();
-    fs.appendFileSync(file, JSON.stringify(entry) + "\n");
+    if (file) fs.appendFileSync(file, JSON.stringify(entry) + "\n");
+    else persist?.([...entries.values()].map((e) => ({ ...e })));
   }
 
   // Commands the PC did not finish within the TTL can never run any more: mark them expired.
@@ -64,7 +73,7 @@ export function createCommandQueue({ file, now = Date.now, keep = 200 }) {
   }
 
   // Appends an audit entry; accepted entries start as "pending" commands.
-  function record({ action, ip, status, result, accepted = false }) {
+  function record({ action, ip, status, result, accepted = false, deviceId = "", deviceName = "" }) {
     const entry = {
       id: crypto.randomBytes(16).toString("hex"),
       ts: now(),
@@ -73,6 +82,8 @@ export function createCommandQueue({ file, now = Date.now, keep = 200 }) {
       status,
       result: cleanString(result, 300),
       accepted,
+      deviceId: cleanString(deviceId, 64),
+      deviceName: cleanString(deviceName, 64),
       proxyRunning: null,
     };
     entries.set(entry.id, entry);
@@ -94,13 +105,14 @@ export function createCommandQueue({ file, now = Date.now, keep = 200 }) {
     return n;
   }
 
-  // Hands pending (and already sent but unfinished) commands to the PC; marks them "sent".
-  function deliver() {
+  // Hands pending (and already sent but unfinished) commands addressed to `deviceId` to that PC;
+  // marks them "sent". Commands without a device id belong to the legacy single-PC setup.
+  function deliver(deviceId = "") {
     expireStale();
     const t = now();
     const out = [];
     for (const e of entries.values()) {
-      if (!ACTIVE.has(e.status)) continue;
+      if (!ACTIVE.has(e.status) || (e.deviceId || "") !== deviceId) continue;
       if (e.status === "pending") {
         e.status = "sent";
         e.result = "Máy local đã nhận lệnh.";
@@ -112,9 +124,9 @@ export function createCommandQueue({ file, now = Date.now, keep = 200 }) {
   }
 
   // Stores the PC's result. Returns false when the id is unknown; final entries never change.
-  function complete(id, { status, message, proxyRunning }) {
+  function complete(id, { status, message, proxyRunning }, deviceId = "") {
     const e = entries.get(id);
-    if (!e || !e.accepted) return false;
+    if (!e || !e.accepted || (e.deviceId || "") !== deviceId) return false;
     if (FINAL.has(e.status)) return true;
     e.status = FINAL.has(status) ? status : "failed";
     e.result = cleanString(message, 300) || e.status;

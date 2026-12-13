@@ -6,6 +6,9 @@ local GUI **pushes** usage data to the cloud; the cloud never opens a connection
 Optionally (off by default) the dashboard can ask the PC to **start, stop or restart the proxy**;
 see [Remote control](#remote-control-opt-in).
 
+Anyone can create an account (email + password, or Google) and only ever sees the data of their
+own linked PCs; see [Accounts and linked devices](#accounts-and-linked-devices).
+
 ## Architecture
 
 ```
@@ -120,6 +123,62 @@ to the PC; the PC polls for commands only while the option is on.
   way is not managed by the GUI, so "stop" reports that it is not running.
 - If the start or restart fails, for example because `cli-proxy-api.exe` is missing or exits
   immediately, the result is `failed` with the reason.
+
+## Accounts and linked devices
+
+**Who can log in**
+
+- Self-service accounts: `/signup` (email + password, at least 8 characters) or "Đăng nhập bằng
+  Google" when `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are set. `ALLOW_SIGNUP=0` stops new
+  accounts; `MAX_USERS` caps the total (default 1000). Sign-ups are limited to 5 per IP per hour.
+- The optional built-in admin (`ADMIN_USERNAME` / `ADMIN_PASSWORD`) keeps working, together
+  with the legacy shared `SYNC_TOKEN` for the admin's own PC.
+
+**Linking a PC ("Đăng nhập để đồng bộ")**
+
+1. The local GUI creates a random `state` and a PKCE verifier, then opens
+   `<cloud>/link?callback=http://127.0.0.1:<gui-port>/cloud-link/callback&state=…&challenge=…&name=<hostname>`
+   in the browser. The cloud only accepts loopback `http` callbacks with exactly that path.
+2. The user logs in (or signs up) and clicks **Cho phép** on a consent page that names the PC.
+3. The cloud redirects to the loopback callback with a one-time code (valid 5 minutes).
+4. The local GUI posts `{ code, verifier }` to `/api/link/exchange` and receives a device token
+   (`cpd_…`, stored only as a SHA-256 hash on the cloud). The code is burnt on the first
+   attempt, right or wrong.
+
+Each PC has its own token: removing it on **/account** cuts it off at once. Records, credential
+snapshots, heartbeats and remote commands are stored per account; commands are addressed to one
+PC of the account and only that PC can fetch them or report the result.
+
+**Account safety**
+
+- Passwords: scrypt with a per-user salt; login and remote-command confirmations share the
+  5-tries / 15-minute IP lockout. Error messages do not reveal whether an email exists on login.
+- Google: authorization code flow with `state` (HttpOnly cookie) and PKCE; the email must be
+  verified by Google. Signing in with Google to an email that was registered with an
+  (unverified) password drops that password, its sessions and its linked PCs, so a squatter
+  cannot keep access.
+- Accounts without a password (Google only) confirm remote commands with a sign-in from the last
+  15 minutes instead of a password.
+- **/account** lists linked PCs (unlink) and deletes the account with all its cloud data after the
+  user types the email.
+
+**Storage**
+
+Without `DATABASE_URL`, accounts, sessions and data live in files under `DATA_DIR`
+(`accounts.json`, `sessions.json`, `users/<id>/…`; the admin keeps the historical files in the
+root). Render's free disk is wiped on every restart, so **set `DATABASE_URL` as soon as other
+people use the dashboard**: a free Neon or Supabase Postgres is enough. Tables (`cp_users`,
+`cp_sessions`, `cp_devices`, `cp_records`, `cp_kv`) are created on start. Sessions persist,
+so users stay logged in across restarts.
+
+**Google setup**
+
+1. Google Cloud Console → **APIs & Services → OAuth consent screen**: External, app name, support
+   email; scopes `openid`, `email`, `profile` only; publish the app (no verification needed for
+   these scopes).
+2. **Credentials → OAuth client ID → Web application**, authorized redirect URI
+   `https://<your-app>.onrender.com/auth/google/callback`.
+3. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `PUBLIC_URL=https://<your-app>.onrender.com`.
 
 ## Step-by-step deploy on Render (free plan)
 

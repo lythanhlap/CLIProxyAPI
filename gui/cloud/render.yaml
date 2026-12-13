@@ -6,7 +6,7 @@ services:
     name: token-usage-monitor
     runtime: node
     plan: free
-    buildCommand: echo "no build step"
+    buildCommand: npm install --omit=dev
     startCommand: node server.mjs
     healthCheckPath: /healthz
     autoDeploy: true
@@ -16,16 +16,26 @@ services:
       - key: ADMIN_USERNAME
         value: admin
       - key: ADMIN_PASSWORD
-        sync: false # entered in the Render dashboard; at least 10 characters
+        sync: false # optional built-in admin account; at least 10 characters
       - key: SYNC_TOKEN
-        generateValue: true # copy it into the local control page (card 6)
+        generateValue: true # legacy shared token for the admin's PC (accounts link devices instead)
+      - key: DATABASE_URL
+        sync: false # Postgres connection string (e.g. Neon free tier); without it data lives on the ephemeral disk
+      - key: PUBLIC_URL
+        sync: false # e.g. https://token-usage-monitor.onrender.com (used for the Google redirect URI)
+      - key: GOOGLE_CLIENT_ID
+        sync: false # optional: enables "Đăng nhập bằng Google"
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: ALLOW_SIGNUP
+        value: "1" # set to 0 to stop new email/Google sign-ups
       - key: TRUST_PROXY
         value: "1"
       - key: DATA_DIR
         value: ./data
-    # The free plan has an ephemeral disk: data is lost on every restart/redeploy and the local
-    # GUI automatically resends its history (up to 90 days). For durable storage switch to a paid
-    # plan, uncomment the disk below and set DATA_DIR to /var/data.
+    # Without DATABASE_URL the free plan's ephemeral disk loses accounts and data on every
+    # restart/redeploy. With several users, set DATABASE_URL (Postgres). Alternatively switch to a
+    # paid plan, uncomment the disk below and set DATA_DIR to /var/data.
     # disk:
     #   name: usage-data
     #   mountPath: /var/data

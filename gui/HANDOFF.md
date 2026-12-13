@@ -52,3 +52,25 @@ To resume:
 3. Take headless Edge screenshots on ports 8390-8396 (never touch 8318/8327/8322) and show them to the user. **Wait for the user's approval of the new UI before committing.**
 4. After approval: commit (NO Co-Authored-By Claude line), push to origin main, `node gui/desktop/prepare.mjs`, bump desktop version, build, reinstall, release gui-v1.2.0 if the user wants.
 - Never commit gui/cloud/landing.html (another session's edits) or shutdown-3am.log.
+
+## Update 2026-12-13 (evening): multi-user cloud accounts (IN PROGRESS, uncommitted)
+
+User asked for self-service accounts: sign-up on the web (email+password or Google) and "sign in
+to sync" in the app. Implemented, not committed, not deployed:
+- Cloud: gui/cloud/server.mjs (rewritten), db.mjs (file + Postgres drivers), pages.mjs (login,
+  signup, /link consent, /account), commands.mjs (device-targeted), login.html is now the shared
+  page shell (<!--TITLE--> / <!--CARD-->). package.json depends on `pg`; render.yaml builds with
+  `npm install --omit=dev` and lists DATABASE_URL, PUBLIC_URL, GOOGLE_CLIENT_ID/SECRET, ALLOW_SIGNUP.
+- App: cloud-sync.mjs beginLink/completeLink/unlink, gui/server.mjs /cloud-link/callback +
+  /api/cloud-sync/link/start + /unlink, index.html "Đăng nhập để đồng bộ" card (manual URL/token
+  moved under "Nâng cao"). DEFAULT_CLOUD_URL = https://token-usage-monitor.onrender.com.
+- Tests: gui/tests/cloud-accounts.test.mjs (PGlite devDependency in gui/tests for the Postgres
+  driver). Full suite 77 pass / 3 skipped. Real-browser flow verified with headless Edge (CDP).
+- Docs: gui/cloud/README.md and DEPLOY.md (accounts, Neon Postgres, Google setup).
+
+Next:
+1. User creates a Neon Postgres (DATABASE_URL) and optionally a Google OAuth client
+   (redirect URI https://token-usage-monitor.onrender.com/auth/google/callback), sets env vars on Render.
+2. After user approval: commit (no Co-Authored-By Claude; never landing.html / shutdown-3am.log),
+   push origin main, `node gui/cloud/build-bundle.mjs`, commit + push in gui/cloud/dist-bundle
+   (Render auto-deploys), rebuild desktop (prepare.mjs, bump 1.2.0), release if wanted.

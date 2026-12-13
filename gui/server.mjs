@@ -952,10 +952,54 @@ function sendHtml(res, file, url) {
   res.end(fs.readFileSync(file, "utf8"));
 }
 
+function isLoopbackHost(req) {
+  try {
+    const h = new URL(`http://${req.headers.host || ""}`).hostname;
+    return h === "127.0.0.1" || h === "localhost" || h === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+async function handleCloudLinkCallback(req, res, url) {
+  if (!isLoopbackHost(req)) {
+    res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+    return res.end("Forbidden");
+  }
+  const result = await cloudSync.completeLink({
+    state: url.searchParams.get("state") || "",
+    code: url.searchParams.get("code") || "",
+    error: url.searchParams.get("error") || "",
+  });
+  if (result.ok) addLog("CLOUD", `Đã liên kết máy này với tài khoản cloud ${result.account}.`);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const title = result.ok ? "Đã liên kết thành công" : "Chưa liên kết được";
+  const body = result.ok
+    ? `Máy này sẽ đồng bộ usage vào tài khoản <b>${esc(result.account)}</b>. Bạn có thể đóng tab này và quay lại ứng dụng.<br><br><a href="${esc(result.url)}/usage">Mở dashboard cloud</a>`
+    : esc(result.message);
+  res.writeHead(result.ok ? 200 : 400, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+    "Referrer-Policy": "no-referrer",
+  });
+  return res.end(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CLIProxy — ${esc(title)}</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#030014;color:#e5e7eb;font:15px/1.6 system-ui,sans-serif;padding:24px}
+.card{max-width:440px;padding:28px;border-radius:16px;background:rgba(15,11,36,.8);border:1px solid rgba(192,132,252,.3)}h1{margin:0 0 10px;font-size:20px}a{color:#c084fc}</style></head>
+<body><div class="card"><h1>${result.ok ? "✅" : "⚠️"} ${esc(title)}</h1><p>${body}</p></div></body></html>`);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${GUI_PORT}`);
 
   try {
+    // The browser returns here from the cloud after "Đăng nhập để đồng bộ". It cannot carry the
+    // GUI token (it comes from the cloud page), so it is authenticated by the one-time link state
+    // instead, and only answered on a loopback Host.
+    if (req.method === "GET" && url.pathname === "/cloud-link/callback") {
+      return handleCloudLinkCallback(req, res, url);
+    }
+
     if (!isAuthorized(req, url)) {
       res.writeHead(401, { "Content-Type": "text/plain; charset=utf-8" });
       return res.end("Unauthorized: thêm ?token=<CLIPROXY_GUI_TOKEN> vào URL.");
@@ -1016,6 +1060,25 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/cloud-sync") {
       if (!isTrustedHost(req)) return sendJson(res, 403, { ok: false, message: "Yêu cầu bị từ chối (Host không hợp lệ)." });
       return sendJson(res, 200, cloudSync.status());
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/cloud-sync/link/start") {
+      let body = {};
+      try {
+        body = (await readJsonBody(req)) || {};
+      } catch {
+        return sendJson(res, 400, { ok: false, message: "Dữ liệu gửi lên không phải JSON hợp lệ." });
+      }
+      const result = cloudSync.beginLink({
+        url: typeof body.url === "string" ? body.url : "",
+        callbackBase: `http://127.0.0.1:${GUI_PORT}`,
+        deviceName: os.hostname(),
+      });
+      return sendJson(res, result.ok ? 200 : 400, result);
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/cloud-sync/unlink") {
+      return sendJson(res, 200, cloudSync.unlink());
     }
 
     if (req.method === "POST" && (url.pathname === "/api/cloud-sync" || url.pathname === "/api/cloud-sync/test")) {

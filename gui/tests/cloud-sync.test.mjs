@@ -68,7 +68,7 @@ test("settings are validated, persisted and the token is never returned in full"
   // Blank token keeps the saved one.
   sync.saveSettings({ enabled: false, url: "https://b.example", token: "" });
   const saved = JSON.parse(fs.readFileSync(path.join(dir, "cloud-sync.json"), "utf8"));
-  assert.deepEqual(saved, { enabled: false, url: "https://b.example", token: SYNC_TOKEN, allowRemoteControl: false });
+  assert.deepEqual(saved, { enabled: false, url: "https://b.example", token: SYNC_TOKEN, allowRemoteControl: false, account: "", deviceName: "" });
   assert.equal(sync.status().enabled, false);
 
   const envSync = createCloudSync({ dataDir: dir, usageStore: { allRecords: () => [] }, env: { CLIPROXY_CLOUD_URL: "https://env.example", CLIPROXY_CLOUD_TOKEN: "t".repeat(30) } });

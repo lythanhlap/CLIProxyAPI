@@ -1,7 +1,7 @@
 {
   "name": "cliproxy-usage-cloud",
   "version": "1.0.0",
-  "description": "Read-only, login-protected cloud dashboard for CLIProxyAPI usage (fed by the local GUI)",
+  "description": "Multi-user, login-protected cloud dashboard for CLIProxyAPI usage (fed by the local GUI)",
   "type": "module",
   "private": true,
   "main": "server.mjs",
@@ -11,5 +11,10 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.20",
+    "@neon/env": "^2.1.23",
+    "pg": "^8.13.1"
   }
 }

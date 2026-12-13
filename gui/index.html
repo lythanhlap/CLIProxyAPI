@@ -130,6 +130,13 @@
     .pill:empty { display: none; }
     .ak-models { max-width: 280px; white-space: normal; word-break: break-word; }
     .ak-url { max-width: 240px; white-space: normal; word-break: break-all; }
+    /* Cloud account sign-in (Đồng bộ cloud) */
+    .cloud-account { margin-bottom: 12px; }
+    .cloud-account-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); }
+    .cloud-account-row > div:first-child { flex: 1 1 260px; min-width: 0; }
+    .cloud-manual { margin-top: 4px; }
+    .cloud-manual summary { cursor: pointer; color: var(--text-3); font-size: 13px; padding: 4px 0; }
+    .cloud-manual[open] summary { margin-bottom: 10px; }
   </style>
 </head>
 <body data-page="control">
@@ -538,17 +545,20 @@
       </div>
     </section>
 
-    <section class="view" data-view="cloud" data-title="Đồng bộ cloud" data-desc="Xem usage từ xa qua dashboard cloud chỉ-xem" hidden>
+    <section class="view" data-view="cloud" data-title="Đồng bộ cloud" data-desc="Đăng nhập tài khoản cloud để xem usage từ mọi thiết bị" hidden>
       <div class="grid">
       <!-- Cloud sync -->
       <div class="card col-12">
         <div class="card-header">
           <div>
             <h2>Đồng bộ lên cloud</h2>
-            <div class="muted">Gửi số liệu usage (không gửi token OAuth, config hay API key) lên dashboard cloud chỉ-xem có đăng nhập. Xem <code>gui/cloud/DEPLOY.md</code>.</div>
+            <div class="muted">Gửi số liệu usage lên tài khoản cloud của bạn để xem từ điện thoại hay máy khác. Không gửi token OAuth, config, API key hay nội dung prompt.</div>
           </div>
           <span id="cloudPill" class="pill neutral">Đang tắt</span>
         </div>
+        <div id="cloudAccount" class="cloud-account"></div>
+        <details id="cloudManual" class="cloud-manual">
+          <summary>Nâng cao: tự nhập URL và token (SYNC_TOKEN)</summary>
         <div class="form-grid">
           <div class="field">
             <label for="cloudUrl">URL dashboard cloud</label>
@@ -558,6 +568,12 @@
             <label for="cloudToken">Token đồng bộ (SYNC_TOKEN)</label>
             <input id="cloudToken" type="password" placeholder="để trống = giữ token đã lưu" autocomplete="off" />
           </div>
+          <div class="field full btn-row">
+            <button class="sm" onclick="testCloudSync()">🔌 Kiểm tra kết nối</button>
+          </div>
+        </div>
+        </details>
+        <div class="form-grid" style="margin-top:12px;">
           <div class="field full">
             <label class="checkbox-row">
               <input id="cloudEnabled" type="checkbox" />
@@ -569,12 +585,11 @@
               <input id="cloudRemote" type="checkbox" />
               <span>Cho phép điều khiển từ xa (bật/tắt/khởi động lại proxy)</span>
             </label>
-            <div class="muted">Mặc định tắt. Khi bật, dashboard cloud (sau khi nhập lại mật khẩu quản trị) có thể gửi đúng 3 lệnh này; máy local tự lấy lệnh mỗi 10 giây, không mở cổng nào ra Internet.</div>
+            <div class="muted">Mặc định tắt. Khi bật, dashboard cloud (sau khi bạn xác nhận lại mật khẩu tài khoản) có thể gửi đúng 3 lệnh này; máy local tự lấy lệnh mỗi 10 giây, không mở cổng nào ra Internet.</div>
           </div>
         </div>
         <div class="btn-row" style="margin-top:12px;">
           <button class="primary sm" onclick="saveCloudSync()">💾 Lưu</button>
-          <button class="sm" onclick="testCloudSync()">🔌 Kiểm tra kết nối</button>
         </div>
         <div id="cloudStatus" class="muted" style="margin-top:10px;"></div>
       </div>
@@ -1181,11 +1196,59 @@
       }
     }
 
+    let cloudWasLinked = null;
+
+    async function linkCloudAccount() {
+      try {
+        const data = await postCloud("/api/cloud-sync/link/start", { url: document.getElementById("cloudUrl").value.trim() });
+        if (!data.ok) return showToast(data.message || "Không mở được trang đăng nhập.");
+        // In the desktop app this opens the system browser; in a browser, a new tab.
+        window.open(data.authorizeUrl, "_blank", "noopener");
+        showToast("Đã mở trang đăng nhập cloud. Đăng nhập (hoặc đăng ký) rồi bấm “Cho phép”.");
+      } catch (e) {
+        showToast("Lỗi kết nối: " + e.message);
+      }
+    }
+
+    async function unlinkCloudAccount() {
+      if (!confirm("Đăng xuất tài khoản cloud trên máy này? Máy sẽ ngừng gửi dữ liệu lên cloud.")) return;
+      try {
+        await postCloud("/api/cloud-sync/unlink", {});
+        showToast("Đã đăng xuất tài khoản cloud.");
+        cloudInitialized = false;
+        loadCloudSync();
+      } catch (e) {
+        showToast("Lỗi kết nối: " + e.message);
+      }
+    }
+
+    function renderCloudAccount(s) {
+      const el = document.getElementById("cloudAccount");
+      const base = s.url || s.defaultUrl || "";
+      if (s.source === "env") {
+        el.innerHTML = `<div class="muted">Đồng bộ đang được cấu hình bằng biến môi trường.</div>`;
+      } else if (s.account && s.hasToken) {
+        el.innerHTML = `<div class="cloud-account-row"><div><div class="muted">Đã đăng nhập</div><b>${esc(s.account)}</b>${s.deviceName ? ` <span class="muted">· máy “${esc(s.deviceName)}”</span>` : ""}</div>
+          <div class="btn-row"><a class="btn sm" href="${esc(base)}/usage" target="_blank" rel="noopener">Mở dashboard cloud ↗</a><button class="sm" onclick="unlinkCloudAccount()">Đăng xuất</button></div></div>`;
+      } else {
+        el.innerHTML = `<div class="cloud-account-row"><div><b>Chưa đăng nhập tài khoản cloud</b><div class="muted">Bấm nút bên cạnh để mở trang cloud, đăng nhập hoặc đăng ký (email hoặc Google), rồi bấm “Cho phép”. Máy này sẽ tự nhận token riêng.</div></div>
+          <div class="btn-row"><button class="primary" onclick="linkCloudAccount()">🔑 Đăng nhập để đồng bộ</button></div></div>`;
+      }
+    }
+
     async function loadCloudSync() {
       try {
         const s = await (await fetch("/api/cloud-sync")).json();
+        const linked = Boolean(s.account && s.hasToken);
+        if (cloudWasLinked === false && linked) {
+          showToast("Đã liên kết với tài khoản cloud " + s.account + ".");
+          cloudInitialized = false;
+        }
+        cloudWasLinked = linked;
+        renderCloudAccount(s);
         if (!cloudInitialized) {
-          document.getElementById("cloudUrl").value = s.url || "";
+          document.getElementById("cloudUrl").value = s.url || s.defaultUrl || "";
+          if (s.hasToken && !s.account) document.getElementById("cloudManual").open = true;
           document.getElementById("cloudEnabled").checked = Boolean(s.enabled);
           document.getElementById("cloudRemote").checked = Boolean(s.allowRemoteControl);
           cloudInitialized = true;
@@ -1408,7 +1471,7 @@
           return `<p>Trang <b>Tổng quan usage</b> hiển thị token, request, độ trễ, lỗi, xếp hạng theo provider / model / tài khoản và quota của từng tài khoản. Dữ liệu lưu 90 ngày ngay trên máy.</p>
             <div class="btn-row"><a class="btn primary" href="/usage">Mở Tổng quan usage →</a></div>`;
         default:
-          return `<p>Muốn xem usage từ điện thoại hay máy khác? Deploy dashboard cloud chỉ-xem (có đăng nhập) rồi nhập URL + token ở mục <b>Đồng bộ cloud</b>. Không gửi token OAuth, config hay API key.</p>
+          return `<p>Muốn xem usage từ điện thoại hay máy khác? Mở mục <b>Đồng bộ cloud</b>, bấm <b>Đăng nhập để đồng bộ</b> rồi đăng nhập hoặc đăng ký (email hoặc Google). Không gửi token OAuth, config hay API key.</p>
             <div class="btn-row"><a class="btn" href="#cloud" onclick="closeWizard()">Mở mục Đồng bộ cloud</a></div>
             <p class="muted">Bước này tuỳ chọn. Bấm “Xong” để đóng hướng dẫn; mở lại bất cứ lúc nào từ mục “Hướng dẫn”.</p>`;
       }
