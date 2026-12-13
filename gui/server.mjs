@@ -21,7 +21,33 @@ const STATIC_ASSETS = {
   "/theme.css": ["theme.css", "text/css; charset=utf-8"],
   "/shell.js": ["shell.js", "text/javascript; charset=utf-8"],
   "/tour.js": ["tour.js", "text/javascript; charset=utf-8"],
+  "/quota.js": ["quota.js", "text/javascript; charset=utf-8"],
 };
+// Served with byte-range support so the video player can seek.
+const MEDIA_ASSETS = {
+  "/install-guide.mp4": ["install-guide.mp4", "video/mp4"],
+  "/install-guide-poster.jpg": ["install-guide-poster.jpg", "image/jpeg"],
+};
+
+function sendMedia(req, res, file, type) {
+  const full = path.join(__dirname, file);
+  if (!fs.existsSync(full)) return sendJson(res, 404, { ok: false, error: "not found" });
+  const data = fs.readFileSync(full);
+  const head = { "Content-Type": type, "Accept-Ranges": "bytes", "Cache-Control": "no-cache" };
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || "").trim());
+  if (m && (m[1] || m[2])) {
+    const start = m[1] ? Number(m[1]) : Math.max(0, data.length - Number(m[2]));
+    const end = m[1] && m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
+    if (start > end || start >= data.length) {
+      res.writeHead(416, { "Content-Range": `bytes */${data.length}` });
+      return res.end();
+    }
+    res.writeHead(206, { ...head, "Content-Range": `bytes ${start}-${end}/${data.length}`, "Content-Length": end - start + 1 });
+    return res.end(req.method === "HEAD" ? undefined : data.subarray(start, end + 1));
+  }
+  res.writeHead(200, { ...head, "Content-Length": data.length });
+  return res.end(req.method === "HEAD" ? undefined : data);
+}
 const GUI_PORT = Number(process.env.CLIPROXY_GUI_PORT || 8318);
 // Bind address for the web dashboard. Set CLIPROXY_GUI_HOST=0.0.0.0 to view it from other
 // devices on the LAN; a non-loopback bind requires CLIPROXY_GUI_TOKEN.
@@ -1023,6 +1049,10 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && url.pathname === "/usage") {
       return sendHtml(res, USAGE_PATH, url);
+    }
+
+    if ((req.method === "GET" || req.method === "HEAD") && MEDIA_ASSETS[url.pathname]) {
+      return sendMedia(req, res, ...MEDIA_ASSETS[url.pathname]);
     }
 
     if (req.method === "GET" && STATIC_ASSETS[url.pathname]) {

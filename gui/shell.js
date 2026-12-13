@@ -18,6 +18,7 @@
     wrench: svg('<path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-8 8-2.3-2.3a4 4 0 0 0-5-5L2 10l8-8z" transform="scale(.9) translate(1.3 1.3)"/>'),
     list: svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
     cloud: svg('<path d="M7 18a5 5 0 1 1 1.2-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z"/>'),
+    play: svg('<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/>'),
     book: svg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>'),
     sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
     moon: svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
@@ -80,7 +81,8 @@
         ${cloud ? "" : `<div class="nav-label">Điều khiển</div>
         ${VIEWS.map(([id, icon, label]) => item((onControl ? "" : "/") + "#" + id, "view:" + id, icon, label)).join("")}
         <div class="nav-label">Hỗ trợ</div>
-        ${item(onControl ? "#guide" : "/#guide", "guide", "book", "Hướng dẫn")}`}
+        ${item(onControl ? "#guide" : "/#guide", "guide", "book", "Hướng dẫn")}
+        ${item(onControl ? "#video" : "/#video", "video", "play", "Video hướng dẫn")}`}
       </nav>
       <div class="sidebar-foot">
         <div class="status-card"><div class="line"><span class="dot" id="shellDot"></span><span id="shellLine">Đang kết nối…</span></div><div class="sub" id="shellSub"></div></div>

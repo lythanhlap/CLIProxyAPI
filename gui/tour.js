@@ -27,7 +27,7 @@
     { view: "cloud", el: "#cloudRemote", up: ".field", title: "Điều khiển từ xa", text: "Tuỳ chọn, mặc định tắt. Khi bật, dashboard cloud có thể bật / tắt / khởi động lại proxy trên máy này sau khi bạn xác nhận lại mật khẩu." },
     { el: '.topbar a[href="/usage"]', title: "Xem usage", text: "Trang thống kê: token, request, độ trễ, chi tiết theo model, tài khoản và API key." },
     { el: "#themeBtn", title: "Giao diện sáng / tối", text: "Đổi giao diện bất cứ lúc nào; lựa chọn được ghi nhớ." },
-    { title: "Xong rồi! 🎉", text: "Mở lại tour này bằng nút <b>Hướng dẫn</b> ở góc trên. Muốn được dẫn từng bước thiết lập (tìm file exe, thêm tài khoản, gửi request thử), bấm <b>Mở trình thiết lập</b>.", action: ["Mở trình thiết lập", () => window.openWizard && window.openWizard()] },
+    { title: "Xong rồi! 🎉", text: "Mở lại tour này bằng nút <b>Hướng dẫn</b> ở góc trên. Trình thiết lập từng bước nằm ở nút <b>Mở hướng dẫn</b> trong thẻ Bắt đầu nhanh; video hướng dẫn cài đặt ở mục <b>Video hướng dẫn</b> trên thanh bên.", action: ["▶ Xem video", () => window.openGuideVideo && window.openGuideVideo()] },
   ];
 
   const USAGE = [
@@ -39,6 +39,8 @@
     { el: "#kpis", up: ".card", title: "Chỉ số request", text: "Số request, tỉ lệ thành công, độ trễ p50/p95 và thời gian chờ token đầu tiên." },
     { el: "#chart", up: ".card", title: "Biểu đồ theo thời gian", text: "Token hoặc request theo thời gian; đổi bằng nút <b>Token / Request</b> ở góc thẻ. Rê chuột lên cột để xem chi tiết." },
     { el: "#byProvider", up: ".card", title: "Phân tích theo nhóm", text: "Tỉ trọng token theo provider; các thẻ bên cạnh và bên dưới chia theo model, tài khoản, API key client và endpoint." },
+    { el: "#byPlan", up: ".card", title: "Theo gói", text: "Token và request gộp theo gói đăng ký (Codex Plus, Pro, Claude Max…), kèm hạn mức còn lại thấp nhất trong mỗi gói." },
+    { el: "#quota", up: ".card", title: "Hạn mức còn lại", text: "Mỗi tài khoản Codex / Claude còn bao nhiêu % trong cửa sổ 5 giờ và trong tuần, và khi nào được làm mới. Số liệu cập nhật sau mỗi request đi qua proxy." },
     { el: "#creds", up: ".card", title: "Tình trạng tài khoản", text: "Từng tài khoản AI: đang hoạt động, tạm nghỉ hay hết quota, cùng số lần thành công/lỗi." },
     { el: "#recent", up: ".card", title: "Request gần đây", text: "Từng request với model, tài khoản, token và độ trễ. Lọc theo model hoặc chỉ xem request lỗi." },
     { el: "#errors", up: ".card", title: "Lỗi thường gặp", text: "Các lỗi lặp lại nhiều nhất, giúp tìm nhanh tài khoản hay model đang có vấn đề." },

@@ -85,6 +85,7 @@ export function sanitizeCredential(f) {
     name: cleanString(f.name, 300),
     provider: cleanString(f.provider, 64),
     email: cleanString(f.email, 320),
+    plan: cleanString(f.plan, 40),
     status: cleanString(f.status, 64),
     statusMessage: cleanString(f.statusMessage, 300),
     disabled: f.disabled === true,

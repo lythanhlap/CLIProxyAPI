@@ -16,8 +16,7 @@ const files = [
   [here, "pages.mjs"],
   [here, "landing.html"],
   [here, "black-hole.webm"],
-  [here, "install-guide.mp4"],
-  [here, "install-guide-poster.jpg"],
+
   [here, "login.html"],
   [here, "package.json"],
   [here, "package-lock.json"],
@@ -29,6 +28,9 @@ const files = [
   [shared, "theme.css"],
   [shared, "shell.js"],
   [shared, "tour.js"],
+  [shared, "quota.js"],
+  [shared, "install-guide.mp4"],
+  [shared, "install-guide-poster.jpg"],
 ];
 
 // Keep a .git folder if the user already turned the bundle into a repository.

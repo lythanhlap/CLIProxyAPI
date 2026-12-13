@@ -68,12 +68,14 @@ const STATIC_ASSETS = {
   "/theme.css": ["theme.css", "text/css; charset=utf-8"],
   "/shell.js": ["shell.js", "text/javascript; charset=utf-8"],
   "/tour.js": ["tour.js", "text/javascript; charset=utf-8"],
+  "/quota.js": ["quota.js", "text/javascript; charset=utf-8"],
 };
 // Files next to server.mjs served with byte-range support (video seeking).
 const MEDIA_ASSETS = {
   "/black-hole.webm": ["black-hole.webm", "video/webm"],
-  "/install-guide.mp4": ["install-guide.mp4", "video/mp4"],
-  "/install-guide-poster.jpg": ["install-guide-poster.jpg", "image/jpeg"],
+  // Shared with the desktop GUI (gui/), so these live in SHARED_DIR.
+  "/install-guide.mp4": ["install-guide.mp4", "video/mp4", SHARED_DIR],
+  "/install-guide-poster.jpg": ["install-guide-poster.jpg", "image/jpeg", SHARED_DIR],
 };
 
 class HttpError extends Error {
@@ -1186,8 +1188,8 @@ export function createCloudServer(rawOpts) {
     }
 
     if ((req.method === "GET" || req.method === "HEAD") && MEDIA_ASSETS[p]) {
-      const [file, type] = MEDIA_ASSETS[p];
-      const mediaPath = path.join(here, file);
+      const [file, type, dir = here] = MEDIA_ASSETS[p];
+      const mediaPath = path.join(dir, file);
       if (!fs.existsSync(mediaPath)) return sendJson(res, 404, { ok: false, error: "not found" });
       const data = fs.readFileSync(mediaPath);
       const head = { "Content-Type": type, "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400" };

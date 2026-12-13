@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/theme.css" />
   <script src="/shell.js"></script>
   <script src="/tour.js" defer></script>
+  <script src="/quota.js"></script>
   <style>
     .notice { display: none; align-items: flex-start; gap: 10px; background: var(--warning-soft); border: 1px solid rgba(251,179,21,0.35); border-radius: 12px; padding: 12px 14px; font-size: 13px; margin-bottom: 18px; }
     .filterbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: -6px 0 18px; }
@@ -92,6 +93,30 @@
     .sigs { display: flex; flex-wrap: wrap; gap: 5px; }
     .sig { font-family: var(--mono); font-size: 11px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; color: var(--text-2); }
     .acc-msg { font-size: 12px; color: var(--text-3); }
+
+    /* Quota windows ("Hạn mức còn lại") and plan rows ("Theo gói") */
+    .q-groups { display: grid; gap: 18px; }
+    .q-group h3 { margin: 0 0 8px; font-size: 13px; color: var(--text-2); display: flex; gap: 8px; align-items: center; }
+    .q-group h3 small { font-weight: 500; color: var(--text-3); }
+    .q-rows { display: grid; gap: 8px; }
+    .q-row { display: grid; grid-template-columns: minmax(170px, 260px) 1fr; gap: 16px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+    .q-who b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .q-who span { display: block; font-size: 11.5px; color: var(--text-3); }
+    .q-wins { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .q-win { min-width: 0; }
+    .q-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-2); margin-bottom: 5px; }
+    .q-top b { font-size: 14px; color: var(--text); font-variant-numeric: tabular-nums; }
+    .q-bar { height: 7px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+    .q-bar i { display: block; height: 100%; border-radius: 4px; background: var(--good, #22c55e); }
+    .q-bar i.mid { background: var(--warn, #f59e0b); }
+    .q-bar i.low { background: var(--bad, #ef4444); }
+    .q-sub { font-size: 11.5px; color: var(--text-3); margin-top: 4px; }
+    .q-none { font-size: 12px; color: var(--text-3); }
+    .plan-q { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+    .plan-q span { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-2); background: var(--surface); }
+    .plan-q span.low { border-color: color-mix(in srgb, var(--bad, #ef4444) 50%, transparent); color: var(--bad, #ef4444); }
+    .plan-q span.mid { border-color: color-mix(in srgb, var(--warn, #f59e0b) 50%, transparent); color: var(--warn, #f59e0b); }
+    @media (max-width: 720px) { .q-row { grid-template-columns: 1fr; gap: 10px; } }
 
     .filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     .filters label { display: inline-flex; gap: 6px; align-items: center; font-weight: 500; }
@@ -189,8 +214,16 @@
           <div class="card-header"><h2>Theo tài khoản</h2><span class="muted">tỉ trọng token</span></div>
           <div class="rank" id="byAccount"></div>
         </section>
+        <section class="card col-12">
+          <div class="card-header"><h2>Theo gói</h2><span class="muted">token theo gói đăng ký · hạn mức còn lại thấp nhất trong gói</span></div>
+          <div class="rank" id="byPlan"></div>
+        </section>
 
         <div class="section-title">Tài khoản</div>
+        <section class="card col-12">
+          <div class="card-header"><h2>Hạn mức còn lại</h2><span class="muted" id="quotaNote">theo số liệu upstream trả về ở request gần nhất của từng tài khoản</span></div>
+          <div id="quota"></div>
+        </section>
         <section class="card col-12">
           <div class="card-header"><h2>Tình trạng tài khoản<small id="accCount"></small></h2><span class="muted">bộ đếm thành công/lỗi tính từ lúc proxy khởi động</span></div>
           <div id="creds"></div>
@@ -472,7 +505,8 @@
         else if (f.quotaBlocked) { st = `<span class="pill bad">⛔ Hết quota</span>`; dot = "err"; }
         else if (f.unavailable) { st = `<span class="pill warn">⏳ Tạm nghỉ</span>`; dot = "warn"; }
         else { st = `<span class="pill">✓ ${esc(f.status || "active")}</span>`; dot = "ok"; }
-        const sigs = Object.entries(f.quotaSignals || {});
+        const wins = window.CPQuota ? window.CPQuota.windows(f) : [];
+        const sigs = wins.length ? [] : Object.entries(f.quotaSignals || {}).filter(([k]) => !/^(x-codex-|anthropic-ratelimit-unified-)/i.test(k));
         const u = used.get(f.authIndex);
         return `<div class="acc">
           <div class="acc-head">
@@ -484,10 +518,117 @@
             <div>Lỗi<b>${fmt(f.failed)}</b></div>
             <div>Token (${esc(range)})<b>${u ? short(u.total) : "0"}</b></div>
           </div>
+          ${wins.length ? `<div class="q-wins">${wins.map(quotaWin).join("")}</div>` : ""}
           ${sigs.length || retryChip(f.nextRetryAfter) ? `<div class="sigs">${sigs.map(([k, v]) => `<span class="sig">${esc(k)}: ${esc(v)}</span>`).join("")}${retryChip(f.nextRetryAfter)}</div>` : ""}
           ${f.statusMessage ? `<div class="acc-msg">${esc(f.statusMessage)}</div>` : ""}
         </div>`;
       }).join("") + `</div>`;
+    }
+
+    // ---------- Quota ("Hạn mức còn lại") & plans ("Theo gói") ----------
+    const QUOTA_PROVIDERS = new Set(["codex", "claude"]);
+    const level = (rem) => (rem < 20 ? "low" : rem < 50 ? "mid" : "");
+    function untilText(t) {
+      const m = Math.round((t - Date.now()) / 60e3);
+      if (m <= 0) return "sắp làm mới";
+      if (m < 60) return "làm mới sau " + m + " phút";
+      const h = Math.floor(m / 60);
+      if (h < 24) return "làm mới sau " + h + " giờ " + (m % 60 ? (m % 60) + " phút" : "");
+      return "làm mới " + new Date(t).toLocaleString("vi-VN", { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+    }
+    function quotaWin(w) {
+      if (w.refreshed) {
+        return `<div class="q-win"><div class="q-top"><span>${esc(w.label)}</span><b>~100%</b></div><div class="q-bar"><i style="width:100%"></i></div><div class="q-sub">đã tới giờ làm mới · chờ số liệu mới</div></div>`;
+      }
+      const rem = Math.round(w.remaining);
+      const sub = (w.rejected ? "đã chạm giới hạn · " : "") + (w.resetAt ? untilText(w.resetAt) : "chưa rõ giờ làm mới");
+      return `<div class="q-win" title="Đã dùng ${esc(w.used.toFixed(1))}%"><div class="q-top"><span>${esc(w.label)}</span><b>còn ${rem}%</b></div><div class="q-bar"><i class="${level(rem)}" style="width:${rem}%"></i></div><div class="q-sub">${esc(sub)}</div></div>`;
+    }
+    const planKey = (f) => (f.provider || "unknown") + "|" + (window.CPQuota ? window.CPQuota.planName(f) : "");
+    const planTitle = (key) => {
+      const [prov, plan] = key.split("|");
+      return provLabel(prov) + " · " + (plan || "không rõ gói");
+    };
+    function shownCreds() {
+      if (!creds.ok) return [];
+      return provider ? creds.files.filter((f) => String(f.provider || "unknown") === provider) : creds.files;
+    }
+
+    function renderQuota() {
+      const box = $("quota");
+      const list = shownCreds().filter((f) => !f.disabled);
+      const supported = list.filter((f) => QUOTA_PROVIDERS.has(String(f.provider).toLowerCase()));
+      if (!creds.ok) {
+        box.innerHTML = `<div class="empty">${CLOUD ? "Chưa có danh sách tài khoản từ máy local." : "Bật proxy để xem hạn mức của các tài khoản."}</div>`;
+        return;
+      }
+      if (!supported.length) {
+        box.innerHTML = `<div class="empty">Chưa có tài khoản Codex hoặc Claude. Các provider khác không báo hạn mức qua proxy.</div>`;
+        return;
+      }
+      const groups = new Map();
+      for (const f of supported) {
+        const k = planKey(f);
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push({ f, wins: window.CPQuota.windows(f), at: window.CPQuota.observedAt(f) });
+      }
+      const minRem = (x) => (x.wins.length ? Math.min(...x.wins.map((w) => (w.refreshed ? 100 : w.remaining))) : 101);
+      const html = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, rows]) => {
+        rows.sort((a, b) => minRem(a) - minRem(b));
+        return `<div class="q-group"><h3>${esc(planTitle(k))}<small>${rows.length} tài khoản</small></h3><div class="q-rows">${rows.map((x) => `<div class="q-row">
+          <div class="q-who"><b title="${esc(x.f.name)}">${esc(x.f.email || x.f.name)}</b><span>${x.at ? "cập nhật " + esc(ago(x.at)) : "chưa có số liệu"}</span></div>
+          ${x.wins.length ? `<div class="q-wins">${x.wins.map(quotaWin).join("")}</div>` : `<div class="q-none">Chưa có số liệu hạn mức. Gửi 1 request qua tài khoản này để proxy ghi nhận.</div>`}
+        </div>`).join("")}</div></div>`;
+      }).join("");
+      const others = list.length - supported.length;
+      box.innerHTML = `<div class="q-groups">${html}</div>` + (others ? `<div class="q-none" style="margin-top:10px">${others} tài khoản khác (Gemini, Antigravity, API key…) không báo hạn mức qua proxy.</div>` : "");
+    }
+
+    function renderPlans() {
+      const box = $("byPlan");
+      if (!data) return;
+      const files = creds.ok ? creds.files : [];
+      const credFor = (r) => files.find((c) => (c.authIndex && c.authIndex === r.key) || (r.authId && (c.name === r.authId || c.id === r.authId)));
+      const plans = new Map();
+      const ensure = (k) => {
+        if (!plans.has(k)) plans.set(k, { key: k, requests: 0, failed: 0, in: 0, out: 0, cached: 0, total: 0, latencySum: 0, accounts: new Set(), wins: new Map() });
+        return plans.get(k);
+      };
+      for (const r of data.byAccount || []) {
+        const c = credFor(r);
+        const p = ensure(c ? planKey(c) : (r.provider || "unknown") + "|");
+        for (const f of ["requests", "failed", "in", "out", "cached", "total"]) p[f] += r[f] || 0;
+        p.latencySum += (r.avgLatency || 0) * (r.requests || 0);
+        p.accounts.add(r.key);
+      }
+      for (const c of shownCreds()) {
+        if (c.disabled) continue;
+        const p = ensure(planKey(c));
+        p.accounts.add(c.authIndex || c.name);
+        for (const w of window.CPQuota ? window.CPQuota.windows(c) : []) {
+          const rem = w.refreshed ? 100 : w.remaining;
+          const cur = p.wins.get(w.label);
+          if (!cur || rem < cur.rem) p.wins.set(w.label, { rem, minutes: w.minutes });
+        }
+      }
+      const rows = [...plans.values()].filter((p) => p.total > 0 || p.wins.size).sort((a, b) => b.total - a.total);
+      if (!rows.length) {
+        box.innerHTML = `<div class="empty">Chưa có dữ liệu trong khoảng thời gian này.</div>`;
+        return;
+      }
+      const sum = rows.reduce((a, p) => a + p.total, 0) || 1;
+      const max = Math.max(...rows.map((p) => p.in + p.out), 1);
+      box.innerHTML = rows.map((p) => {
+        p.avgLatency = p.requests ? p.latencySum / p.requests : 0;
+        const wins = [...p.wins.entries()].sort((a, b) => a[1].minutes - b[1].minutes);
+        const sub = [`${p.accounts.size} tài khoản`, `${fmt(p.requests)} request`, p.failed ? `${fmt(p.failed)} lỗi` : "", p.requests ? `TB ${ms(p.avgLatency)}` : ""].filter(Boolean).join(" · ");
+        return `<div class="rank-row">
+          <div class="rank-name"><b>${esc(planTitle(p.key))}</b><span>${esc(sub)}</span></div>
+          <div class="rank-val">${esc(short(p.total))}<span>${pct(p.total / sum)}</span></div>
+          <div class="rank-bar"><i style="width:${(p.in / max) * 100}%;background:var(--series-1)"></i><i style="width:${(p.out / max) * 100}%;background:var(--series-2)"></i></div>
+          ${wins.length ? `<div class="plan-q">${wins.map(([label, w]) => `<span class="${level(w.rem)}">${esc(label)}: còn ≥ ${Math.round(w.rem)}%</span>`).join("")}</div>` : ""}
+        </div>`;
+      }).join("");
     }
 
     function retryChip(t) {
@@ -561,6 +702,8 @@
       renderChart();
       renderLists();
       renderCreds();
+      renderQuota();
+      renderPlans();
       renderRecent();
     }
 

@@ -8,7 +8,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, "..");
 const out = path.join(here, "app");
 fs.mkdirSync(out, { recursive: true });
-for (const f of ["server.mjs", "usage-store.mjs", "cloud-sync.mjs", "providers.mjs", "yaml-lite.mjs", "index.html", "usage.html", "theme.css", "shell.js", "tour.js"]) {
+for (const f of ["server.mjs", "usage-store.mjs", "cloud-sync.mjs", "providers.mjs", "yaml-lite.mjs", "index.html", "usage.html", "theme.css", "shell.js", "tour.js", "quota.js", "install-guide.mp4", "install-guide-poster.jpg"]) {
   fs.copyFileSync(path.join(src, f), path.join(out, f));
 }
 

@@ -405,6 +405,8 @@ export function createUsageStore({ dataDir, getConfig, log }) {
       name: f.name || "",
       provider: f.provider || "",
       email: f.email || f.label || f.account || "",
+      // Subscription plan (e.g. plus, pro, team), used by the "Theo gói" card.
+      plan: f.account_type || f.plan_type || "",
       status: f.status || "",
       statusMessage: f.status_message || "",
       disabled: Boolean(f.disabled),
