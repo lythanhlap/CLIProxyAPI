@@ -25,9 +25,9 @@ Proxy và tài khoản ChatGPT **luôn ở trên máy bạn**. Bản web và app
 Dành cho người mới, chỉ cần Windows 10/11 (64-bit):
 
 1. **Tải proxy**: vào [trang phát hành CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI/releases/latest), tải `CLIProxyAPI_<phiên bản>_windows_amd64.zip`, giải nén vào một thư mục (ví dụ `C:\CLIProxy`). Thư mục phải có `cli-proxy-api.exe`.
-2. **Tải app** ở [bản phát hành CLIProxy Usage](https://github.com/lythanhlap/CLIProxyAPI/releases/tag/gui-v1.0.0):
-   - `CLIProxyUsage-1.0.0-portable.exe`: chép **vào cùng thư mục** với `cli-proxy-api.exe` rồi chạy, không cần cài.
-   - hoặc `CLIProxyUsage-1.0.0-setup.exe`: cài vào máy, có shortcut ngoài Desktop. Lần đầu mở, chọn thư mục chứa `cli-proxy-api.exe` (app sẽ nhớ).
+2. **Tải app** ở [bản phát hành CLIProxy Usage](https://github.com/lythanhlap/CLIProxyAPI/releases/latest):
+   - `CLIProxyUsage-<version>-portable.exe`: chép **vào cùng thư mục** với `cli-proxy-api.exe` rồi chạy, không cần cài.
+   - hoặc `CLIProxyUsage-<version>-setup.exe`: cài vào máy, có shortcut ngoài Desktop. Lần đầu mở, chọn thư mục chứa `cli-proxy-api.exe` (app sẽ nhớ).
 3. Nếu Windows SmartScreen cảnh báo (app chưa ký số), bấm **More info → Run anyway**. Có thể đối chiếu mã SHA256 trong `SHA256SUMS.txt` của bản phát hành.
 4. Lần đầu chạy, app tự tạo `config.yaml` với API key và mật khẩu quản lý **ngẫu nhiên**, bật sẵn thống kê usage.
 5. Làm tiếp theo phần **Bắt đầu nhanh** bên dưới.
@@ -81,7 +81,7 @@ Dữ liệu lưu ở `usage-data\usage.jsonl`, giữ 90 ngày.
 
 ## App desktop
 
-- Cài: `gui\desktop\dist\CLIProxyUsage-1.0.0-setup.exe` (hoặc dùng bản portable `CLIProxyUsage.exe` đặt cạnh `cli-proxy-api.exe`).
+- Cài: `gui\desktop\dist\CLIProxyUsage-<version>-setup.exe` (hoặc dùng bản portable `CLIProxyUsage.exe` đặt cạnh `cli-proxy-api.exe`).
 - Lần đầu mở, nếu không tìm thấy `cli-proxy-api.exe` app sẽ hỏi thư mục và ghi nhớ.
 - Đóng cửa sổ → app thu xuống khay. Menu khay: mở dashboard, mở bảng điều khiển, mở trong trình duyệt, **Thoát (dừng proxy)**.
 - Nếu bản web đang chạy, app dùng chung server đó.

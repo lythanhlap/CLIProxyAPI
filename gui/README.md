@@ -14,9 +14,9 @@ Windows 10/11 (x64). The app is a control panel for `cli-proxy-api.exe`, so you 
 1. **Get the proxy.** Download `CLIProxyAPI_<version>_windows_amd64.zip` from the
    [CLIProxyAPI releases](https://github.com/router-for-me/CLIProxyAPI/releases/latest) and extract it to a folder,
    for example `C:\CLIProxy`. The folder must contain `cli-proxy-api.exe`.
-2. **Get the app** from the [CLIProxy Usage release](https://github.com/lythanhlap/CLIProxyAPI/releases/tag/gui-v1.0.0):
-   - `CLIProxyUsage-1.0.0-portable.exe`: put it **in the same folder** as `cli-proxy-api.exe` and run it. No install needed.
-   - or `CLIProxyUsage-1.0.0-setup.exe`: installs per user and adds a Desktop shortcut. On first launch, pick the folder that contains `cli-proxy-api.exe` (remembered).
+2. **Get the app** from the [CLIProxy Usage release](https://github.com/lythanhlap/CLIProxyAPI/releases/latest):
+   - `CLIProxyUsage-<version>-portable.exe`: put it **in the same folder** as `cli-proxy-api.exe` and run it. No install needed.
+   - or `CLIProxyUsage-<version>-setup.exe`: installs per user and adds a Desktop shortcut. On first launch, pick the folder that contains `cli-proxy-api.exe` (remembered).
 3. **Windows SmartScreen** may warn because the app is not code-signed: click *More info → Run anyway*. Verify the file against `SHA256SUMS.txt` in the release if you want to be sure.
 4. On first launch the app creates `config.yaml` next to `cli-proxy-api.exe`, with a **random** API key and management secret and usage statistics enabled.
 5. In the app:
