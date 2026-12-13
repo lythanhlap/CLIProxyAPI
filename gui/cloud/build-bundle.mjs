@@ -26,6 +26,7 @@ const files = [
   [shared, "usage.html"],
   [shared, "theme.css"],
   [shared, "shell.js"],
+  [shared, "tour.js"],
 ];
 
 // Keep a .git folder if the user already turned the bundle into a repository.

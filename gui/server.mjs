@@ -20,6 +20,7 @@ const USAGE_PATH = path.join(__dirname, "usage.html");
 const STATIC_ASSETS = {
   "/theme.css": ["theme.css", "text/css; charset=utf-8"],
   "/shell.js": ["shell.js", "text/javascript; charset=utf-8"],
+  "/tour.js": ["tour.js", "text/javascript; charset=utf-8"],
 };
 const GUI_PORT = Number(process.env.CLIPROXY_GUI_PORT || 8318);
 // Bind address for the web dashboard. Set CLIPROXY_GUI_HOST=0.0.0.0 to view it from other

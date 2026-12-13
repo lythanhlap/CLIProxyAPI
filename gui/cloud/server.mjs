@@ -67,6 +67,7 @@ const GOOGLE_DEFAULTS = {
 const STATIC_ASSETS = {
   "/theme.css": ["theme.css", "text/css; charset=utf-8"],
   "/shell.js": ["shell.js", "text/javascript; charset=utf-8"],
+  "/tour.js": ["tour.js", "text/javascript; charset=utf-8"],
 };
 
 class HttpError extends Error {

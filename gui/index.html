@@ -6,6 +6,7 @@
   <title>CLIProxyAPI — Điều khiển proxy & tài khoản</title>
   <link rel="stylesheet" href="/theme.css" />
   <script src="/shell.js"></script>
+  <script src="/tour.js" defer></script>
   <style>
     .badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--surface); border: 1px solid var(--border-strong); }
     .badge .dot { background: var(--critical); }
@@ -149,7 +150,7 @@
         <p id="viewDesc">Trạng thái proxy, tiến độ thiết lập và thao tác nhanh</p>
       </div>
       <div class="right">
-        <button class="ghost" onclick="openWizard()" title="Mở hướng dẫn thiết lập">Hướng dẫn</button>
+        <button class="ghost" onclick="startTour()" title="Tour giới thiệu từng chức năng trên giao diện">🧭 Hướng dẫn</button>
         <a class="btn" href="/usage">Xem usage →</a>
         <div id="statusBadge" class="badge offline">
           <span class="dot"></span>

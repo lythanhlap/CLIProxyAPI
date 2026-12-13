@@ -82,3 +82,6 @@ Next:
   gui/cloud/.env.local, gitignored). Verified: a sign-up on Render lands in Neon.
 - Not done: Google OAuth env vars on Render (optional); desktop rebuild/bump to 1.2.0 + release;
   restart of the user's running local GUI (8318) to get the "Đăng nhập để đồng bộ" button.
+
+- 2026-12-13: desktop 1.2.0 built, installed locally (app on 8318), released as gui-v1.2.0 (latest). Commit dd92670.
+- 2026-12-14: guided UI tour (gui/tour.js, "🧭 Hướng dẫn" button on control + usage pages, auto-shown once for new cloud accounts); desktop 1.2.1.
