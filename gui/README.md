@@ -1,6 +1,9 @@
 # CLIProxyAPI usage dashboard (web + desktop)
 
-Tracks token usage, requests, latency, errors and account status for the local CLIProxyAPI.
+Control panel and usage dashboard for the local CLIProxyAPI: accounts for every provider
+(ChatGPT/Codex, Claude, Antigravity, Google AI Ultra, xAI, Copilot, Kimi, Devin, Meta, Vertex),
+API-key providers, config editing, client setup and token/request/latency/quota tracking.
+Upstream feature coverage is tracked in [PARITY.md](PARITY.md).
 
 User guide in Vietnamese: [README_VI.md](README_VI.md).
 
@@ -17,9 +20,9 @@ Windows 10/11 (x64). The app is a control panel for `cli-proxy-api.exe`, so you 
 3. **Windows SmartScreen** may warn because the app is not code-signed: click *More info → Run anyway*. Verify the file against `SHA256SUMS.txt` in the release if you want to be sure.
 4. On first launch the app creates `config.yaml` next to `cli-proxy-api.exe`, with a **random** API key and management secret and usage statistics enabled.
 5. In the app:
-   1. **Add accounts** (card 2): sign in with ChatGPT in the browser. Use *Lấy link* with a private window to add more accounts.
+   1. **Add accounts** (card 2): pick a provider and sign in. Use *Lấy link* with a private window to add more accounts. API-key providers (Gemini, OpenRouter...) go in card 7.
    2. **Start the proxy** (card 1). Always start it from the app, otherwise the usage dashboard cannot read statistics.
-   3. Point your client at `http://127.0.0.1:8317/v1` with the API key shown in card 3, or click the Codex CLI button (card 4).
+   3. Point your client at `http://127.0.0.1:8317/v1` with the API key shown in card 3, or use the one-click setup for Codex CLI, Claude Code or Gemini CLI (card 4).
    4. Open **Tổng quan usage** in the sidebar to see tokens, requests, latency and account quota.
 
 If port 8317 is already used by another program, change *Cổng Proxy* in card 3, save, and start the proxy again.
@@ -34,6 +37,26 @@ If port 8317 is already used by another program, change *Cổng Proxy* in card 3
 - App settings are in `%APPDATA%\CLIProxy Usage`.
 
 Uninstall from *Settings → Apps* (installer) or delete the portable exe; remove those folders to wipe all data.
+
+## Control page cards
+| Card | What it does |
+| --- | --- |
+| 1 | Start/stop/restart the proxy, list `/v1/models`, optional `--local-model`. |
+| 2 | OAuth accounts for every provider: login (browser, link, device code, optional login proxy), Vertex service-account import, list with status/quota, enable/disable, refresh, verify, models, plugin quota, delete. |
+| 3 | Basic config (port, client API key, management secret, strategy, retries, session affinity, auth-dir). Only these keys are edited; every other section is preserved. |
+| 4 | One-click client setup for Codex CLI (`~/.codex/config.toml`), Claude Code (`~/.claude/settings.json` env) and Gemini CLI (`~/.gemini/.env`). Existing files are backed up first. |
+| 5 | Live activity log. |
+| 6 | Cloud sync (see below). |
+| 7 | API-key providers under `api-keys:` (Gemini, Claude, Codex, Vertex, xAI, Meta, Interactions, OpenAI-compatible): add, remove, enable/disable (OpenAI-compatible only). Keys are masked in the UI and API. |
+| 8 | Advanced config: upstream `requests.proxy-url`, logging toggles, routing options, OAuth model aliases and excluded models, and a raw YAML editor with validation, automatic backups (10 kept) and restore. |
+| 9 | Proxy tools: proxy log, request error logs, model definitions per provider, catalog refresh, cooldown/quota reset, plugins, latest version. |
+
+**How changes are written.** When the GUI-started proxy is running, accounts, logins and config edits
+go through the v8 management API (`/v8/management/credentials`, `/oauth/auth-url` with `is_webui`,
+`/config/<path>`, `/config.yaml`), so the proxy validates and hot-reloads them. When it is stopped, logins
+spawn `cli-proxy-api.exe --<provider>-login`, account toggles edit the auth file, and config edits use a
+built-in YAML editor (`gui/yaml-lite.mjs`) that changes only the target key and keeps comments and other
+sections. `config.yaml` is backed up before every GUI write.
 
 ## How it works
 - `gui/server.mjs` (Node, no dependencies) serves the control page (`/`) and the usage dashboard (`/usage`).
@@ -57,7 +80,8 @@ Run `start-usage-web.bat` (or `node gui/server.mjs`) and open http://127.0.0.1:8
 
 Environment variables: `CLIPROXY_GUI_PORT` (default 8318), `CLIPROXY_GUI_HOST` (default 127.0.0.1),
 `CLIPROXY_GUI_TOKEN` (required when the host is not loopback; open `/usage?token=...` once),
-`CLIPROXY_ROOT` (folder with `cli-proxy-api.exe`), `CLIPROXY_USAGE_DIR`, `CLIPROXY_MANAGEMENT_KEY`.
+`CLIPROXY_ROOT` (folder with `cli-proxy-api.exe`), `CLIPROXY_USAGE_DIR`, `CLIPROXY_MANAGEMENT_KEY`,
+`CLIPROXY_CLIENT_HOME` (home folder used by the client setup helpers; default: your user profile).
 
 ## Desktop version (Electron)
 ```bash
@@ -85,5 +109,8 @@ Render, so usage can be checked from anywhere while the proxy and accounts stay 
 node --test gui/tests/                 # all tests in one process
 node --test "gui/tests/*.test.mjs"     # one process per file
 ```
-Tests use temp folders (`CLIPROXY_TEST_TMP` overrides the base), ephemeral ports and port 8391 for the
-local GUI end-to-end test; they never start `cli-proxy-api.exe`.
+Tests use temp folders (`CLIPROXY_TEST_TMP` overrides the base), ephemeral ports, port 8391 for the
+local GUI end-to-end test and a fake management API on port 8396; they never start the real proxy.
+`gui/tests/real-exe-login.test.mjs` is skipped unless `CLIPROXY_TEST_REAL_EXE=1`: it runs the real
+`cli-proxy-api.exe --<provider>-login --no-browser` with a temp config and auth-dir, captures the login URL
+and kills the process immediately.

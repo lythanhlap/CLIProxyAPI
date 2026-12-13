@@ -7,6 +7,8 @@ import { spawn, execFile } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createUsageStore } from "./usage-store.mjs";
 import { createCloudSync } from "./cloud-sync.mjs";
+import * as P from "./providers.mjs";
+import * as Y from "./yaml-lite.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -29,11 +31,18 @@ const GUI_TOKEN = process.env.CLIPROXY_GUI_TOKEN || "";
 const SESSION_MGMT_KEY =
   process.env.CLIPROXY_MANAGEMENT_KEY || process.env.MANAGEMENT_PASSWORD || crypto.randomBytes(24).toString("hex");
 const USAGE_DATA_DIR = path.resolve(process.env.CLIPROXY_USAGE_DIR || path.join(ROOT_DIR, "usage-data"));
+// Home directory whose client configs (~/.codex, ~/.claude, ~/.gemini) the setup helpers edit.
+const CLIENT_HOME = path.resolve(process.env.CLIPROXY_CLIENT_HOME || os.homedir());
+const GUI_SETTINGS_PATH = path.join(USAGE_DATA_DIR, "gui-settings.json");
 
 let proxyProc = null;
 let proxyStartedAt = null;
 let loginProc = null;
-let loginInfo = { running: false, mode: "", url: "", deviceCode: "", startedAt: null };
+let loginInfo = emptyLogin();
+let loginPoll = null;
+function emptyLogin() {
+  return { running: false, provider: "", label: "", mode: "", via: "", state: "", url: "", deviceCode: "", startedAt: null, result: "", error: "" };
+}
 
 const MAX_LOGS = 400;
 const logs = [];
@@ -59,106 +68,139 @@ function expandHome(p) {
   return path.isAbsolute(p) ? p : path.resolve(ROOT_DIR, p);
 }
 
-function parseSimpleConfig() {
-  const defaults = {
-    host: "127.0.0.1",
-    port: 8317,
-    apiKey: "",
-    strategy: "round-robin",
-    sessionAffinity: false,
-    requestRetry: 3,
-    authDir: "~/.cli-proxy-api",
-    managementSecret: "",
-  };
-  if (!fs.existsSync(CONFIG_PATH)) return defaults;
-  const raw = fs.readFileSync(CONFIG_PATH, "utf8");
+function readConfigText() {
+  return fs.existsSync(CONFIG_PATH) ? fs.readFileSync(CONFIG_PATH, "utf8") : "";
+}
 
+// Parsed config.yaml, or null when it cannot be parsed by the built-in YAML reader.
+function readConfigObject() {
+  try {
+    return Y.parse(readConfigText());
+  } catch {
+    return null;
+  }
+}
+
+// Regex fallback used only when config.yaml contains YAML the built-in reader rejects.
+function parseSimpleConfigRegex(raw) {
   const getMatch = (re) => {
     const m = raw.match(re);
     return m ? m[1].trim() : null;
   };
-
-  const host = getMatch(/^\s*host:\s*"?([^"\r\n#]*)"?/m);
   const port = getMatch(/^\s*port:\s*(\d+)/m);
-  const strategy = getMatch(/^\s*strategy:\s*"?([^"\r\n#]+)"?/m);
-  const sessionAffinity = getMatch(/^\s*session-affinity:\s*(true|false)/m);
-  const requestRetry = getMatch(/^\s*request-retry:\s*(\d+)/m);
-  const authDir = getMatch(/^\s*auth-dir:\s*"?([^"\r\n#]+)"?/m);
-  const managementSecret = getMatch(/^\s*secret-key:\s*"?([^"\r\n#]*)"?/m);
+  const retry = getMatch(/^\s*request-retry:\s*(\d+)/m);
   const apiKeyMatch = raw.match(/api-keys:\s*\r?\n\s*-\s*"?([^"\r\n#]+)"?/m);
-
   return {
-    host: host !== null && host !== "" ? host : defaults.host,
-    port: port ? Number(port) : defaults.port,
-    apiKey: apiKeyMatch ? apiKeyMatch[1].trim() : defaults.apiKey,
-    strategy: strategy || defaults.strategy,
-    sessionAffinity: sessionAffinity ? sessionAffinity === "true" : defaults.sessionAffinity,
-    requestRetry: requestRetry ? Number(requestRetry) : defaults.requestRetry,
-    authDir: authDir || defaults.authDir,
-    managementSecret: managementSecret !== null ? managementSecret : defaults.managementSecret,
+    host: getMatch(/^\s*host:\s*"?([^"\r\n#]*)"?/m) || "127.0.0.1",
+    port: port ? Number(port) : 8317,
+    apiKey: apiKeyMatch ? apiKeyMatch[1].trim() : "",
+    strategy: getMatch(/^\s*strategy:\s*"?([^"\r\n#]+)"?/m) || "round-robin",
+    sessionAffinity: getMatch(/^\s*session-affinity:\s*(true|false)/m) === "true",
+    requestRetry: retry ? Number(retry) : 3,
+    authDir: getMatch(/^\s*auth-dir:\s*"?([^"\r\n#]+)"?/m) || "~/.cli-proxy-api",
+    managementSecret: getMatch(/^\s*secret-key:\s*"?([^"\r\n#]*)"?/m) || "",
   };
 }
 
+function parseSimpleConfig() {
+  const raw = readConfigText();
+  if (!raw) return P.basicConfigView({});
+  const cfg = readConfigObject();
+  return cfg ? P.basicConfigView(cfg) : parseSimpleConfigRegex(raw);
+}
+
+// Writes config.yaml after a backup. Never used to create sections it does not own.
+function writeConfigText(text, why) {
+  P.validateConfigText(text);
+  const backup = P.backupFile(CONFIG_PATH);
+  fs.writeFileSync(CONFIG_PATH, text, "utf8");
+  addLog("GUI", `Đã lưu config.yaml (${why})` + (backup ? ` — bản sao lưu: ${path.basename(backup)}` : ""));
+}
+
+// Card 3: updates only the basic keys and keeps every other section (providers, comments...).
 function saveSimpleConfig(next) {
-  const safeHost = String(next.host || "127.0.0.1").replace(/"/g, "");
-  const safePort = Math.max(1, Math.min(65535, Number(next.port) || 8317));
-  // Never ship well-known defaults: an empty key/secret gets a random value.
-  const safeApiKey = String(next.apiKey || `sk-cliproxy-${crypto.randomBytes(18).toString("hex")}`).replace(/"/g, "");
-  const safeStrategy = ["round-robin", "fill-first", "weighted-round-robin"].includes(next.strategy)
-    ? next.strategy
-    : "round-robin";
-  const safeAffinity = Boolean(next.sessionAffinity);
-  const safeRetry = Math.max(0, Math.min(20, Number(next.requestRetry ?? 3)));
-  const safeAuthDir = String(next.authDir || "~/.cli-proxy-api").replace(/"/g, "");
-  const safeSecret = String(next.managementSecret || crypto.randomBytes(18).toString("hex")).replace(/"/g, "");
-
-  const content = `# CLIProxyAPI v8 configuration for multi-account ChatGPT / Codex
-config-version: 8
-
-server:
-  host: "${safeHost}"
-  port: ${safePort}
-
-management:
-  allow-remote: false
-  secret-key: "${safeSecret}"
-  disable-control-panel: false
-
-access:
-  api-keys:
-    - "${safeApiKey}"
-
-routing:
-  strategy: "${safeStrategy}" # "round-robin" or "fill-first"
-  session-affinity: ${safeAffinity}
-  session-affinity-ttl: "1h"
-  retry:
-    request-retry: ${safeRetry}
-    max-retry-credentials: 0
-    max-retry-interval: 30
-  cooldown:
-    disable-cooling: false
-    save-cooldown-status: false
-
-oauth:
-  auth-dir: "${safeAuthDir}"
-
-observability:
-  usage:
-    # Required by the usage dashboard (GUI drains the usage queue every few seconds).
-    usage-statistics-enabled: true
-    redis-usage-queue-retention-seconds: 3600
-`;
-  fs.writeFileSync(CONFIG_PATH, content, "utf8");
-  addLog("GUI", "Đã lưu cấu hình vào config.yaml");
+  const current = readConfigText();
+  if (current.trim()) {
+    try {
+      Y.parse(current);
+    } catch (err) {
+      throw new Error(`config.yaml có cú pháp GUI chưa đọc được (${err.message}). Hãy sửa bằng trình sửa YAML thô.`);
+    }
+  }
+  const text = P.applyBasicConfig(current, next, (n) => crypto.randomBytes(Math.ceil(n / 2)).toString("hex").slice(0, n));
+  writeConfigText(text, "cấu hình cơ bản");
   return parseSimpleConfig();
 }
 
-function listAccounts() {
-  const cfg = parseSimpleConfig();
-  const dir = expandHome(cfg.authDir);
-  if (!fs.existsSync(dir)) return { dir, accounts: [] };
+// ---------- Proxy management API (v8) ----------
 
+// Calls the running proxy's management API. Resolves { ok, status, data, offline }.
+async function mgmt(method, p, { body, json = true, form, timeoutMs = 10000 } = {}) {
+  const key = managementKey();
+  if (!key) return { ok: false, offline: true, status: 0, data: { error: "no_management_key" } };
+  const port = parseSimpleConfig().port;
+  const headers = { Authorization: `Bearer ${key}` };
+  let payload;
+  if (form) payload = form;
+  else if (body !== undefined) {
+    headers["Content-Type"] = json ? "application/json" : "application/yaml";
+    payload = json ? JSON.stringify(body) : String(body);
+  }
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/v8/management${p}`, {
+      method,
+      headers,
+      body: payload,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const text = await res.text();
+    let data = text;
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      // keep text (YAML or log payload)
+    }
+    return { ok: res.ok, status: res.status, data, headers: res.headers };
+  } catch (err) {
+    return { ok: false, offline: true, status: 0, data: { error: err.message } };
+  }
+}
+
+function mgmtError(r) {
+  if (r.offline) return "Proxy chưa chạy hoặc chưa có khoá quản lý (hãy khởi động proxy bằng GUI).";
+  const d = r.data && typeof r.data === "object" ? r.data : {};
+  return `Proxy trả lỗi ${r.status}: ${d.message || d.error || String(r.data).slice(0, 200)}`;
+}
+
+// Sets (value !== undefined) or deletes a config path. Uses the management API when the proxy
+// is reachable (it validates and hot-reloads), otherwise edits config.yaml in place.
+async function writeConfigPath(pathArr, value, why) {
+  const route = "/config/" + pathArr.map(encodeURIComponent).join("/");
+  if (managementKey()) {
+    const r = value === undefined ? await mgmt("DELETE", route) : await mgmt("PUT", route, { body: value });
+    if (!r.offline) {
+      if (r.ok || (value === undefined && r.status === 404)) {
+        addLog("GUI", `Đã cập nhật ${pathArr.join(".")} qua API quản lý (${why})`);
+        return { ok: true, via: "api" };
+      }
+      throw new Error(mgmtError(r));
+    }
+  }
+  const current = readConfigText();
+  const next = value === undefined ? Y.deleteIn(current, pathArr) : Y.setIn(current, pathArr, value);
+  if (next !== current) writeConfigText(next, why);
+  return { ok: true, via: "file" };
+}
+
+function authDirPath() {
+  return expandHome(parseSimpleConfig().authDir);
+}
+
+// Reads credential files from the auth directory (used when the proxy is not reachable).
+// Only display fields are extracted; token values never leave this function.
+function listAccounts() {
+  const dir = authDirPath();
+  if (!fs.existsSync(dir)) return { dir, accounts: [] };
   const files = fs.readdirSync(dir).filter((f) => f.toLowerCase().endsWith(".json"));
   const accounts = files.map((file) => {
     const full = path.join(dir, file);
@@ -169,24 +211,116 @@ function listAccounts() {
     } catch {
       // ignore malformed json
     }
-    const email = parsed.email || parsed.user_email || parsed.account_email || "";
-    const type = parsed.type || (file.toLowerCase().startsWith("codex") ? "codex" : "oauth");
-    const plan = parsed.plan_type || parsed.plan || "";
-    const expired = parsed.expired || parsed.expires_at || "";
-    const disabled = Boolean(parsed.disabled);
+    const prefixType = file.toLowerCase().split(/[-_.]/)[0];
+    const type = String(parsed.type || parsed.provider || prefixType || "oauth");
     return {
       file,
+      name: file,
       type,
-      email,
-      plan,
-      expired,
-      disabled,
+      provider: type,
+      label: P.providerLabel(type),
+      email: parsed.email || parsed.user_email || parsed.account_email || parsed.client_email || parsed.label || "",
+      plan: parsed.plan_type || parsed.plan || parsed.account_type || "",
+      expired: parsed.expired || parsed.expires_at || "",
+      disabled: Boolean(parsed.disabled),
+      status: parsed.disabled ? "disabled" : "",
+      statusMessage: "",
       updatedAt: stat.mtime.toISOString(),
+      source: "file",
     };
   });
-
-  accounts.sort((a, b) => a.file.localeCompare(b.file));
+  accounts.sort((a, b) => a.label.localeCompare(b.label) || a.file.localeCompare(b.file));
   return { dir, accounts };
+}
+
+// Accounts with live status from the management API when available, else from files.
+async function listAccountsLive() {
+  const r = await mgmt("GET", "/credentials");
+  if (!r.ok || !Array.isArray(r.data?.files)) return { live: false, ...listAccounts() };
+  const accounts = r.data.files.map((f) => {
+    const type = String(f.provider || f.type || "");
+    const quota = f.quota && typeof f.quota === "object" ? f.quota : null;
+    return {
+      file: String(f.name || f.id || ""),
+      name: String(f.name || f.id || ""),
+      authIndex: f.auth_index ?? "",
+      type,
+      provider: type,
+      label: P.providerLabel(type),
+      email: String(f.email || f.account || f.label || ""),
+      plan: String(f.account_type || f.plan_type || ""),
+      disabled: Boolean(f.disabled),
+      unavailable: Boolean(f.unavailable),
+      status: String(f.status || ""),
+      statusMessage: String(f.status_message || ""),
+      nextRetryAfter: f.next_retry_after || "",
+      quotaExceeded: Boolean(quota && quota.exceeded),
+      quotaReason: quota ? String(quota.reason || "") : "",
+      success: Number(f.success || 0),
+      failed: Number(f.failed || 0),
+      runtimeOnly: Boolean(f.runtime_only),
+      quotaPluginId: String(f.quota_plugin_id || ""),
+      supportsQuota: Boolean(f.supports_quota),
+      updatedAt: f.updated_at || f.modtime || f.last_refresh || "",
+      source: "api",
+    };
+  });
+  accounts.sort((a, b) => a.label.localeCompare(b.label) || a.file.localeCompare(b.file));
+  return { live: true, dir: authDirPath(), accounts };
+}
+
+function safeAuthFile(name) {
+  const file = path.basename(String(name || ""));
+  if (!file || file !== String(name) || !file.toLowerCase().endsWith(".json")) throw new Error("Tên file không hợp lệ.");
+  const target = path.join(authDirPath(), file);
+  return { file, target };
+}
+
+// Enable/disable: management API first, else flip the "disabled" field in the file.
+async function setAccountDisabled(name, disabled) {
+  const r = await mgmt("PATCH", "/credentials/status", { body: { name: String(name), disabled: Boolean(disabled) } });
+  if (r.ok) return { ok: true, via: "api" };
+  if (!r.offline) throw new Error(mgmtError(r));
+  const { file, target } = safeAuthFile(name);
+  if (!fs.existsSync(target)) throw new Error("Không tìm thấy file tài khoản.");
+  const j = JSON.parse(fs.readFileSync(target, "utf8"));
+  if (disabled) j.disabled = true;
+  else delete j.disabled;
+  fs.writeFileSync(target, JSON.stringify(j, null, 2), "utf8");
+  addLog("GUI", `${disabled ? "Đã tắt" : "Đã bật"} tài khoản ${file}`);
+  return { ok: true, via: "file" };
+}
+
+async function deleteAccount(name) {
+  const r = await mgmt("DELETE", `/credentials?name=${encodeURIComponent(String(name))}`);
+  if (r.ok) {
+    addLog("GUI", `Đã xoá tài khoản: ${name}`);
+    return { ok: true, via: "api" };
+  }
+  if (!r.offline && r.status !== 404) throw new Error(mgmtError(r));
+  const { file, target } = safeAuthFile(name);
+  if (!fs.existsSync(target)) throw new Error("Không tìm thấy file tài khoản.");
+  fs.unlinkSync(target);
+  addLog("GUI", `Đã xoá tài khoản: ${file}`);
+  return { ok: true, via: "file" };
+}
+
+// Actions that need the running proxy: refresh token, verify, list models.
+async function accountAction(action, name, model) {
+  const q = `name=${encodeURIComponent(String(name))}`;
+  let r;
+  if (action === "refresh") r = await mgmt("POST", `/credentials/refresh?${q}`, { body: { name: String(name) }, timeoutMs: 60000 });
+  else if (action === "verify") r = await mgmt("POST", `/credentials/verify?${q}${model ? `&model=${encodeURIComponent(model)}` : ""}`, { body: {}, timeoutMs: 90000 });
+  else if (action === "models") r = await mgmt("GET", `/credentials/models?${q}`);
+  else throw new Error("Thao tác không hỗ trợ");
+  if (!r.ok) throw new Error(mgmtError(r));
+  if (action === "models") {
+    const list = Array.isArray(r.data?.models) ? r.data.models : [];
+    return { ok: true, models: list.map((m) => (typeof m === "string" ? m : m.id || m.name)).filter(Boolean) };
+  }
+  const d = r.data && typeof r.data === "object" ? r.data : {};
+  addLog("GUI", `${action === "refresh" ? "Làm mới token" : "Kiểm tra"} ${name}: ${d.status || "ok"}`);
+  return { ok: true, result: { status: d.status || "ok", verified: d.verified, message: d.message || d.error || "" } };
 }
 
 function startProxy() {
@@ -194,7 +328,9 @@ function startProxy() {
   if (!fs.existsSync(EXE_PATH)) {
     return { ok: false, message: `Không tìm thấy ${EXE_PATH}` };
   }
-  const proc = spawn(EXE_PATH, ["--config", CONFIG_PATH], {
+  const args = ["--config", CONFIG_PATH];
+  if (readGuiSettings().localModel) args.push("--local-model");
+  const proc = spawn(EXE_PATH, args, {
     cwd: ROOT_DIR,
     windowsHide: true,
     env: { ...process.env, MANAGEMENT_PASSWORD: SESSION_MGMT_KEY },
@@ -232,51 +368,76 @@ function stopProxy() {
   return { ok: true };
 }
 
-function startCodexLogin(mode) {
-  if (loginProc) {
+// Starts an OAuth login for any provider. Prefers the running proxy's management API
+// (is_webui: the proxy forwards the provider callback itself); otherwise spawns
+// cli-proxy-api.exe with the provider's login flag.
+async function startLogin({ provider = "codex", mode = "browser", loginProxy = "" } = {}) {
+  const meta = P.OAUTH_PROVIDERS.find((p) => p.id === provider);
+  if (!meta) return { ok: false, message: "Provider không hỗ trợ." };
+  if (loginInfo.running) {
     return { ok: false, message: "Đang có tiến trình đăng nhập khác chạy. Hãy hoàn tất hoặc bấm Huỷ trước." };
   }
+  let proxyUrl = "";
+  try {
+    proxyUrl = P.validateProxyUrl(loginProxy);
+  } catch (err) {
+    return { ok: false, message: err.message };
+  }
+  const effectiveMode = meta.device ? "device" : mode;
+
+  if (managementKey()) {
+    const body = { provider: meta.api, is_webui: true };
+    if (proxyUrl) body.proxy_url = proxyUrl;
+    const r = await mgmt("POST", "/oauth/auth-url", { body });
+    if (r.ok && r.data && r.data.url) {
+      loginInfo = {
+        ...emptyLogin(),
+        running: true,
+        provider: meta.id,
+        label: meta.label,
+        mode: effectiveMode,
+        via: "api",
+        state: String(r.data.state || ""),
+        url: String(r.data.url),
+        deviceCode: String(r.data.user_code || ""),
+        startedAt: new Date().toISOString(),
+      };
+      addLog("LOGIN", `Bắt đầu đăng nhập ${meta.label} qua API quản lý của proxy.`);
+      startLoginPoll();
+      return { ok: true, via: "api", url: loginInfo.url, deviceCode: loginInfo.deviceCode, openBrowser: effectiveMode === "browser" };
+    }
+    if (!r.offline) return { ok: false, message: mgmtError(r) };
+  }
+
   if (!fs.existsSync(EXE_PATH)) {
     return { ok: false, message: `Không tìm thấy ${EXE_PATH}` };
   }
-
-  const args = ["--config", CONFIG_PATH];
-  if (mode === "device") {
-    args.push("--codex-device-login", "--no-browser");
-  } else if (mode === "nobrowser") {
-    args.push("--codex-login", "--no-browser");
-  } else {
-    args.push("--codex-login");
+  let args;
+  try {
+    args = P.buildLoginArgs({ provider: meta.id, mode: effectiveMode, configPath: CONFIG_PATH, loginProxy: proxyUrl });
+  } catch (err) {
+    return { ok: false, message: err.message };
   }
-
-  const proc = spawn(EXE_PATH, args, {
-    cwd: ROOT_DIR,
-    windowsHide: true,
-  });
+  const proc = spawn(EXE_PATH, args, { cwd: ROOT_DIR, windowsHide: true });
   loginProc = proc;
   loginInfo = {
+    ...emptyLogin(),
     running: true,
-    mode,
-    url: "",
-    deviceCode: "",
+    provider: meta.id,
+    label: meta.label,
+    mode: effectiveMode,
+    via: "cli",
     startedAt: new Date().toISOString(),
   };
-  addLog("LOGIN", `Bắt đầu đăng nhập tài khoản ChatGPT (${mode})...`);
+  addLog("LOGIN", `Bắt đầu đăng nhập ${meta.label} (${effectiveMode})...`);
 
   const handleOutput = (chunk) => {
     const str = chunk.toString();
     addLog("LOGIN", str);
-    const clean = str.replace(/\x1b\[[0-9;]*m/g, "");
-    const urlMatch = clean.match(/https?:\/\/[^\s"'<>]+/);
-    if (urlMatch && !loginInfo.url) {
-      loginInfo.url = urlMatch[0];
-    }
-    const codeMatch = clean.match(/\b([A-Z0-9]{4}-[A-Z0-9]{4,5})\b/);
-    if (codeMatch) {
-      loginInfo.deviceCode = codeMatch[1];
-    }
+    const { url, code } = P.parseLoginOutput(str);
+    if (url && !loginInfo.url) loginInfo.url = url;
+    if (code) loginInfo.deviceCode = code;
   };
-
   proc.stdout.on("data", handleOutput);
   proc.stderr.on("data", handleOutput);
   proc.on("exit", (code) => {
@@ -284,6 +445,7 @@ function startCodexLogin(mode) {
     if (loginProc === proc) {
       loginProc = null;
       loginInfo.running = false;
+      loginInfo.result = code === 0 ? "ok" : "error";
     }
   });
   proc.on("error", (err) => {
@@ -291,52 +453,140 @@ function startCodexLogin(mode) {
     if (loginProc === proc) {
       loginProc = null;
       loginInfo.running = false;
+      loginInfo.result = "error";
+      loginInfo.error = err.message;
     }
   });
+  return { ok: true, via: "cli" };
+}
 
+// Kept for older callers (desktop shortcuts): Codex login by mode.
+function startCodexLogin(mode) {
+  return startLogin({ provider: "codex", mode });
+}
+
+function stopLoginPoll() {
+  if (loginPoll) clearInterval(loginPoll);
+  loginPoll = null;
+}
+
+function startLoginPoll() {
+  stopLoginPoll();
+  const state = loginInfo.state;
+  const deadline = Date.now() + 15 * 60 * 1000;
+  loginPoll = setInterval(async () => {
+    if (!loginInfo.running || loginInfo.state !== state) return stopLoginPoll();
+    if (Date.now() > deadline) {
+      addLog("LOGIN", "Hết thời gian chờ đăng nhập.");
+      await cancelLogin();
+      return;
+    }
+    const r = await mgmt("GET", `/oauth/status?state=${encodeURIComponent(state)}`);
+    if (!loginInfo.running || loginInfo.state !== state) return;
+    const st = r.ok ? String(r.data?.status || "") : r.offline ? "" : "error";
+    if (st === "ok") {
+      loginInfo.running = false;
+      loginInfo.result = "ok";
+      addLog("LOGIN", `Đăng nhập ${loginInfo.label} thành công.`);
+      stopLoginPoll();
+    } else if (st === "error") {
+      loginInfo.running = false;
+      loginInfo.result = "error";
+      loginInfo.error = String(r.data?.error || r.data?.message || "lỗi không rõ");
+      addLog("LOGIN", `Đăng nhập ${loginInfo.label} thất bại: ${loginInfo.error}`);
+      stopLoginPoll();
+    }
+  }, 2000);
+  loginPoll.unref?.();
+}
+
+async function cancelLogin() {
+  stopLoginPoll();
+  if (loginInfo.via === "api" && loginInfo.running && loginInfo.state) {
+    await mgmt("DELETE", `/oauth/session?state=${encodeURIComponent(loginInfo.state)}`);
+  }
+  if (loginProc) {
+    try {
+      loginProc.kill();
+    } catch {
+      // ignore
+    }
+    loginProc = null;
+  }
+  const wasRunning = loginInfo.running;
+  loginInfo = emptyLogin();
+  if (wasRunning) addLog("LOGIN", "Đã huỷ tiến trình đăng nhập.");
   return { ok: true };
 }
 
-function cancelLogin() {
-  if (!loginProc) return { ok: true };
-  try {
-    loginProc.kill();
-  } catch {
-    // ignore
+// Imports a Vertex service-account key. The key content is never logged; a CLI import uses a
+// private temp file that is deleted right after the process exits.
+async function importVertex({ contentBase64, prefix = "", location = "" }) {
+  const sa = P.decodeUpload(contentBase64);
+  const info = P.validateVertexKey(sa);
+  const loc = String(location || "").trim();
+  if (loc && !/^[a-z0-9-]{2,40}$/.test(loc)) throw new Error("Location không hợp lệ (ví dụ us-central1).");
+  if (managementKey()) {
+    const form = new FormData();
+    form.append("file", new Blob([JSON.stringify(sa)], { type: "application/json" }), "service-account.json");
+    if (loc) form.append("location", loc);
+    const r = await mgmt("POST", "/oauth/import?provider=vertex", { form });
+    if (r.ok) {
+      addLog("GUI", `Đã nhập Vertex service account cho project ${info.projectId}`);
+      return { ok: true, via: "api", projectId: info.projectId };
+    }
+    if (!r.offline) throw new Error(mgmtError(r));
   }
-  loginProc = null;
-  loginInfo = { running: false, mode: "", url: "", deviceCode: "", startedAt: null };
-  addLog("LOGIN", "Đã huỷ tiến trình đăng nhập.");
-  return { ok: true };
+  if (!fs.existsSync(EXE_PATH)) throw new Error(`Không tìm thấy ${EXE_PATH}`);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cliproxy-vertex-"));
+  const tmpFile = path.join(tmpDir, "service-account.json");
+  fs.writeFileSync(tmpFile, JSON.stringify(sa), { mode: 0o600 });
+  const args = P.buildVertexImportArgs({ configPath: CONFIG_PATH, file: tmpFile, prefix });
+  try {
+    const code = await new Promise((resolve) => {
+      const proc = spawn(EXE_PATH, args, { cwd: ROOT_DIR, windowsHide: true });
+      proc.stdout.on("data", (d) => addLog("LOGIN", d.toString()));
+      proc.stderr.on("data", (d) => addLog("LOGIN", d.toString()));
+      proc.on("exit", resolve);
+      proc.on("error", () => resolve(-1));
+    });
+    if (code !== 0) throw new Error(`Nhập Vertex thất bại (code=${code}), xem nhật ký.`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+  addLog("GUI", `Đã nhập Vertex service account cho project ${info.projectId}`);
+  return { ok: true, via: "cli", projectId: info.projectId };
+}
+
+function clientKey() {
+  const key = parseSimpleConfig().apiKey;
+  if (!key) throw new Error("Chưa có API key trong config.yaml (mục 3).");
+  return key;
+}
+
+function clientStatus() {
+  const port = parseSimpleConfig().port;
+  return {
+    codex: P.codexCliStatus(CLIENT_HOME, port),
+    claude: P.claudeCodeStatus(CLIENT_HOME, port),
+    gemini: P.geminiCliStatus(CLIENT_HOME, port),
+  };
 }
 
 function getCodexCliStatus() {
-  const codexDir = path.join(os.homedir(), ".codex");
-  const configToml = path.join(codexDir, "config.toml");
-  let exists = false;
-  let configuredForProxy = false;
-  let model = "gpt-5-codex";
-  if (fs.existsSync(configToml)) {
-    exists = true;
-    const raw = fs.readFileSync(configToml, "utf8");
-    configuredForProxy = raw.includes("[model_providers.cliproxy]") || raw.includes("127.0.0.1:8317") || raw.includes("localhost:8317");
-    const m = raw.match(/^\s*model\s*=\s*"([^"]+)"/m);
-    if (m) model = m[1];
-  }
-  return { configToml, exists, configuredForProxy, model };
+  return P.codexCliStatus(CLIENT_HOME, parseSimpleConfig().port);
 }
 
 function configureCodexCli(modelName) {
   return new Promise((resolve) => {
     const cfg = parseSimpleConfig();
-    const codexDir = path.join(os.homedir(), ".codex");
+    const codexDir = path.join(CLIENT_HOME, ".codex");
     const configToml = path.join(codexDir, "config.toml");
-    const safeModel = String(modelName || "gpt-5-codex").trim() || "gpt-5-codex";
+    const safeModel = String(modelName || "gpt-5-codex").trim().replace(/["\\\r\n]/g, "") || "gpt-5-codex";
 
     fs.mkdirSync(codexDir, { recursive: true });
     if (fs.existsSync(configToml)) {
-      const backupPath = `${configToml}.bak-${Date.now()}`;
-      fs.copyFileSync(configToml, backupPath);
+      const backupPath = P.backupFile(configToml);
       addLog("GUI", `Đã sao lưu config.toml cũ tại ${backupPath}`);
     }
 
@@ -354,17 +604,94 @@ model = "${safeModel}"
 `;
     fs.writeFileSync(configToml, toml, "utf8");
     addLog("GUI", `Đã ghi cấu hình Codex CLI tại ${configToml}`);
-
+    if (process.env.CLIPROXY_SKIP_SETX === "1" || process.platform !== "win32") {
+      return resolve({ ok: true, configToml, message: "Đã cấu hình Codex CLI. Đặt biến CLIPROXY_API_KEY bằng API key ở mục 3." });
+    }
     execFile("setx", ["CLIPROXY_API_KEY", cfg.apiKey], { windowsHide: true }, (err) => {
       if (err) {
         addLog("GUI", `Cảnh báo: không đặt được biến môi trường CLIPROXY_API_KEY (${err.message})`);
         resolve({ ok: true, warning: err.message, configToml });
       } else {
-        addLog("GUI", `Đã đặt biến môi trường User CLIPROXY_API_KEY=${cfg.apiKey}`);
+        addLog("GUI", `Đã đặt biến môi trường User CLIPROXY_API_KEY=${P.maskKey(cfg.apiKey)}`);
         resolve({ ok: true, configToml });
       }
     });
   });
+}
+
+function configureClient(client) {
+  const port = parseSimpleConfig().port;
+  const key = clientKey();
+  let r;
+  if (client === "claude") r = P.configureClaudeCode(CLIENT_HOME, port, key);
+  else if (client === "gemini") r = P.configureGeminiCli(CLIENT_HOME, port, key);
+  else throw new Error("Client không hỗ trợ");
+  addLog("GUI", `Đã cấu hình ${client === "claude" ? "Claude Code" : "Gemini CLI"} tại ${r.file}` + (r.backup ? ` (sao lưu: ${path.basename(r.backup)})` : ""));
+  return { ok: true, file: r.file, backup: r.backup };
+}
+
+// ---------- API-key providers (config.yaml api-keys) ----------
+
+function apiKeyGroupsRaw(type) {
+  const cfg = readConfigObject();
+  if (!cfg) throw new Error("config.yaml có cú pháp GUI chưa đọc được; hãy dùng trình sửa YAML thô.");
+  const list = Y.getIn(cfg, ["api-keys", type]);
+  return Array.isArray(list) ? list : [];
+}
+
+async function addApiKeyGroup(type, input) {
+  const group = P.buildApiKeyGroup(type, input || {});
+  const list = apiKeyGroupsRaw(type);
+  if (list.some((g) => g && g.name === group.name)) throw new Error(`Đã có nhóm tên "${group.name}" trong ${type}.`);
+  await writeConfigPath(["api-keys", type], [...list, group], `thêm ${type}`);
+  return { ok: true };
+}
+
+async function removeApiKeyGroup(type, index, name) {
+  if (!P.API_KEY_TYPES.includes(type)) throw new Error("Loại provider không hợp lệ");
+  const list = apiKeyGroupsRaw(type);
+  const i = Number(index);
+  if (!Number.isInteger(i) || i < 0 || i >= list.length || String(list[i]?.name ?? "") !== String(name ?? "")) {
+    throw new Error("Nhóm không còn tồn tại (config đã thay đổi?). Hãy tải lại.");
+  }
+  const next = list.filter((_, k) => k !== i);
+  await writeConfigPath(["api-keys", type], next.length ? next : undefined, `xoá ${type}`);
+  return { ok: true };
+}
+
+async function toggleApiKeyGroup(type, index, name, disabled) {
+  // Upstream only supports "disabled" on openai-compatibility groups.
+  if (type !== "openai-compatibility") throw new Error("Chỉ nhóm OpenAI-compatible hỗ trợ bật/tắt; nhóm khác hãy xoá hoặc thêm lại.");
+  const list = apiKeyGroupsRaw(type);
+  const i = Number(index);
+  if (!Number.isInteger(i) || !list[i] || String(list[i].name ?? "") !== String(name ?? "")) throw new Error("Nhóm không còn tồn tại.");
+  const next = list.map((g, k) => {
+    if (k !== i) return g;
+    const copy = { ...g };
+    if (disabled) copy.disabled = true;
+    else delete copy.disabled;
+    return copy;
+  });
+  await writeConfigPath(["api-keys", type], next, `${disabled ? "tắt" : "bật"} ${type}`);
+  return { ok: true };
+}
+
+// ---------- GUI-only settings ----------
+
+function readGuiSettings() {
+  try {
+    return JSON.parse(fs.readFileSync(GUI_SETTINGS_PATH, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+function writeGuiSettings(next) {
+  fs.mkdirSync(path.dirname(GUI_SETTINGS_PATH), { recursive: true });
+  const cur = readGuiSettings();
+  const out = { ...cur, localModel: Boolean(next.localModel ?? cur.localModel) };
+  fs.writeFileSync(GUI_SETTINGS_PATH, JSON.stringify(out, null, 2), "utf8");
+  return out;
 }
 
 function fetchModels() {
@@ -572,7 +899,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && url.pathname === "/api/usage/summary") {
-      return sendJson(res, 200, usageStore.summary(url.searchParams.get("range") || "24h"));
+      return sendJson(res, 200, usageStore.summary(url.searchParams.get("range") || "24h", url.searchParams.get("provider") || ""));
     }
 
     if (req.method === "GET" && url.pathname === "/api/usage/credentials") {
@@ -631,11 +958,14 @@ const server = http.createServer(async (req, res) => {
           startedAt: proxyStartedAt,
           port: cfg.port,
         },
+        managementAvailable: Boolean(managementKey()),
         login: loginInfo,
         config: cfg,
         authDirResolved: dir,
         accounts,
         codexCli: getCodexCliStatus(),
+        clients: clientStatus(),
+        guiSettings: readGuiSettings(),
         logs,
       });
     }
@@ -654,46 +984,182 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
+    if (req.method === "GET" && url.pathname === "/api/providers") {
+      return sendJson(res, 200, {
+        oauth: P.OAUTH_PROVIDERS.map(({ id, label, device, deviceFlag }) => ({ id, label, device: Boolean(device), hasDevice: Boolean(deviceFlag || device) })),
+        apiKeyTypes: P.API_KEY_TYPES.map((id) => ({ id, label: P.providerLabel(id) })),
+        channels: P.OAUTH_CHANNELS,
+      });
+    }
+
+    // Every remaining POST carries a JSON object body; handlers report bad input as 400.
+    let body = {};
+    if (req.method === "POST") {
+      try {
+        body = await readJsonBody(req);
+      } catch {
+        return sendJson(res, 400, { ok: false, message: "Dữ liệu gửi lên không phải JSON hợp lệ." });
+      }
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return sendJson(res, 400, { ok: false, message: "Dữ liệu gửi lên không hợp lệ." });
+      }
+    }
+    const handle = async (fn) => {
+      try {
+        return sendJson(res, 200, await fn());
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, message: err.message });
+      }
+    };
+
     if (req.method === "POST" && url.pathname === "/api/login/start") {
-      const body = await readJsonBody(req);
-      return sendJson(res, 200, startCodexLogin(body.mode || "browser"));
+      return handle(() => startLogin({ provider: body.provider || "codex", mode: body.mode || "browser", loginProxy: body.loginProxy || "" }));
     }
 
     if (req.method === "POST" && url.pathname === "/api/login/cancel") {
-      return sendJson(res, 200, cancelLogin());
+      return handle(() => cancelLogin());
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/accounts") {
+      return sendJson(res, 200, await listAccountsLive());
     }
 
     if (req.method === "POST" && url.pathname === "/api/accounts/delete") {
-      const body = await readJsonBody(req);
-      const file = path.basename(String(body.file || ""));
-      if (!file || !file.toLowerCase().endsWith(".json")) {
-        return sendJson(res, 400, { ok: false, message: "Tên file không hợp lệ." });
-      }
-      const cfg = parseSimpleConfig();
-      const target = path.join(expandHome(cfg.authDir), file);
-      if (!fs.existsSync(target)) {
-        return sendJson(res, 404, { ok: false, message: "Không tìm thấy file tài khoản." });
-      }
-      fs.unlinkSync(target);
-      addLog("GUI", `Đã xoá tài khoản: ${file}`);
-      return sendJson(res, 200, { ok: true });
+      return handle(() => deleteAccount(body.name || body.file));
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/accounts/status") {
+      return handle(() => setAccountDisabled(body.name, Boolean(body.disabled)));
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/accounts/action") {
+      return handle(() => accountAction(String(body.action || ""), String(body.name || ""), String(body.model || "").trim()));
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/vertex/import") {
+      return handle(() => importVertex(body));
     }
 
     if (req.method === "POST" && url.pathname === "/api/config/save") {
-      const body = await readJsonBody(req);
-      const saved = saveSimpleConfig(body);
-      return sendJson(res, 200, { ok: true, config: saved });
+      return handle(() => ({ ok: true, config: saveSimpleConfig(body) }));
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/apikeys") {
+      const cfg = readConfigObject();
+      return sendJson(res, 200, {
+        ok: Boolean(cfg),
+        message: cfg ? "" : "config.yaml có cú pháp GUI chưa đọc được.",
+        providers: cfg ? P.apiKeyProvidersView(cfg) : [],
+      });
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/apikeys/add") {
+      return handle(() => addApiKeyGroup(String(body.type || ""), body));
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/apikeys/remove") {
+      return handle(() => removeApiKeyGroup(String(body.type || ""), body.index, body.name));
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/apikeys/toggle") {
+      return handle(() => toggleApiKeyGroup(String(body.type || ""), body.index, body.name, Boolean(body.disabled)));
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/settings") {
+      const cfg = readConfigObject();
+      return sendJson(res, 200, { ok: Boolean(cfg), settings: cfg ? P.settingsView(cfg) : null, gui: readGuiSettings() });
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/settings") {
+      return handle(async () => {
+        if (body.id === "localModel") return { ok: true, gui: writeGuiSettings({ localModel: Boolean(body.value) }) };
+        const [p, value] = P.settingChange(String(body.id || ""), body.value);
+        const r = await writeConfigPath(p, value, p.join("."));
+        return { ok: true, via: r.via };
+      });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/config/raw") {
+      return sendJson(res, 200, { text: readConfigText(), path: CONFIG_PATH, backups: P.listBackups(CONFIG_PATH) });
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/config/validate") {
+      return handle(() => {
+        const cfg = P.validateConfigText(String(body.text ?? ""));
+        return { ok: true, message: `Cú pháp hợp lệ (${Object.keys(cfg).length} mục cấp cao nhất).` };
+      });
+    }
+
+    if (req.method === "POST" && (url.pathname === "/api/config/raw" || url.pathname === "/api/config/restore")) {
+      return handle(async () => {
+        let text;
+        if (url.pathname === "/api/config/restore") {
+          const name = path.basename(String(body.name || ""));
+          if (!name.startsWith(path.basename(CONFIG_PATH) + ".bak-")) throw new Error("Bản sao lưu không hợp lệ.");
+          const file = path.join(path.dirname(CONFIG_PATH), name);
+          if (!fs.existsSync(file)) throw new Error("Không tìm thấy bản sao lưu.");
+          text = fs.readFileSync(file, "utf8");
+        } else {
+          text = String(body.text ?? "");
+        }
+        P.validateConfigText(text);
+        if (managementKey()) {
+          const backup = P.backupFile(CONFIG_PATH);
+          const r = await mgmt("PUT", "/config.yaml", { body: text, json: false });
+          if (r.ok) {
+            addLog("GUI", "Đã lưu config.yaml qua API quản lý" + (backup ? ` — bản sao lưu: ${path.basename(backup)}` : ""));
+            return { ok: true, via: "api" };
+          }
+          if (!r.offline) throw new Error(mgmtError(r));
+        }
+        writeConfigText(text, url.pathname.endsWith("restore") ? "khôi phục bản sao lưu" : "trình sửa YAML");
+        return { ok: true, via: "file" };
+      });
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/clients/configure") {
+      const client = String(body.client || "");
+      if (client === "codex") return handle(() => configureCodexCli(body.model));
+      return handle(() => configureClient(client));
     }
 
     if (req.method === "POST" && url.pathname === "/api/codex-cli/configure") {
-      const body = await readJsonBody(req);
-      const result = await configureCodexCli(body.model);
-      return sendJson(res, 200, result);
+      return handle(() => configureCodexCli(body.model));
     }
 
     if (req.method === "GET" && url.pathname === "/api/models") {
       const result = await fetchModels();
       return sendJson(res, 200, result);
+    }
+
+    // Read-only proxy tools (management API; the proxy must be running).
+    if (url.pathname.startsWith("/api/tools/")) {
+      const tool = url.pathname.slice("/api/tools/".length);
+      const q = url.searchParams;
+      const routes = {
+        "GET logs": () => `/observability/logs?limit=${Math.min(1000, Number(q.get("limit")) || 300)}`,
+        "GET error-logs": () => "/observability/logs/errors",
+        "GET error-log": () => `/observability/logs/errors/${encodeURIComponent(path.basename(q.get("name") || ""))}`,
+        "GET model-defs": () => {
+          const ch = String(q.get("channel") || "");
+          if (!/^[a-z0-9_-]{1,40}$/.test(ch)) throw new Error("Channel không hợp lệ");
+          return `/routing/model-definitions/${ch}`;
+        },
+        "POST models-refresh": () => "/models/refresh",
+        "POST cooldown-reset": () => "/routing/cooldown/reset",
+        "GET plugins": () => "/plugins",
+        "GET plugin-quota": () => `/plugins/${encodeURIComponent(String(q.get("id") || ""))}/quota?auth_index=${encodeURIComponent(String(q.get("auth_index") || ""))}`,
+        "GET version": () => "/server/latest-version",
+      };
+      const fn = routes[`${req.method} ${tool}`];
+      if (!fn) return sendJson(res, 404, { ok: false, message: "Không có công cụ này." });
+      return handle(async () => {
+        const r = await mgmt(req.method, fn(), req.method === "POST" ? { body: {}, timeoutMs: 60000 } : {});
+        if (!r.ok) throw new Error(mgmtError(r));
+        const data = typeof r.data === "string" ? r.data.slice(0, 200000) : r.data;
+        if (tool === "cooldown-reset" || tool === "models-refresh") addLog("GUI", `Đã chạy công cụ: ${tool}`);
+        return { ok: true, data };
+      });
     }
 
     if (req.method === "POST" && url.pathname === "/api/logs/clear") {
@@ -750,7 +1216,7 @@ export function stopGuiServer() {
   usageStore.stop();
   cloudSync.stop();
   stopProxy();
-  cancelLogin();
+  cancelLogin().catch(() => {});
   server.close();
 }
 

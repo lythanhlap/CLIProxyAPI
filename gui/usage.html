@@ -103,6 +103,7 @@
           <p id="updated">Đang tải dữ liệu…</p>
         </div>
         <div class="right">
+          <select id="provFilter" aria-label="Lọc theo provider"><option value="">Tất cả provider</option></select>
           <div class="seg" id="ranges">
             <button data-r="1h">1 giờ</button>
             <button data-r="24h">24 giờ</button>
@@ -144,6 +145,10 @@
           <div class="chart" id="chart"></div>
         </section>
 
+        <section class="card col-12">
+          <div class="card-header"><h2>Theo provider</h2><span class="muted">tỉ trọng token theo nhà cung cấp</span></div>
+          <div class="rank" id="byProvider"></div>
+        </section>
         <section class="card col-6">
           <div class="card-header"><h2>Theo model</h2><span class="muted">tỉ trọng token</span></div>
           <div class="rank" id="byModel"></div>
@@ -188,6 +193,9 @@
 
   <script>
     let range = localStorage.getItem("usageRange") || "24h";
+    let provider = localStorage.getItem("usageProvider") || "";
+    const PROVIDER_LABELS = { codex: "ChatGPT / Codex", openai: "OpenAI", claude: "Claude", anthropic: "Claude", antigravity: "Antigravity", "google-ultra": "Google AI Ultra", gemini: "Gemini", "gemini-cli": "Gemini CLI", aistudio: "AI Studio", vertex: "Vertex AI", interactions: "Gemini Interactions", xai: "xAI / Grok", copilot: "GitHub Copilot", kimi: "Kimi", "kimi-ai": "Kimi.ai", devin: "Devin", meta: "Meta AI", "openai-compatibility": "OpenAI-compatible", unknown: "không rõ" };
+    const provLabel = (p) => PROVIDER_LABELS[String(p || "unknown").toLowerCase()] || String(p || "không rõ");
     let chartMode = localStorage.getItem("usageChart") || "tokens";
     let data = null;
     let creds = { ok: false, files: [] };
@@ -364,8 +372,9 @@
     }
 
     function renderLists() {
-      $("byModel").innerHTML = rankList(data.byModel, (r) => r.key, (r) => reqSub(r, r.provider));
-      $("byAccount").innerHTML = rankList(data.byAccount, (r) => accountLabel(r.key), (r) => reqSub(r, r.provider));
+      $("byProvider").innerHTML = rankList(data.byProvider || [], (r) => provLabel(r.key), (r) => reqSub(r, r.key), 12);
+      $("byModel").innerHTML = rankList(data.byModel, (r) => r.key, (r) => reqSub(r, provLabel(r.provider)));
+      $("byAccount").innerHTML = rankList(data.byAccount, (r) => accountLabel(r.key), (r) => reqSub(r, provLabel(r.provider)));
       $("byKey").innerHTML = rankList(data.byKey, (r) => r.key, (r) => reqSub(r));
       $("byEndpoint").innerHTML = rankList(data.byEndpoint, (r) => r.key, (r) => reqSub(r));
     }
@@ -413,7 +422,12 @@
         return;
       }
       const used = new Map(data ? data.byAccount.map((a) => [a.key, a]) : []);
-      $("creds").innerHTML = `<div class="accs">` + creds.files.map((f) => {
+      const shown = provider ? creds.files.filter((f) => String(f.provider || "unknown") === provider) : creds.files;
+      if (!shown.length) {
+        $("creds").innerHTML = `<div class="empty">Không có tài khoản ${esc(provLabel(provider))}.</div>`;
+        return;
+      }
+      $("creds").innerHTML = `<div class="accs">` + shown.map((f) => {
         let st, dot;
         if (f.disabled) { st = `<span class="pill warn">⏸ Đã tắt</span>`; dot = "warn"; }
         else if (f.quotaBlocked) { st = `<span class="pill bad">⛔ Hết quota</span>`; dot = "err"; }
@@ -423,7 +437,7 @@
         const u = used.get(f.authIndex);
         return `<div class="acc">
           <div class="acc-head">
-            <div style="min-width:0;display:flex;gap:10px;align-items:flex-start"><span class="dot ${dot}" style="margin-top:6px"></span><div style="min-width:0"><b title="${esc(f.name)}">${esc(f.email || f.name)}</b><span class="prov">${esc(f.provider)}</span></div></div>
+            <div style="min-width:0;display:flex;gap:10px;align-items:flex-start"><span class="dot ${dot}" style="margin-top:6px"></span><div style="min-width:0"><b title="${esc(f.name)}">${esc(f.email || f.name)}</b><span class="prov">${esc(provLabel(f.provider))}</span></div></div>
             ${st}
           </div>
           <div class="acc-stats">
@@ -431,10 +445,16 @@
             <div>Lỗi<b>${fmt(f.failed)}</b></div>
             <div>Token (${esc(range)})<b>${u ? short(u.total) : "0"}</b></div>
           </div>
-          ${sigs.length ? `<div class="sigs">${sigs.map(([k, v]) => `<span class="sig">${esc(k)}: ${esc(v)}</span>`).join("")}</div>` : ""}
+          ${sigs.length || retryChip(f.nextRetryAfter) ? `<div class="sigs">${sigs.map(([k, v]) => `<span class="sig">${esc(k)}: ${esc(v)}</span>`).join("")}${retryChip(f.nextRetryAfter)}</div>` : ""}
           ${f.statusMessage ? `<div class="acc-msg">${esc(f.statusMessage)}</div>` : ""}
         </div>`;
       }).join("") + `</div>`;
+    }
+
+    function retryChip(t) {
+      const d = t ? new Date(t) : null;
+      if (!d || isNaN(d) || d.getTime() <= Date.now()) return "";
+      return `<span class="sig">Thử lại lúc ${esc(d.toLocaleString("vi-VN", { hour12: false, hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }))}</span>`;
     }
 
     const ago = (t) => {
@@ -643,11 +663,17 @@
 
     if (CLOUD) setupRemote();
 
+    function renderProviderFilter() {
+      const sel = $("provFilter");
+      const list = [...new Set([...(data.providers || []), ...creds.files.map((f) => f.provider || "unknown"), ...(provider ? [provider] : [])])].sort();
+      sel.innerHTML = `<option value="">Tất cả provider</option>` + list.map((p) => `<option value="${esc(p)}" ${p === provider ? "selected" : ""}>${esc(provLabel(p))}</option>`).join("");
+    }
+
     async function load() {
       if (CLOUD) loadRemote();
       try {
         const [s, c] = await Promise.all([
-          fetch("/api/usage/summary?range=" + encodeURIComponent(range)).then((r) => {
+          fetch("/api/usage/summary?range=" + encodeURIComponent(range) + (provider ? "&provider=" + encodeURIComponent(provider) : "")).then((r) => {
             if (r.status === 401) {
               location.href = "/login";
               throw new Error("login required");
@@ -658,6 +684,7 @@
         ]);
         data = s;
         creds = c;
+        renderProviderFilter();
         renderAll();
       } catch {
         window.setShellStatus?.("err", CLOUD ? "Mất kết nối tới cloud" : "Mất kết nối GUI server", "");
@@ -679,6 +706,11 @@
       if (data) renderChart();
     }));
     $("fModel").addEventListener("change", () => data && renderRecent());
+    $("provFilter").addEventListener("change", (e) => {
+      provider = e.target.value;
+      localStorage.setItem("usageProvider", provider);
+      load();
+    });
     $("fFailed").addEventListener("change", () => data && renderRecent());
     if (!CLOUD) {
       $("refreshBtn").addEventListener("click", async () => {

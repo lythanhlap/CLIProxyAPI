@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
+import { registerProviderTests } from "./providers-e2e.mjs";
 import { ADMIN_PASSWORD, buildStubProxy, SYNC_TOKEN, makeRecords, tempDir, writeJsonl, startCloud, login, waitFor, syncHeaders } from "./helpers.mjs";
 
 const GUI_PORT = 8391;
@@ -14,10 +15,14 @@ const root = tempDir("gui-root");
 const usageDir = path.join(root, "usage-data");
 const seeded = makeRecords(2500, { days: 25 });
 writeJsonl(path.join(usageDir, "usage.jsonl"), seeded);
-// Points at a port nothing listens on, with no usable management key.
-fs.writeFileSync(path.join(root, "config.yaml"), 'server:\n  host: "127.0.0.1"\n  port: 8396\nmanagement:\n  secret-key: ""\n');
+const authDir = path.join(root, "auths");
+const clientHome = path.join(root, "home");
+fs.mkdirSync(authDir, { recursive: true });
+fs.mkdirSync(clientHome, { recursive: true });
+// Points at a port nothing listens on, with no usable management key, and a temp auth-dir.
+fs.writeFileSync(path.join(root, "config.yaml"), 'server:\n  host: "127.0.0.1"\n  port: 8396\nmanagement:\n  secret-key: ""\noauth:\n  auth-dir: "' + authDir.replace(/\\/g, "/") + '"\n');
 
-Object.assign(process.env, { CLIPROXY_ROOT: root, CLIPROXY_USAGE_DIR: usageDir, CLIPROXY_GUI_PORT: String(GUI_PORT), CLIPROXY_GUI_HOST: "127.0.0.1" });
+Object.assign(process.env, { CLIPROXY_ROOT: root, CLIPROXY_USAGE_DIR: usageDir, CLIPROXY_GUI_PORT: String(GUI_PORT), CLIPROXY_GUI_HOST: "127.0.0.1", CLIPROXY_CLIENT_HOME: clientHome, CLIPROXY_SKIP_SETX: "1" });
 for (const k of ["CLIPROXY_MANAGEMENT_KEY", "MANAGEMENT_PASSWORD", "CLIPROXY_GUI_TOKEN", "CLIPROXY_CLOUD_URL", "CLIPROXY_CLOUD_TOKEN"]) delete process.env[k];
 
 const gui = await import("../server.mjs");
@@ -153,6 +158,8 @@ test("local control API rejects rebinding Hosts and cross-site posts", async () 
   assert.equal(await raw("POST", "/api/logs/clear", { Host: host, "Content-Type": "application/json", Origin: `http://${host}`, "Sec-Fetch-Site": "same-origin" }, "{}"), 200);
   assert.equal(await raw("GET", "/api/status", { Host: host }), 200);
 });
+
+registerProviderTests({ local, root, clientHome, authDir: authDir.replace(/\\/g, "/") });
 
 test("remote control: cloud queues start/stop, the local GUI runs them on a stub proxy, audit shows results", async (t) => {
   const stub = await buildStubProxy(root);

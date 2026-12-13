@@ -99,3 +99,19 @@ test("summarizeRecords treats prototype names as unknown ranges", () => {
     assert.equal(s.totals.requests, ref.totals.requests, String(key));
   }
 });
+
+test("summarizeRecords ranks providers and filters every aggregate by provider", () => {
+  const now = Date.UTC(2026, 5, 1, 12);
+  const recs = makeRecords(30, { now, days: 0.5 }).map((r, i) => ({ ...r, provider: ["codex", "antigravity", "claude"][i % 3] }));
+  recs.push({ ...recs[0], id: "no-provider", provider: "" });
+  const all = summarizeRecords(recs, "24h", now);
+  assert.deepEqual(all.providers, ["antigravity", "claude", "codex", "unknown"]);
+  assert.equal(all.byProvider.reduce((a, g) => a + g.requests, 0), all.totals.requests);
+  assert.equal(all.provider, "");
+  const only = summarizeRecords(recs, "24h", now, { provider: "antigravity" });
+  assert.equal(only.totals.requests, 10);
+  assert.deepEqual(only.byProvider.map((g) => g.key), ["antigravity"]);
+  assert.ok(only.recent.every((r) => r.provider === "antigravity"));
+  assert.deepEqual(only.providers, all.providers, "filter options stay complete");
+  assert.equal(summarizeRecords(recs, "24h", now, { provider: "nope" }).totals.requests, 0);
+});

@@ -25,7 +25,7 @@
       `<a class="nav-item${page === key ? " active" : ""}" href="${href}">${icons[icon]}<span>${label}</span></a>`;
     aside.className = "sidebar";
     aside.innerHTML = `
-      <div class="brand"><div class="brand-logo">${icons.logo}</div><div><b>CLIProxy</b><span>${cloud ? "Theo dõi từ xa (chỉ xem)" : "Codex &amp; ChatGPT gateway"}</span></div></div>
+      <div class="brand"><div class="brand-logo">${icons.logo}</div><div><b>CLIProxy</b><span>${cloud ? "Theo dõi từ xa (chỉ xem)" : "Gateway đa provider"}</span></div></div>
       <div class="nav-label">Theo dõi</div>
       ${item("/usage", "usage", "usage", "Tổng quan usage")}
       ${cloud ? "" : `<div class="nav-label">Quản lý</div>

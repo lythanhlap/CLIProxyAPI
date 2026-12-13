@@ -561,7 +561,7 @@ export function createCloudServer(rawOpts) {
     if (p === "/") return redirect(res, "/usage");
     if (p === "/usage") return sendUsagePage(req, res);
     if (p === "/api/usage/summary") {
-      const s = summarizeRecords(store.all(), url.searchParams.get("range") || "24h", now());
+      const s = summarizeRecords(store.all(), url.searchParams.get("range") || "24h", now(), { provider: url.searchParams.get("provider") || "" });
       const st = cloudStatus();
       s.collector = {
         cloud: true,

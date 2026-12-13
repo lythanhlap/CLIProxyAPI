@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CLIProxyAPI — Quản lý nhiều tài khoản ChatGPT / Codex</title>
+  <title>CLIProxyAPI — Điều khiển proxy & tài khoản</title>
   <link rel="stylesheet" href="/theme.css" />
   <script src="/shell.js"></script>
   <style>
@@ -34,6 +34,39 @@
     .src-USAGE { color: var(--series-3); }
     .src-CLOUD { color: #a78bfa; }
     .stack { display: flex; flex-direction: column; gap: 18px; }
+    .login-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+    .login-bar .field { min-width: 170px; }
+    .login-bar .field.grow { flex: 1; min-width: 220px; }
+    details.sub { margin: 4px 0 12px; padding: 10px 14px; border: 1px dashed var(--border-strong); border-radius: 10px; }
+    details.sub summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--text-2); }
+    .toolbar { display: flex; gap: 12px; align-items: center; margin: 6px 0 8px; }
+    .tbl-scroll { overflow-x: auto; }
+    td.actions { text-align: right; white-space: nowrap; }
+    td.actions button { margin-left: 4px; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .detail-box { position: relative; margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
+    .detail-box pre { white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow: auto; font-family: var(--mono); font-size: 12px; margin: 8px 0 0; }
+    .detail-box .close { position: absolute; top: 8px; right: 8px; }
+    .bad-text { color: var(--critical); }
+    .good-text { color: var(--good-text); }
+    .secret { display: flex; gap: 6px; }
+    .secret input { flex: 1; min-width: 0; }
+    .client-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .client-row:last-of-type { border-bottom: 0; }
+    .client-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .client-act { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 6px; }
+    .client-act input { flex: 1; }
+    .form-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+    .form-grid.three .field.full { grid-column: span 3; }
+    .settings-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-bottom: 8px; }
+    .settings-grid h3 { margin: 0 0 8px; font-size: 13.5px; }
+    .settings-grid .field { margin-bottom: 8px; }
+    @media (max-width: 900px) { .settings-grid, .form-grid.three { grid-template-columns: 1fr; } .form-grid.three .field.full { grid-column: span 1; } }
+    textarea { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); resize: vertical; }
+    textarea.code { min-height: 300px; line-height: 1.45; }
+    .pill:empty { display: none; }
+    .ak-models { max-width: 280px; white-space: normal; word-break: break-word; }
+    .ak-url { max-width: 240px; white-space: normal; word-break: break-all; }
   </style>
 </head>
 <body data-page="control">
@@ -43,7 +76,7 @@
     <div class="topbar">
       <div>
         <h1>Điều khiển proxy</h1>
-        <p>Quản lý tài khoản ChatGPT / Codex, xoay vòng tự động và kết nối Codex CLI</p>
+        <p>Quản lý tài khoản mọi provider (ChatGPT/Codex, Claude, Antigravity, Gemini, Copilot...), API key, cấu hình và kết nối client</p>
       </div>
       <div class="right">
         <a class="btn" href="/usage">Xem usage →</a>
@@ -70,27 +103,66 @@
             <button onclick="checkModels()">🔍 Kiểm tra Models</button>
           </div>
         </div>
+        <label class="checkbox-row">
+          <input id="guiLocalModel" type="checkbox" onchange="saveSetting('localModel', this.checked)" />
+          <span>Dùng catalog model nhúng sẵn, không tải cập nhật từ mạng (<code>--local-model</code>, áp dụng ở lần khởi động sau)</span>
+        </label>
         <div id="modelsResult" class="muted"></div>
         <div id="modelsList" class="models-list"></div>
       </div>
 
       <!-- Accounts -->
-      <div class="card col-7">
+      <div class="card col-12" id="cardAccounts">
         <div class="card-header">
           <div>
-            <h2><span class="step">2</span>Tài khoản ChatGPT / Codex <small>(<span id="accCount">0</span>)</small></h2>
+            <h2><span class="step">2</span>Tài khoản OAuth (mọi provider) <small>(<span id="accCount">0</span>)</small></h2>
             <div class="muted" id="authDirText">Thư mục token: ~/.cli-proxy-api</div>
           </div>
-          <div class="btn-row">
-            <button class="primary" onclick="startLogin('browser')">+ Thêm tài khoản (Mở trình duyệt)</button>
-            <button onclick="startLogin('nobrowser')">+ Lấy link (Dán vào ẩn danh)</button>
-            <button onclick="startLogin('device')">+ Mã thiết bị</button>
-          </div>
+          <span id="accSource" class="pill neutral">đọc từ file</span>
         </div>
+
+        <div class="login-bar">
+          <div class="field">
+            <label for="loginProvider">Provider</label>
+            <select id="loginProvider" onchange="updateLoginModes()"></select>
+          </div>
+          <div class="field">
+            <label for="loginMode">Cách đăng nhập</label>
+            <select id="loginMode">
+              <option value="browser">Mở trình duyệt</option>
+              <option value="nobrowser">Lấy link (dán vào ẩn danh)</option>
+              <option value="device">Mã thiết bị</option>
+            </select>
+          </div>
+          <div class="field grow">
+            <label for="loginProxy">Proxy cho đăng nhập (tuỳ chọn)</label>
+            <input id="loginProxy" type="text" placeholder="socks5://127.0.0.1:1080 — để trống nếu không cần" autocomplete="off" />
+          </div>
+          <button class="primary" onclick="startLogin()">+ Đăng nhập</button>
+        </div>
+        <details class="sub">
+          <summary>Nhập Vertex AI service account (file JSON)</summary>
+          <div class="login-bar" style="margin-top:10px;">
+            <div class="field grow">
+              <label for="vertexFile">File khoá service account</label>
+              <input id="vertexFile" type="file" accept=".json,application/json" />
+            </div>
+            <div class="field">
+              <label for="vertexPrefix">Prefix (tuỳ chọn)</label>
+              <input id="vertexPrefix" type="text" placeholder="vd: vx" />
+            </div>
+            <div class="field">
+              <label for="vertexLocation">Location</label>
+              <input id="vertexLocation" type="text" placeholder="us-central1" />
+            </div>
+            <button onclick="importVertex()">⇪ Nhập Vertex</button>
+          </div>
+          <div class="muted">Nội dung khoá chỉ được gửi tới proxy local, không ghi vào nhật ký. Giới hạn 64 KB.</div>
+        </details>
 
         <div id="loginBox" class="login-box">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <strong>Đang chờ đăng nhập tài khoản ChatGPT...</strong>
+            <strong id="loginTitle">Đang chờ đăng nhập...</strong>
             <button class="danger sm" onclick="callApi('/api/login/cancel')">Huỷ đăng nhập</button>
           </div>
           <div id="loginCodeWrap" style="display:none; margin-top:6px;">
@@ -98,89 +170,109 @@
             <div id="loginCode" class="device-code"></div>
           </div>
           <div id="loginUrlWrap" style="display:none;">
-            <div class="muted" style="margin-top:6px;">Copy link dưới đây mở bằng cửa sổ Ẩn danh / Profile trình duyệt khác để đăng nhập tài khoản tiếp theo:</div>
+            <div class="muted" style="margin-top:6px;">Mở link dưới đây (có thể dùng cửa sổ Ẩn danh / Profile khác để thêm tài khoản tiếp theo):</div>
             <div id="loginUrl" class="login-url"></div>
             <div class="btn-row">
               <button class="primary sm" onclick="copyLoginUrl()">📋 Copy link</button>
-              <a id="loginUrlOpen" class="btn sm" href="#" target="_blank">↗ Mở link</a>
+              <a id="loginUrlOpen" class="btn sm" href="#" target="_blank" rel="noopener">↗ Mở link</a>
             </div>
           </div>
           <div id="loginWaitHint" class="muted" style="margin-top:6px;">Đang khởi tạo phiên OAuth, vui lòng đợi vài giây...</div>
         </div>
+        <div id="loginResult" class="muted"></div>
 
+        <div class="toolbar">
+          <select id="accFilter" onchange="renderAccounts()"><option value="">Tất cả provider</option></select>
+          <span class="muted" id="accHint"></span>
+        </div>
+        <div class="tbl-scroll">
         <table>
           <thead>
             <tr>
+              <th>Provider</th>
               <th>Tài khoản / File</th>
-              <th>Loại</th>
+              <th>Gói</th>
+              <th>Trạng thái</th>
               <th>Cập nhật</th>
               <th style="text-align:right;">Thao tác</th>
             </tr>
           </thead>
           <tbody id="accountsBody">
-            <tr><td colspan="4" class="muted">Chưa có tài khoản nào. Bấm "+ Thêm tài khoản" để đăng nhập.</td></tr>
+            <tr><td colspan="6" class="muted">Chưa có tài khoản nào. Chọn provider và bấm "+ Đăng nhập".</td></tr>
           </tbody>
         </table>
+        </div>
+        <div id="accDetail" class="detail-box" style="display:none;"></div>
       </div>
 
-      <!-- Config + Codex CLI -->
-      <div class="col-5 stack">
-        <div class="card">
-          <div class="card-header">
-            <h2><span class="step">3</span>Cấu hình xoay vòng &amp; Proxy</h2>
-            <button class="primary sm" onclick="saveConfig()">💾 Lưu config.yaml</button>
+      <!-- Config + clients -->
+      <div class="card col-6">
+        <div class="card-header">
+          <h2><span class="step">3</span>Cấu hình xoay vòng &amp; Proxy</h2>
+          <button class="primary sm" onclick="saveConfig()">💾 Lưu config.yaml</button>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Chiến lược chia tải</label>
+            <select id="cfgStrategy">
+              <option value="round-robin">round-robin (Xoay vòng đều)</option>
+              <option value="fill-first">fill-first (Dùng hết 1 acc mới đổi)</option>
+              <option value="weighted-round-robin">weighted-round-robin</option>
+            </select>
           </div>
-          <div class="form-grid">
-            <div class="field">
-              <label>Chiến lược chia tải</label>
-              <select id="cfgStrategy">
-                <option value="round-robin">round-robin (Xoay vòng đều)</option>
-                <option value="fill-first">fill-first (Dùng hết 1 acc mới đổi)</option>
-                <option value="weighted-round-robin">weighted-round-robin</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>Số lần thử lại khi lỗi/quota</label>
-              <input id="cfgRetry" type="number" min="0" max="20" value="3" />
-            </div>
-            <div class="field">
-              <label>Cổng Proxy</label>
-              <input id="cfgPort" type="number" min="1" max="65535" value="8317" />
-            </div>
-            <div class="field">
-              <label>Mật khẩu Web Management</label>
-              <input id="cfgSecret" type="text" value="" placeholder="để trống = tạo ngẫu nhiên" />
-            </div>
-            <div class="field full">
-              <label>API Key cho Codex CLI</label>
-              <input id="cfgApiKey" type="text" value="" placeholder="để trống = tạo ngẫu nhiên" />
-            </div>
-            <div class="field full">
-              <label class="checkbox-row">
-                <input id="cfgAffinity" type="checkbox" />
-                <span>Bật <b>session-affinity</b> (giữ cùng 1 tài khoản trong 1 phiên chat để tận dụng cache)</span>
-              </label>
-            </div>
+          <div class="field">
+            <label>Số lần thử lại khi lỗi/quota</label>
+            <input id="cfgRetry" type="number" min="0" max="20" value="3" />
+          </div>
+          <div class="field">
+            <label>Cổng Proxy</label>
+            <input id="cfgPort" type="number" min="1" max="65535" value="8317" />
+          </div>
+          <div class="field">
+            <label>Mật khẩu Web Management</label>
+            <div class="secret"><input id="cfgSecret" type="password" value="" placeholder="để trống = giữ nguyên / tạo ngẫu nhiên" autocomplete="off" /><button class="sm" type="button" onclick="toggleSecret('cfgSecret', this)">Hiện</button></div>
+          </div>
+          <div class="field full">
+            <label>API Key cho client (Codex CLI, Claude Code, Gemini CLI...)</label>
+            <div class="secret"><input id="cfgApiKey" type="password" value="" placeholder="để trống = tạo ngẫu nhiên" autocomplete="off" /><button class="sm" type="button" onclick="toggleSecret('cfgApiKey', this)">Hiện</button></div>
+          </div>
+          <div class="field full">
+            <label>Thư mục token (auth-dir)</label>
+            <input id="cfgAuthDir" type="text" value="~/.cli-proxy-api" />
+          </div>
+          <div class="field full">
+            <label class="checkbox-row">
+              <input id="cfgAffinity" type="checkbox" />
+              <span>Bật <b>session-affinity</b> (giữ cùng 1 tài khoản trong 1 phiên chat để tận dụng cache)</span>
+            </label>
           </div>
         </div>
+        <div class="muted" style="margin-top:8px;">Chỉ các khoá trên được cập nhật; các mục khác của config.yaml (provider API key, alias...) được giữ nguyên và tự sao lưu trước khi ghi.</div>
+      </div>
 
-        <div class="card">
-          <div class="card-header">
-            <h2><span class="step">4</span>Kết nối Codex CLI (1 click)</h2>
-            <span id="codexStatusPill" class="pill warn">Chưa cấu hình</span>
-          </div>
-          <div class="muted" id="codexPathText" style="margin-bottom:10px;"></div>
-          <div class="field" style="margin-bottom:12px;">
-            <label>Model mặc định cho Codex CLI (bấm vào chip model ở mục 1 để chọn nhanh)</label>
-            <input id="codexModel" type="text" value="gpt-5-codex" />
-          </div>
-          <button class="primary" style="width:100%; justify-content:center;" onclick="configureCodexCli()">
-            ⚡ Tự động cấu hình Codex CLI &amp; CLIPROXY_API_KEY
-          </button>
-          <div class="muted" style="margin-top:8px;">
-            Sau khi bấm, mở một cửa sổ Terminal mới và gõ <code>codex</code> để sử dụng.
+      <div class="card col-6">
+        <div class="card-header">
+          <h2><span class="step">4</span>Kết nối client (1 click)</h2>
+        </div>
+        <div class="client-row">
+          <div class="client-head"><b>Codex CLI</b><span id="codexStatusPill" class="pill warn">Chưa cấu hình</span></div>
+          <div class="muted" id="codexPathText"></div>
+          <div class="client-act">
+            <input id="codexModel" type="text" value="gpt-5-codex" title="Model mặc định (bấm chip model ở mục 1 để chọn nhanh)" />
+            <button class="primary sm" onclick="configureClient('codex')">⚡ Cấu hình Codex CLI</button>
           </div>
         </div>
+        <div class="client-row">
+          <div class="client-head"><b>Claude Code</b><span id="claudeStatusPill" class="pill warn">Chưa cấu hình</span></div>
+          <div class="muted" id="claudePathText"></div>
+          <div class="client-act"><span class="muted">Ghi ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN vào settings.json (giữ các thiết lập khác)</span><button class="primary sm" onclick="configureClient('claude')">⚡ Cấu hình Claude Code</button></div>
+        </div>
+        <div class="client-row">
+          <div class="client-head"><b>Gemini CLI</b><span id="geminiStatusPill" class="pill warn">Chưa cấu hình</span></div>
+          <div class="muted" id="geminiPathText"></div>
+          <div class="client-act"><span class="muted">Ghi GOOGLE_GEMINI_BASE_URL + GEMINI_API_KEY vào ~/.gemini/.env</span><button class="primary sm" onclick="configureClient('gemini')">⚡ Cấu hình Gemini CLI</button></div>
+        </div>
+        <div class="muted" style="margin-top:8px;">File cũ luôn được sao lưu (<code>.bak-…</code>) trước khi ghi. Mở terminal mới sau khi cấu hình.</div>
       </div>
 
       <!-- Logs -->
@@ -230,6 +322,110 @@
         </div>
         <div id="cloudStatus" class="muted" style="margin-top:10px;"></div>
       </div>
+
+      <!-- API-key providers -->
+      <div class="card col-12" id="cardApiKeys">
+        <div class="card-header">
+          <div>
+            <h2><span class="step">7</span>Provider dùng API key <small>(<span id="akCount">0</span>)</small></h2>
+            <div class="muted">Gemini, Claude, Codex, Vertex, xAI, Meta, OpenAI-compatible (OpenRouter...). Key luôn được che khi hiển thị.</div>
+          </div>
+          <button class="sm" onclick="loadApiKeys()">↻ Tải lại</button>
+        </div>
+        <div class="tbl-scroll">
+        <table>
+          <thead><tr><th>Loại</th><th>Tên nhóm</th><th>Base URL</th><th>Key</th><th>Model</th><th>Trạng thái</th><th style="text-align:right;">Thao tác</th></tr></thead>
+          <tbody id="akBody"><tr><td colspan="7" class="muted">Chưa có provider API key nào.</td></tr></tbody>
+        </table>
+        </div>
+        <details class="sub" id="akAdd">
+          <summary>+ Thêm provider API key</summary>
+          <div class="form-grid three" style="margin-top:10px;">
+            <div class="field"><label for="akType">Loại</label><select id="akType"></select></div>
+            <div class="field"><label for="akName">Tên nhóm</label><input id="akName" type="text" placeholder="vd: openrouter" /></div>
+            <div class="field"><label for="akPrefix">Prefix (tuỳ chọn)</label><input id="akPrefix" type="text" placeholder="vd: or" /></div>
+            <div class="field full"><label for="akBaseUrl">Base URL (bắt buộc với OpenAI-compatible)</label><input id="akBaseUrl" type="text" placeholder="https://openrouter.ai/api/v1" /></div>
+            <div class="field full"><label for="akKeys">API key (mỗi dòng 1 key)</label><textarea id="akKeys" rows="2" placeholder="sk-..." autocomplete="off" spellcheck="false"></textarea></div>
+            <div class="field"><label for="akModels">Model (mỗi dòng: tên hoặc tên=alias)</label><textarea id="akModels" rows="3" placeholder="moonshotai/kimi-k2=kimi-k2" spellcheck="false"></textarea></div>
+            <div class="field"><label for="akExcluded">Model loại trừ (mỗi dòng 1, hỗ trợ *)</label><textarea id="akExcluded" rows="3" placeholder="*-preview" spellcheck="false"></textarea></div>
+            <div class="field"><label for="akProxy">Proxy riêng (tuỳ chọn)</label><input id="akProxy" type="text" placeholder="socks5://… hoặc direct" /></div>
+          </div>
+          <div class="btn-row" style="margin-top:10px;"><button class="primary sm" onclick="addApiKey()">💾 Thêm vào config</button><span class="muted" id="akMsg"></span></div>
+        </details>
+      </div>
+
+      <!-- Advanced config -->
+      <div class="card col-12" id="cardSettings">
+        <div class="card-header">
+          <div>
+            <h2><span class="step">8</span>Cấu hình nâng cao</h2>
+            <div class="muted">Ghi qua API quản lý khi proxy đang chạy (proxy tự kiểm tra và nạp lại), nếu không thì sửa config.yaml có sao lưu.</div>
+          </div>
+          <span id="setVia" class="pill neutral"></span>
+        </div>
+        <div class="settings-grid">
+          <div>
+            <h3>Mạng &amp; nhật ký</h3>
+            <div class="field"><label for="setProxyUrl">Proxy upstream chung (requests.proxy-url)</label>
+              <div class="secret"><input id="setProxyUrl" type="text" placeholder="để trống = kết nối trực tiếp" /><button class="sm" onclick="saveSetting('proxyUrl', $('setProxyUrl').value)">Lưu</button></div></div>
+            <label class="checkbox-row"><input type="checkbox" data-set="debug" /> <span>Debug log (observability.logs.debug)</span></label>
+            <label class="checkbox-row"><input type="checkbox" data-set="loggingToFile" /> <span>Ghi log ra file (cần cho "Xem log proxy")</span></label>
+            <label class="checkbox-row"><input type="checkbox" data-set="requestLog" /> <span>Ghi log chi tiết request lỗi (request-log)</span></label>
+            <label class="checkbox-row"><input type="checkbox" data-set="usageStatistics" /> <span>Thống kê usage (cần cho trang Usage)</span></label>
+          </div>
+          <div>
+            <h3>Định tuyến</h3>
+            <label class="checkbox-row"><input type="checkbox" data-set="disableCooling" /> <span>Tắt cooldown khi tài khoản lỗi/hết quota</span></label>
+            <label class="checkbox-row"><input type="checkbox" data-set="forceModelPrefix" /> <span>Bắt buộc prefix model (force-model-prefix)</span></label>
+            <label class="checkbox-row"><input type="checkbox" data-set="allowRemoteManagement" /> <span>Cho phép quản lý từ máy khác (management.allow-remote)</span></label>
+            <div class="form-grid" style="margin-top:8px;">
+              <div class="field"><label for="setMaxCred">Số tài khoản thử tối đa (0 = tất cả)</label><input id="setMaxCred" type="number" min="0" placeholder="mặc định" onchange="saveSetting('maxRetryCredentials', this.value)" /></div>
+              <div class="field"><label for="setMaxInterval">Chờ thử lại tối đa (giây)</label><input id="setMaxInterval" type="number" min="0" placeholder="mặc định" onchange="saveSetting('maxRetryInterval', this.value)" /></div>
+            </div>
+          </div>
+          <div>
+            <h3>Alias &amp; loại trừ model (OAuth)</h3>
+            <div class="field"><label for="aliasChannel">Kênh</label><select id="aliasChannel" onchange="fillAlias()"></select></div>
+            <div class="field"><label for="aliasText">Alias (mỗi dòng: model=alias)</label><textarea id="aliasText" rows="3" spellcheck="false" placeholder="gpt-5=g5"></textarea></div>
+            <div class="field"><label for="excludedText">Model loại trừ (mỗi dòng 1, hỗ trợ *)</label><textarea id="excludedText" rows="2" spellcheck="false" placeholder="*-preview"></textarea></div>
+            <div class="btn-row"><button class="sm primary" onclick="saveAlias()">💾 Lưu alias &amp; loại trừ</button></div>
+          </div>
+        </div>
+        <details class="sub" id="rawBox">
+          <summary>Trình sửa config.yaml (YAML thô)</summary>
+          <div class="muted" style="margin:8px 0;">Kiểm tra cú pháp trước khi lưu; mỗi lần lưu đều tạo bản sao lưu (giữ 10 bản gần nhất). File này chứa khoá bí mật — đừng chia sẻ ảnh chụp màn hình.</div>
+          <textarea id="rawText" class="code" rows="18" spellcheck="false"></textarea>
+          <div class="btn-row" style="margin-top:8px;">
+            <button class="sm" onclick="loadRaw()">↻ Tải lại</button>
+            <button class="sm" onclick="validateRaw()">✓ Kiểm tra cú pháp</button>
+            <button class="sm primary" onclick="saveRaw()">💾 Lưu (tự sao lưu)</button>
+            <select id="rawBackups"></select>
+            <button class="sm" onclick="restoreRaw()">⟲ Khôi phục bản đã chọn</button>
+            <span class="muted" id="rawMsg"></span>
+          </div>
+        </details>
+      </div>
+
+      <!-- Proxy tools -->
+      <div class="card col-12" id="cardTools">
+        <div class="card-header">
+          <div>
+            <h2><span class="step">9</span>Công cụ proxy</h2>
+            <div class="muted">Cần proxy đang chạy (khởi động bằng GUI).</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="sm" onclick="runTool('logs')">📜 Xem log proxy</button>
+          <button class="sm" onclick="runTool('error-logs')">⚠ Log lỗi request</button>
+          <select id="toolChannel"></select>
+          <button class="sm" onclick="runTool('model-defs')">📚 Model theo provider</button>
+          <button class="sm" onclick="runTool('models-refresh', 'POST')">↻ Làm mới catalog model</button>
+          <button class="sm" onclick="runTool('cooldown-reset', 'POST')">⏱ Reset cooldown / quota</button>
+          <button class="sm" onclick="runTool('plugins')">🧩 Plugin</button>
+          <button class="sm" onclick="runTool('version')">ℹ Phiên bản mới nhất</button>
+        </div>
+        <div id="toolOut" class="detail-box" style="display:none;"></div>
+      </div>
     </div>
   </main>
   </div>
@@ -240,23 +436,30 @@
     let configInitialized = false;
     let lastLogCount = 0;
     let currentLoginUrl = "";
+    let lastStatus = null;
+    let providers = { oauth: [], apiKeyTypes: [], channels: [] };
+    let accounts = { live: false, accounts: [] };
+    let settings = null;
+    const $ = (id) => document.getElementById(id);
+    const PROVIDER_LABELS = { codex: "ChatGPT / Codex", openai: "OpenAI", claude: "Claude", anthropic: "Claude", antigravity: "Antigravity", "google-ultra": "Google AI Ultra", gemini: "Gemini", "gemini-cli": "Gemini CLI", aistudio: "AI Studio", vertex: "Vertex AI", interactions: "Gemini Interactions", xai: "xAI / Grok", copilot: "GitHub Copilot", kimi: "Kimi", "kimi-ai": "Kimi.ai", devin: "Devin", meta: "Meta AI", "openai-compatibility": "OpenAI-compatible" };
+    const provLabel = (p) => PROVIDER_LABELS[String(p || "").toLowerCase()] || String(p || "khác");
 
     function showToast(msg) {
-      const t = document.getElementById("toast");
+      const t = $("toast");
       t.textContent = msg;
       t.classList.add("show");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 3600);
+    }
+
+    async function postJson(path, body = {}) {
+      const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return res.json();
     }
 
     async function callApi(path, body = null) {
       try {
-        const res = await fetch(path, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: body ? JSON.stringify(body) : "{}",
-        });
-        const data = await res.json();
+        const data = await postJson(path, body || {});
         if (data.message) showToast(data.message);
         await refresh();
         return data;
@@ -265,11 +468,59 @@
       }
     }
 
-    async function startLogin(mode) {
-      const data = await callApi("/api/login/start", { mode });
-      if (data && data.ok) {
-        showToast(mode === "nobrowser" ? "Đang lấy link OAuth..." : "Đã mở tiến trình đăng nhập...");
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    const esc = escapeHtml;
+    // JSON literal safe inside a single-quoted onclick attribute.
+    const jsArg = (v) => esc(JSON.stringify(v));
+
+    function toggleSecret(id, btn) {
+      const el = $(id);
+      el.type = el.type === "password" ? "text" : "password";
+      btn.textContent = el.type === "password" ? "Hiện" : "Ẩn";
+    }
+
+    function showDetail(boxId, html) {
+      const box = $(boxId);
+      box.style.display = "block";
+      box.innerHTML = `<button class="sm close" onclick="this.parentElement.style.display='none'">✕</button>` + html;
+    }
+
+    // ---------- Card 2: login + accounts ----------
+    async function loadProviders() {
+      try {
+        providers = await (await fetch("/api/providers")).json();
+      } catch {
+        return;
       }
+      $("loginProvider").innerHTML = providers.oauth.map((p) => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join("");
+      $("akType").innerHTML = providers.apiKeyTypes.map((p) => `<option value="${esc(p.id)}">${esc(p.label)} (${esc(p.id)})</option>`).join("");
+      const ch = providers.channels.map((c) => `<option value="${esc(c)}">${esc(provLabel(c))} (${esc(c)})</option>`).join("");
+      $("aliasChannel").innerHTML = ch;
+      $("toolChannel").innerHTML = ch;
+      updateLoginModes();
+      fillAlias();
+    }
+
+    function updateLoginModes() {
+      const p = providers.oauth.find((x) => x.id === $("loginProvider").value);
+      const sel = $("loginMode");
+      for (const opt of sel.options) {
+        opt.disabled = Boolean(p && ((p.device && opt.value !== "device") || (opt.value === "device" && !p.hasDevice)));
+      }
+      if (sel.selectedOptions[0]?.disabled) sel.value = [...sel.options].find((o) => !o.disabled).value;
+    }
+
+    async function startLogin() {
+      const provider = $("loginProvider").value;
+      const mode = $("loginMode").value;
+      $("loginResult").textContent = "";
+      const data = await postJson("/api/login/start", { provider, mode, loginProxy: $("loginProxy").value.trim() }).catch((e) => ({ ok: false, message: e.message }));
+      if (!data.ok) return showToast(data.message || "Không bắt đầu được đăng nhập.");
+      if (data.url && data.openBrowser) window.open(data.url, "_blank", "noopener");
+      showToast(data.via === "api" ? "Đã tạo phiên đăng nhập qua proxy." : mode === "nobrowser" ? "Đang lấy link OAuth..." : "Đã mở tiến trình đăng nhập...");
+      refresh();
     }
 
     function copyLoginUrl() {
@@ -278,54 +529,161 @@
       showToast("Đã copy link đăng nhập! Hãy dán vào cửa sổ Ẩn danh.");
     }
 
-    async function deleteAccount(file) {
-      if (!confirm(`Bạn có chắc muốn xoá file tài khoản "${file}" không?`)) return;
-      const data = await callApi("/api/accounts/delete", { file });
-      if (data && data.ok) showToast("Đã xoá tài khoản " + file);
+    async function importVertex() {
+      const f = $("vertexFile").files[0];
+      if (!f) return showToast("Hãy chọn file JSON service account.");
+      if (f.size > 64 * 1024) return showToast("File quá lớn (tối đa 64 KB).");
+      const buf = new Uint8Array(await f.arrayBuffer());
+      let bin = "";
+      for (const b of buf) bin += String.fromCharCode(b);
+      const data = await postJson("/api/vertex/import", { contentBase64: btoa(bin), prefix: $("vertexPrefix").value.trim(), location: $("vertexLocation").value.trim() }).catch((e) => ({ ok: false, message: e.message }));
+      showToast(data.ok ? `Đã nhập Vertex cho project ${data.projectId}.` : data.message);
+      if (data.ok) {
+        $("vertexFile").value = "";
+        loadAccounts();
+      }
     }
 
+    async function loadAccounts() {
+      try {
+        accounts = await (await fetch("/api/accounts")).json();
+        renderAccounts();
+      } catch {
+        // ignore transient poll error
+      }
+    }
+
+    function statusPill(a) {
+      if (a.disabled) return `<span class="pill warn">⏸ Đã tắt</span>`;
+      if (a.quotaExceeded) return `<span class="pill bad" title="${esc(a.quotaReason)}">⛔ Hết quota</span>`;
+      if (a.unavailable) return `<span class="pill warn" title="${esc(a.statusMessage)}">⏳ Tạm nghỉ</span>`;
+      if (a.status === "error") return `<span class="pill bad" title="${esc(a.statusMessage)}">✕ Lỗi</span>`;
+      return `<span class="pill">✓ ${esc(a.status || (a.source === "file" ? "đã lưu" : "active"))}</span>`;
+    }
+
+    function renderAccounts() {
+      const list = accounts.accounts || [];
+      const filterSel = $("accFilter");
+      const cur = filterSel.value;
+      const provs = [...new Set(list.map((a) => a.provider))].sort();
+      filterSel.innerHTML = `<option value="">Tất cả provider (${list.length})</option>` + provs.map((p) => `<option value="${esc(p)}" ${p === cur ? "selected" : ""}>${esc(provLabel(p))} (${list.filter((a) => a.provider === p).length})</option>`).join("");
+      const shown = cur ? list.filter((a) => a.provider === cur) : list;
+      $("accCount").textContent = list.length;
+      $("authDirText").textContent = "Thư mục token: " + (accounts.dir || "");
+      $("accSource").textContent = accounts.live ? "trạng thái trực tiếp từ proxy" : "đọc từ file (proxy tắt)";
+      $("accSource").className = "pill " + (accounts.live ? "" : "neutral");
+      $("accHint").textContent = accounts.live ? "" : "Làm mới / Kiểm tra / Models cần proxy đang chạy.";
+      const tbody = $("accountsBody");
+      if (!shown.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">Chưa có tài khoản nào. Chọn provider và bấm "+ Đăng nhập".</td></tr>`;
+        return;
+      }
+      const live = accounts.live;
+      tbody.innerHTML = shown.map((a) => {
+        const n = jsArg(a.name);
+        const title = a.email ? `<b>${esc(a.email)}</b><div class="muted">${esc(a.name)}</div>` : `<b>${esc(a.name)}</b>`;
+        const updated = a.updatedAt ? new Date(a.updatedAt).toLocaleString("vi-VN", { hour12: false }) : "—";
+        const quota = live && a.quotaPluginId ? `<button class="sm" onclick='pluginQuota(${jsArg(a.quotaPluginId)}, ${jsArg(String(a.authIndex))})'>Quota</button>` : "";
+        return `<tr>
+          <td><span class="pill neutral">${esc(a.label || provLabel(a.provider))}</span></td>
+          <td>${title}</td>
+          <td>${esc(a.plan || "—")}</td>
+          <td>${statusPill(a)}</td>
+          <td class="muted">${esc(updated)}</td>
+          <td class="actions">
+            <button class="sm" onclick='setAccount(${n}, ${!a.disabled})'>${a.disabled ? "Bật" : "Tắt"}</button>
+            <button class="sm" ${live ? "" : "disabled"} onclick='accountAction("refresh", ${n})'>Làm mới</button>
+            <button class="sm" ${live ? "" : "disabled"} onclick='accountAction("verify", ${n})'>Kiểm tra</button>
+            <button class="sm" ${live ? "" : "disabled"} onclick='accountAction("models", ${n})'>Models</button>
+            ${quota}
+            <button class="danger sm" onclick='deleteAccount(${n})'>Xoá</button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function setAccount(name, disabled) {
+      const data = await postJson("/api/accounts/status", { name, disabled });
+      showToast(data.ok ? (disabled ? "Đã tắt " : "Đã bật ") + name : data.message);
+      loadAccounts();
+    }
+
+    async function deleteAccount(name) {
+      if (!confirm(`Bạn có chắc muốn xoá tài khoản "${name}" không?`)) return;
+      const data = await postJson("/api/accounts/delete", { name });
+      showToast(data.ok ? "Đã xoá " + name : data.message);
+      loadAccounts();
+    }
+
+    async function accountAction(action, name) {
+      showDetail("accDetail", `<span class="muted">Đang xử lý cho ${esc(name)}...</span>`);
+      const data = await postJson("/api/accounts/action", { action, name }).catch((e) => ({ ok: false, message: e.message }));
+      if (!data.ok) return showDetail("accDetail", `<b>${esc(name)}</b>: <span class="bad-text">${esc(data.message)}</span>`);
+      if (action === "models") {
+        showDetail("accDetail", `<b>${esc(name)}</b> — ${data.models.length} model:<div class="models-list">${data.models.map((m) => `<span class="model-chip" onclick='pickModel(${jsArg(m)})'>${esc(m)}</span>`).join("")}</div>`);
+      } else {
+        const r = data.result || {};
+        const ok = r.status === "ok" && r.verified !== false;
+        showDetail("accDetail", `<b>${esc(name)}</b>: ${action === "verify" ? "kiểm tra" : "làm mới token"} → <span class="${ok ? "good-text" : "bad-text"}">${esc(r.status)}${r.verified === true ? " (đã xác minh)" : ""}</span> ${esc(r.message || "")}`);
+        loadAccounts();
+      }
+    }
+
+    async function pluginQuota(id, authIndex) {
+      showDetail("accDetail", `<span class="muted">Đang lấy quota...</span>`);
+      const data = await (await fetch(`/api/tools/plugin-quota?id=${encodeURIComponent(id)}&auth_index=${encodeURIComponent(authIndex)}`)).json();
+      showDetail("accDetail", data.ok ? `<pre>${esc(JSON.stringify(data.data, null, 2))}</pre>` : `<span class="bad-text">${esc(data.message)}</span>`);
+    }
+
+    // ---------- Card 3 ----------
     async function saveConfig() {
       const payload = {
-        host: "127.0.0.1",
-        port: Number(document.getElementById("cfgPort").value) || 8317,
-        strategy: document.getElementById("cfgStrategy").value,
-        requestRetry: Number(document.getElementById("cfgRetry").value) || 0,
-        apiKey: document.getElementById("cfgApiKey").value.trim(),
-        managementSecret: document.getElementById("cfgSecret").value.trim(),
-        sessionAffinity: document.getElementById("cfgAffinity").checked,
-        authDir: "~/.cli-proxy-api",
+        host: lastStatus?.config?.host || "127.0.0.1",
+        port: Number($("cfgPort").value) || 8317,
+        strategy: $("cfgStrategy").value,
+        requestRetry: Number($("cfgRetry").value) || 0,
+        apiKey: $("cfgApiKey").value.trim(),
+        managementSecret: $("cfgSecret").value.trim(),
+        sessionAffinity: $("cfgAffinity").checked,
+        authDir: $("cfgAuthDir").value.trim() || "~/.cli-proxy-api",
       };
       const data = await callApi("/api/config/save", payload);
       if (data && data.ok) {
         showToast("Đã lưu config.yaml! Khởi động lại Proxy nếu bạn đổi cổng.");
+        configInitialized = false;
+        loadSettings();
       }
     }
 
-    async function configureCodexCli() {
-      const model = document.getElementById("codexModel").value.trim() || "gpt-5-codex";
-      const data = await callApi("/api/codex-cli/configure", { model });
-      if (data && data.ok) {
-        showToast("Đã cấu hình Codex CLI thành công! Hãy mở terminal mới và chạy `codex`.");
-      }
+    // ---------- Card 4 ----------
+    async function configureClient(client) {
+      const body = { client };
+      if (client === "codex") body.model = $("codexModel").value.trim() || "gpt-5-codex";
+      const data = await callApi("/api/clients/configure", body);
+      if (data && data.ok) showToast(`Đã cấu hình ${client === "codex" ? "Codex CLI" : client === "claude" ? "Claude Code" : "Gemini CLI"}. Mở terminal mới để dùng.`);
+    }
+
+    function setClientPill(id, pathId, st, file) {
+      const ok = st.configured || st.configuredForProxy;
+      $(id).textContent = ok ? "Đã trỏ về CLIProxy" : st.exists ? "Chưa trỏ về proxy" : "Chưa cấu hình";
+      $(id).className = "pill" + (ok ? "" : " warn");
+      $(pathId).textContent = "File: " + file;
     }
 
     async function checkModels() {
-      const resEl = document.getElementById("modelsResult");
-      const listEl = document.getElementById("modelsList");
+      const resEl = $("modelsResult");
+      const listEl = $("modelsList");
       resEl.textContent = "Đang kiểm tra /v1/models...";
       listEl.innerHTML = "";
       try {
-        const res = await fetch("/api/models");
-        const data = await res.json();
+        const data = await (await fetch("/api/models")).json();
         if (data.ok && data.models.length > 0) {
           resEl.textContent = `Tìm thấy ${data.models.length} model khả dụng (bấm vào model để điền cho Codex CLI):`;
-          listEl.innerHTML = data.models
-            .map((m) => `<span class="model-chip" onclick="pickModel('${escapeHtml(m)}')">${escapeHtml(m)}</span>`)
-            .join("");
+          listEl.innerHTML = data.models.map((m) => `<span class="model-chip" onclick='pickModel(${jsArg(m)})'>${esc(m)}</span>`).join("");
         } else if (data.ok) {
-          resEl.textContent = "Proxy đang chạy nhưng chưa có model nào (hãy đăng nhập ít nhất 1 tài khoản ChatGPT).";
+          resEl.textContent = "Proxy đang chạy nhưng chưa có model nào (hãy đăng nhập ít nhất 1 tài khoản).";
         } else {
-          resEl.textContent = "Không kết nối được Proxy: " + (data.error || ("HTTP " + data.status));
+          resEl.textContent = "Không kết nối được Proxy: " + (data.error || "HTTP " + data.status);
         }
       } catch (e) {
         resEl.textContent = "Lỗi: " + e.message;
@@ -333,96 +691,254 @@
     }
 
     function pickModel(m) {
-      document.getElementById("codexModel").value = m;
+      $("codexModel").value = m;
       showToast("Đã chọn model: " + m);
     }
 
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    // ---------- Card 7: API-key providers ----------
+    async function loadApiKeys() {
+      let data;
+      try {
+        data = await (await fetch("/api/apikeys")).json();
+      } catch {
+        return;
+      }
+      $("akCount").textContent = data.providers.length;
+      const body = $("akBody");
+      if (!data.ok) {
+        body.innerHTML = `<tr><td colspan="7" class="bad-text">${esc(data.message)}</td></tr>`;
+        return;
+      }
+      if (!data.providers.length) {
+        body.innerHTML = `<tr><td colspan="7" class="muted">Chưa có provider API key nào. Bấm "+ Thêm provider API key".</td></tr>`;
+        return;
+      }
+      body.innerHTML = data.providers.map((p) => {
+        const args = esc(JSON.stringify([p.type, p.index, p.name]).slice(1, -1));
+        const models = p.models.map((m) => (m.alias ? `${m.name} → ${m.alias}` : m.name));
+        return `<tr>
+          <td><span class="pill neutral">${esc(p.label)}</span></td>
+          <td><b>${esc(p.name || "(không tên)")}</b>${p.prefix ? `<div class="muted">prefix: ${esc(p.prefix)}</div>` : ""}</td>
+          <td class="muted mono ak-url">${esc(p.baseUrl || "mặc định")}</td>
+          <td class="mono">${p.keys.map(esc).join("<br>")}</td>
+          <td class="ak-models" title="${esc(models.join("\n"))}">${models.length ? esc(models.slice(0, 3).join(", ")) + (models.length > 3 ? ` +${models.length - 3}` : "") : '<span class="muted">tất cả</span>'}</td>
+          <td>${p.disabled ? '<span class="pill warn">⏸ Đã tắt</span>' : '<span class="pill">✓ Bật</span>'}</td>
+          <td class="actions">
+            ${p.type === "openai-compatibility" ? `<button class="sm" onclick='toggleApiKey(${args}, ${!p.disabled})'>${p.disabled ? "Bật" : "Tắt"}</button>` : ""}
+            <button class="danger sm" onclick='removeApiKey(${args})'>Xoá</button>
+          </td>
+        </tr>`;
+      }).join("");
     }
 
+    async function addApiKey() {
+      const body = {
+        type: $("akType").value,
+        name: $("akName").value.trim(),
+        prefix: $("akPrefix").value.trim(),
+        baseUrl: $("akBaseUrl").value.trim(),
+        apiKeys: $("akKeys").value,
+        models: $("akModels").value,
+        excludedModels: $("akExcluded").value,
+        proxyUrl: $("akProxy").value.trim(),
+      };
+      const data = await postJson("/api/apikeys/add", body).catch((e) => ({ ok: false, message: e.message }));
+      $("akMsg").textContent = data.ok ? "✓ Đã thêm." : "✕ " + data.message;
+      if (data.ok) {
+        for (const id of ["akName", "akPrefix", "akBaseUrl", "akKeys", "akModels", "akExcluded", "akProxy"]) $(id).value = "";
+        loadApiKeys();
+      }
+    }
+
+    async function removeApiKey(type, index, name) {
+      if (!confirm(`Xoá nhóm "${name}" (${type}) khỏi config.yaml?`)) return;
+      const data = await postJson("/api/apikeys/remove", { type, index, name });
+      showToast(data.ok ? "Đã xoá nhóm " + name : data.message);
+      loadApiKeys();
+    }
+
+    async function toggleApiKey(type, index, name, disabled) {
+      const data = await postJson("/api/apikeys/toggle", { type, index, name, disabled });
+      showToast(data.ok ? (disabled ? "Đã tắt " : "Đã bật ") + name : data.message);
+      loadApiKeys();
+    }
+
+    // ---------- Card 8: advanced config ----------
+    async function loadSettings() {
+      let data;
+      try {
+        data = await (await fetch("/api/settings")).json();
+      } catch {
+        return;
+      }
+      $("guiLocalModel").checked = Boolean(data.gui && data.gui.localModel);
+      if (!data.ok) {
+        $("setVia").textContent = "config.yaml chưa đọc được";
+        return;
+      }
+      settings = data.settings;
+      $("setProxyUrl").value = settings.proxyUrl || "";
+      document.querySelectorAll("[data-set]").forEach((el) => (el.checked = Boolean(settings[el.dataset.set])));
+      $("setMaxCred").value = settings.maxRetryCredentials ?? "";
+      $("setMaxInterval").value = settings.maxRetryInterval ?? "";
+      fillAlias();
+    }
+
+    function fillAlias() {
+      if (!settings) return;
+      const ch = $("aliasChannel").value;
+      $("aliasText").value = (settings.modelAlias[ch] || []).map((a) => `${a.name}=${a.alias}`).join("\n");
+      $("excludedText").value = (settings.excludedModels[ch] || []).join("\n");
+    }
+
+    async function saveSetting(id, value, quiet) {
+      const data = await postJson("/api/settings", { id, value }).catch((e) => ({ ok: false, message: e.message }));
+      if (!quiet || !data.ok) showToast(data.ok ? "Đã lưu" + (data.via === "api" ? " (qua API quản lý)" : data.via === "file" ? " vào config.yaml" : "") : data.message);
+      if (data.via) $("setVia").textContent = data.via === "api" ? "ghi qua API quản lý" : "ghi trực tiếp config.yaml";
+      loadSettings();
+      return data;
+    }
+
+    async function saveAlias() {
+      const ch = $("aliasChannel").value;
+      const a = await saveSetting("modelAlias." + ch, $("aliasText").value, true);
+      if (a && a.ok) await saveSetting("excludedModels." + ch, $("excludedText").value);
+    }
+
+    async function loadRaw() {
+      const data = await (await fetch("/api/config/raw")).json();
+      $("rawText").value = data.text;
+      $("rawBackups").innerHTML = `<option value="">— bản sao lưu (${data.backups.length}) —</option>` + data.backups.map((b) => `<option value="${esc(b.name)}">${esc(new Date(b.mtime).toLocaleString("vi-VN", { hour12: false }))} · ${esc(b.name)}</option>`).join("");
+      $("rawMsg").textContent = "";
+    }
+
+    async function validateRaw() {
+      const data = await postJson("/api/config/validate", { text: $("rawText").value });
+      $("rawMsg").textContent = (data.ok ? "✓ " : "✕ ") + data.message;
+      return data.ok;
+    }
+
+    function afterConfigReplace() {
+      loadRaw();
+      loadApiKeys();
+      loadSettings();
+      configInitialized = false;
+    }
+
+    async function saveRaw() {
+      if (!(await validateRaw())) return;
+      if (!confirm("Ghi đè config.yaml bằng nội dung này? (bản hiện tại sẽ được sao lưu)")) return;
+      const data = await postJson("/api/config/raw", { text: $("rawText").value });
+      $("rawMsg").textContent = data.ok ? `✓ Đã lưu (${data.via === "api" ? "qua API quản lý" : "file"}).` : "✕ " + data.message;
+      if (data.ok) afterConfigReplace();
+    }
+
+    async function restoreRaw() {
+      const name = $("rawBackups").value;
+      if (!name) return showToast("Hãy chọn một bản sao lưu.");
+      if (!confirm(`Khôi phục config.yaml từ ${name}?`)) return;
+      const data = await postJson("/api/config/restore", { name });
+      $("rawMsg").textContent = data.ok ? "✓ Đã khôi phục." : "✕ " + data.message;
+      if (data.ok) afterConfigReplace();
+    }
+
+    // ---------- Card 9: proxy tools ----------
+    async function runTool(tool, method = "GET") {
+      const q = tool === "model-defs" ? "?channel=" + encodeURIComponent($("toolChannel").value) : "";
+      showDetail("toolOut", `<span class="muted">Đang chạy...</span>`);
+      let data;
+      try {
+        data = method === "POST" ? await postJson("/api/tools/" + tool) : await (await fetch("/api/tools/" + tool + q)).json();
+      } catch (e) {
+        data = { ok: false, message: e.message };
+      }
+      if (!data.ok) return showDetail("toolOut", `<span class="bad-text">${esc(data.message)}</span>`);
+      const d = data.data || {};
+      if (tool === "logs") {
+        const lines = Array.isArray(d.lines) ? d.lines : [];
+        return showDetail("toolOut", `<div class="muted">${lines.length} dòng gần nhất</div><pre>${esc(lines.join("\n"))}</pre>`);
+      }
+      if (tool === "error-logs") {
+        const files = Array.isArray(d.files) ? d.files : [];
+        return showDetail("toolOut", files.length
+          ? `<table><thead><tr><th>File</th><th>Kích thước</th><th>Thời gian</th><th></th></tr></thead><tbody>` + files.map((f) => `<tr><td class="mono">${esc(f.name)}</td><td>${esc(Math.round(f.size / 1024))} KB</td><td>${esc(new Date(f.modified * 1000).toLocaleString("vi-VN", { hour12: false }))}</td><td><button class="sm" onclick='viewErrorLog(${jsArg(f.name)})'>Xem</button></td></tr>`).join("") + `</tbody></table>`
+          : `<span class="muted">Chưa có log lỗi request (bật "Ghi log chi tiết request lỗi" ở mục 8).</span>`);
+      }
+      if (tool === "model-defs") {
+        const models = Array.isArray(d.models) ? d.models : [];
+        return showDetail("toolOut", `<b>${esc(provLabel(d.channel))}</b> — ${models.length} model<div class="models-list">${models.map((m) => `<span class="model-chip" title="${esc(m.display_name || "")}" onclick='pickModel(${jsArg(m.id || m.name)})'>${esc(m.id || m.name)}</span>`).join("")}</div>`);
+      }
+      if (tool === "plugins") {
+        const list = Array.isArray(d.plugins) ? d.plugins : Array.isArray(d) ? d : [];
+        return showDetail("toolOut", list.length
+          ? `<table><thead><tr><th>Plugin</th><th>Bật</th><th>Đã nạp</th></tr></thead><tbody>` + list.map((p) => `<tr><td class="mono">${esc(p.id)}</td><td>${p.enabled ? "✓" : "—"}</td><td>${p.registered ? "✓" : "—"}</td></tr>`).join("") + `</tbody></table><div class="muted">Quota theo plugin: bấm nút "Quota" ở dòng tài khoản tương ứng (mục 2).</div>`
+          : `<span class="muted">Chưa cài plugin nào.</span>`);
+      }
+      if (tool === "version") return showDetail("toolOut", `Phiên bản mới nhất trên GitHub: <b>${esc(d["latest-version"] || "?")}</b>`);
+      showDetail("toolOut", `<span class="good-text">✓ Xong.</span>`);
+      if (tool === "cooldown-reset") loadAccounts();
+    }
+
+    async function viewErrorLog(name) {
+      const data = await (await fetch("/api/tools/error-log?name=" + encodeURIComponent(name))).json();
+      showDetail("toolOut", data.ok ? `<b class="mono">${esc(name)}</b><pre>${esc(typeof data.data === "string" ? data.data : JSON.stringify(data.data, null, 2))}</pre>` : `<span class="bad-text">${esc(data.message)}</span>`);
+    }
+
+    // ---------- Status poll ----------
     async function refresh() {
       try {
-        const res = await fetch("/api/status");
-        const s = await res.json();
-
-        // Proxy badge & buttons
-        const badge = document.getElementById("statusBadge");
-        const statusText = document.getElementById("statusText");
+        const s = await (await fetch("/api/status")).json();
+        lastStatus = s;
         const running = s.proxy.running;
-        badge.className = "badge " + (running ? "online" : "offline");
-        statusText.textContent = running ? `Proxy đang chạy (PID ${s.proxy.pid})` : "Proxy đang tắt";
+        $("statusBadge").className = "badge " + (running ? "online" : "offline");
+        $("statusText").textContent = running ? `Proxy đang chạy (PID ${s.proxy.pid})` : "Proxy đang tắt";
         window.setShellStatus?.(running ? "ok" : "err", running ? "Proxy đang chạy" : "Proxy đang tắt", `cổng ${s.config.port}` + (running ? ` · PID ${s.proxy.pid}` : ""));
-        document.getElementById("btnStart").disabled = running;
-        document.getElementById("btnStop").disabled = !running;
-        document.getElementById("btnRestart").disabled = !running;
-        document.getElementById("proxyMeta").textContent =
-          `Endpoint: http://127.0.0.1:${s.config.port}/v1  |  Mật khẩu Web Management: ${!s.config.managementSecret ? "(đang tắt)" : s.config.managementSecret.startsWith("$2") ? "(đã được proxy mã hoá)" : s.config.managementSecret}`;
-        document.getElementById("btnMgmt").href = `http://127.0.0.1:${s.config.port}/management.html`;
+        $("btnStart").disabled = running;
+        $("btnStop").disabled = !running;
+        $("btnRestart").disabled = !running;
+        const secret = s.config.managementSecret;
+        $("proxyMeta").textContent = `Endpoint: http://127.0.0.1:${s.config.port}/v1  |  Mật khẩu Web Management: ${!secret ? "(đang tắt)" : secret.startsWith("$2") ? "(đã được proxy mã hoá)" : "(đã đặt — xem mục 3)"}`;
+        $("btnMgmt").href = `http://127.0.0.1:${s.config.port}/management.html`;
 
-        // Login box
-        const loginBox = document.getElementById("loginBox");
-        if (s.login.running || s.login.url || s.login.deviceCode) {
-          loginBox.classList.toggle("show", Boolean(s.login.running));
-        } else {
-          loginBox.classList.remove("show");
-        }
-        currentLoginUrl = s.login.url || "";
-        document.getElementById("loginUrlWrap").style.display = s.login.url ? "block" : "none";
-        document.getElementById("loginUrl").textContent = s.login.url || "";
-        document.getElementById("loginUrlOpen").href = s.login.url || "#";
-        document.getElementById("loginCodeWrap").style.display = s.login.deviceCode ? "block" : "none";
-        document.getElementById("loginCode").textContent = s.login.deviceCode || "";
-        document.getElementById("loginWaitHint").style.display = s.login.url || s.login.deviceCode ? "none" : "block";
-
-        // Accounts
-        document.getElementById("accCount").textContent = s.accounts.length;
-        document.getElementById("authDirText").textContent = "Thư mục token: " + s.authDirResolved;
-        const tbody = document.getElementById("accountsBody");
-        if (s.accounts.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="4" class="muted">Chưa có tài khoản nào. Bấm "+ Thêm tài khoản" để đăng nhập.</td></tr>`;
-        } else {
-          tbody.innerHTML = s.accounts
-            .map((a) => {
-              const title = a.email ? `<b>${escapeHtml(a.email)}</b><div class="muted">${escapeHtml(a.file)}</div>` : `<b>${escapeHtml(a.file)}</b>`;
-              const label = [a.type, a.plan].filter(Boolean).join(" / ");
-              const updated = new Date(a.updatedAt).toLocaleString("vi-VN");
-              return `<tr>
-                <td>${title}</td>
-                <td><span class="pill">${escapeHtml(label || "codex")}</span></td>
-                <td class="muted">${escapeHtml(updated)}</td>
-                <td style="text-align:right;"><button class="danger sm" onclick="deleteAccount('${escapeHtml(a.file)}')">Xoá</button></td>
-              </tr>`;
-            })
-            .join("");
-        }
-
-        // Init config inputs once so user edits aren't overwritten
-        if (!configInitialized) {
-          document.getElementById("cfgStrategy").value = s.config.strategy;
-          document.getElementById("cfgRetry").value = s.config.requestRetry;
-          document.getElementById("cfgPort").value = s.config.port;
-          document.getElementById("cfgSecret").value = s.config.managementSecret;
-          document.getElementById("cfgApiKey").value = s.config.apiKey;
-          document.getElementById("cfgAffinity").checked = Boolean(s.config.sessionAffinity);
-          if (s.codexCli.model) {
-            document.getElementById("codexModel").value = s.codexCli.model;
+        const L = s.login;
+        $("loginBox").classList.toggle("show", Boolean(L.running));
+        $("loginTitle").textContent = `Đang chờ đăng nhập ${L.label || ""}${L.via === "api" ? " (qua API proxy)" : ""}...`;
+        currentLoginUrl = L.url || "";
+        $("loginUrlWrap").style.display = L.url ? "block" : "none";
+        $("loginUrl").textContent = L.url || "";
+        $("loginUrlOpen").href = L.url || "#";
+        $("loginCodeWrap").style.display = L.deviceCode ? "block" : "none";
+        $("loginCode").textContent = L.deviceCode || "";
+        $("loginWaitHint").style.display = L.url || L.deviceCode ? "none" : "block";
+        if (!L.running && L.result) {
+          const msg = L.result === "ok" ? `✓ Đăng nhập ${L.label} thành công.` : `✕ Đăng nhập ${L.label} thất bại${L.error ? ": " + L.error : ""}.`;
+          if ($("loginResult").textContent !== msg) {
+            $("loginResult").textContent = msg;
+            loadAccounts();
           }
+        }
+
+        if (!configInitialized) {
+          $("cfgStrategy").value = s.config.strategy;
+          $("cfgRetry").value = s.config.requestRetry;
+          $("cfgPort").value = s.config.port;
+          $("cfgSecret").value = s.config.managementSecret;
+          $("cfgApiKey").value = s.config.apiKey;
+          $("cfgAuthDir").value = s.config.authDir;
+          $("cfgAffinity").checked = Boolean(s.config.sessionAffinity);
+          if (s.codexCli.model) $("codexModel").value = s.codexCli.model;
           configInitialized = true;
         }
 
-        // Codex CLI status
-        const pill = document.getElementById("codexStatusPill");
-        pill.textContent = s.codexCli.configuredForProxy ? "Đã trỏ về CLIProxy" : "Chưa cấu hình";
-        pill.className = "pill" + (s.codexCli.configuredForProxy ? "" : " warn");
-        document.getElementById("codexPathText").textContent = "File: " + s.codexCli.configToml;
+        setClientPill("codexStatusPill", "codexPathText", s.clients.codex, s.clients.codex.configToml);
+        setClientPill("claudeStatusPill", "claudePathText", s.clients.claude, s.clients.claude.file);
+        setClientPill("geminiStatusPill", "geminiPathText", s.clients.gemini, s.clients.gemini.file);
 
-        // Logs
         if (s.logs.length !== lastLogCount) {
-          const logBox = document.getElementById("logBox");
+          const logBox = $("logBox");
           const atBottom = logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 40;
           logBox.innerHTML = s.logs
-            .map((l) => `<div class="log-line"><span class="log-ts">${escapeHtml(l.ts)}</span><span class="log-src src-${escapeHtml(l.source)}">[${escapeHtml(l.source)}]</span>${escapeHtml(l.text)}</div>`)
+            .map((l) => `<div class="log-line"><span class="log-ts">${esc(l.ts)}</span><span class="log-src src-${esc(l.source)}">[${esc(l.source)}]</span>${esc(l.text)}</div>`)
             .join("");
           if (atBottom) logBox.scrollTop = logBox.scrollHeight;
           lastLogCount = s.logs.length;
@@ -431,6 +947,9 @@
         // ignore transient poll error
       }
     }
+
+    document.querySelectorAll("[data-set]").forEach((el) => el.addEventListener("change", () => saveSetting(el.dataset.set, el.checked)));
+    $("rawBox").addEventListener("toggle", (e) => e.target.open && loadRaw());
 
     // ---------- Cloud sync (card 6) ----------
     let cloudInitialized = false;
@@ -501,6 +1020,11 @@
 
     refresh();
     setInterval(refresh, 1500);
+    loadProviders();
+    loadAccounts();
+    setInterval(() => { if (!document.hidden) loadAccounts(); }, 5000);
+    loadApiKeys();
+    loadSettings();
     loadCloudSync();
     setInterval(loadCloudSync, 5000);
   </script>

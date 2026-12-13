@@ -93,6 +93,7 @@ export function sanitizeCredential(f) {
     success: cleanCount(f.success),
     failed: cleanCount(f.failed),
     quotaSignals: cleanSignals(f.quotaSignals),
+    nextRetryAfter: typeof f.nextRetryAfter === "string" ? cleanString(f.nextRetryAfter, 64) : null,
     observedAt: typeof observed === "string" ? cleanString(observed, 64) : typeof observed === "number" && Number.isFinite(observed) ? observed : null,
   };
 }

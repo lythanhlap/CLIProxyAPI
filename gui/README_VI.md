@@ -39,12 +39,14 @@ Dành cho người mới, chỉ cần Windows 10/11 (64-bit):
 ## Bắt đầu nhanh
 
 1. **Mở bảng điều khiển**: chạy `start-usage-web.bat` (hoặc mở app *CLIProxy Usage*).
-2. **Thêm tài khoản** (mục 2): bấm *+ Thêm tài khoản*
-   - *Mở trình duyệt*: đăng nhập ChatGPT bình thường
+2. **Thêm tài khoản** (mục 2): chọn provider (ChatGPT/Codex, Claude, Antigravity, Google AI Ultra, xAI, GitHub Copilot, Kimi, Devin, Meta…), chọn cách đăng nhập rồi bấm *+ Đăng nhập*
+   - *Mở trình duyệt*: đăng nhập bình thường
    - *Lấy link*: copy link, mở bằng cửa sổ ẩn danh / profile khác để thêm tài khoản thứ 2, 3…
-   - *Mã thiết bị*: nhập mã hiển thị trên trang của OpenAI
+   - *Mã thiết bị*: nhập mã hiển thị (Copilot luôn dùng cách này)
+   - Vertex AI: mở *Nhập Vertex AI service account* và chọn file JSON
+   - Provider dùng API key (Gemini, OpenRouter/OpenAI-compatible…): thêm ở mục 7
 3. **Bật proxy** (mục 1): bấm *▶ Khởi động Proxy*. ⚠️ Luôn bật proxy **từ GUI** — GUI mới đọc được số liệu usage.
-4. **Kết nối Codex CLI** (mục 4): bấm *⚡ Tự động cấu hình*, mở Terminal mới và gõ `codex`.
+4. **Kết nối client** (mục 4): bấm nút cấu hình cho Codex CLI, Claude Code hoặc Gemini CLI, rồi mở Terminal mới.
 5. Mở **Tổng quan usage** ở thanh bên trái để xem số liệu.
 
 Client khác (Cursor, Cline, script…) dùng endpoint `http://127.0.0.1:<cổng>/v1` với API key ở mục 3.
@@ -54,19 +56,24 @@ Client khác (Cursor, Cline, script…) dùng endpoint `http://127.0.0.1:<cổng
 | Mục | Chức năng |
 |---|---|
 | 1. Điều khiển Proxy | Bật / tắt / khởi động lại, kiểm tra danh sách model |
-| 2. Tài khoản | Thêm (3 cách), xem, xoá tài khoản |
-| 3. Cấu hình | Chiến lược chia tải (round-robin / fill-first / weighted), số lần thử lại, cổng, API key, session-affinity |
-| 4. Codex CLI | Ghi `~/.codex/config.toml` và biến `CLIPROXY_API_KEY` (tự sao lưu file cũ) |
+| 2. Tài khoản OAuth | Đăng nhập mọi provider (trình duyệt / link / mã thiết bị, proxy đăng nhập tuỳ chọn), nhập Vertex, xem trạng thái & quota, bật/tắt, làm mới token, kiểm tra, xem model, quota plugin, xoá |
+| 3. Cấu hình | Chiến lược chia tải, số lần thử lại, cổng, API key, mật khẩu quản lý, session-affinity, thư mục token. Chỉ sửa các khoá này, **giữ nguyên** các mục khác của config.yaml |
+| 4. Kết nối client | Codex CLI (`~/.codex/config.toml`), Claude Code (`~/.claude/settings.json`), Gemini CLI (`~/.gemini/.env`) — luôn sao lưu file cũ |
 | 5. Nhật ký | Log trực tiếp của GUI, proxy, đăng nhập, usage, cloud |
 | 6. Đồng bộ lên cloud | URL + token của dashboard cloud, bật đồng bộ, cho phép điều khiển từ xa |
+| 7. Provider dùng API key | Gemini, Claude, Codex, Vertex, xAI, Meta, OpenAI-compatible (OpenRouter…): thêm / xoá / bật-tắt; key luôn được che |
+| 8. Cấu hình nâng cao | Proxy upstream chung, bật/tắt log, tuỳ chọn định tuyến, alias & loại trừ model theo kênh, trình sửa YAML thô có kiểm tra cú pháp, tự sao lưu (giữ 10 bản) và khôi phục |
+| 9. Công cụ proxy | Xem log proxy, log lỗi request, model theo provider, làm mới catalog, reset cooldown/quota, plugin, phiên bản mới nhất |
+
+Khi proxy do GUI bật đang chạy, mọi thay đổi đi qua API quản lý v8 (proxy tự kiểm tra và nạp lại). Khi proxy tắt, GUI chạy `cli-proxy-api.exe --<provider>-login` để đăng nhập và sửa trực tiếp file (config.yaml được sao lưu trước mỗi lần ghi).
 
 ## Trang Tổng quan usage
 
 - **Tổng token**: input mới / input cached / output, reasoning, tỉ lệ cache, số liệu hôm nay
 - **Chỉ số**: số request, tỉ lệ thành công, request/phút, độ trễ p50/p95, thời gian tới token đầu
 - **Biểu đồ** token và request theo 1 giờ / 24 giờ / 7 / 30 / 90 ngày (rê chuột để xem chi tiết)
-- **Xếp hạng** theo model, tài khoản, API key client, endpoint
-- **Tình trạng tài khoản**: active / tạm nghỉ / hết quota, bộ đếm thành công–lỗi, thông tin quota (gói, thời điểm reset…)
+- **Lọc theo provider** (ô chọn trên cùng) và **xếp hạng** theo provider, model, tài khoản, API key client, endpoint
+- **Tình trạng tài khoản** mọi provider: active / tạm nghỉ / hết quota, bộ đếm thành công–lỗi, chip quota (Codex, Antigravity, Gemini, Claude…) và thời điểm thử lại
 - **Request gần đây** (lọc theo model, chỉ lỗi) và **lỗi thường gặp**
 - **Xuất CSV**, **Xoá lịch sử**, giao diện **sáng / tối**
 

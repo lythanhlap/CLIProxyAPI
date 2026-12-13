@@ -106,12 +106,17 @@ export function recordKey(r) {
 }
 
 // Aggregates records (sorted by ts ascending) for the dashboard. Pure: it never touches disk.
-export function summarizeRecords(records, rangeKey, now = Date.now()) {
+// opts.provider limits every aggregate to one provider; "providers" always lists all of them.
+export function summarizeRecords(records, rangeKey, now = Date.now(), opts = {}) {
   // Own keys only: "__proto__", "constructor", ... must fall back to 24h like any unknown range.
   if (!Object.hasOwn(RANGES, rangeKey)) rangeKey = "24h";
   const range = RANGES[rangeKey];
   const from = now - range.ms;
-  const rows = records.filter((r) => r.ts >= from);
+  const inRange = records.filter((r) => r.ts >= from);
+  const providerOf = (r) => r.provider || "unknown";
+  const providerFilter = typeof opts.provider === "string" ? opts.provider.slice(0, 64) : "";
+  const providers = [...new Set(inRange.map(providerOf))].sort();
+  const rows = providerFilter ? inRange.filter((r) => providerOf(r) === providerFilter) : inRange;
 
   const totals = { requests: 0, success: 0, failed: 0, in: 0, out: 0, reasoning: 0, cached: 0, total: 0 };
   const latencies = [];
@@ -121,6 +126,7 @@ export function summarizeRecords(records, rangeKey, now = Date.now()) {
   const byAccount = group();
   const byKey = group();
   const byEndpoint = group();
+  const byProvider = group();
   const errors = new Map();
 
   const firstBucket = Math.floor(from / range.bucket) * range.bucket;
@@ -176,6 +182,7 @@ export function summarizeRecords(records, rangeKey, now = Date.now()) {
     add(byAccount, r.authIndex || r.authId || "unknown", r, { authId: r.authId, provider: r.provider });
     add(byKey, r.key || "(không có key)", r);
     add(byEndpoint, r.endpoint || "unknown", r);
+    add(byProvider, providerOf(r), r);
     if (r.failed) {
       const k = `${r.status} ${String(r.error || "").slice(0, 80)}`;
       errors.set(k, (errors.get(k) || 0) + 1);
@@ -217,6 +224,9 @@ export function summarizeRecords(records, rangeKey, now = Date.now()) {
     byAccount: finish(byAccount),
     byKey: finish(byKey),
     byEndpoint: finish(byEndpoint),
+    byProvider: finish(byProvider),
+    providers,
+    provider: providerFilter,
     topErrors: [...errors.entries()].map(([k, n]) => ({ error: k, count: n })).sort((a, b) => b.count - a.count).slice(0, 10),
     recent: rows.slice(-100).reverse(),
   };
@@ -375,9 +385,9 @@ export function createUsageStore({ dataDir, getConfig, log }) {
     timer = null;
   }
 
-  function summary(rangeKey) {
+  function summary(rangeKey, provider = "") {
     return {
-      ...summarizeRecords(store.all(), rangeKey),
+      ...summarizeRecords(store.all(), rangeKey, Date.now(), { provider }),
       collector: { ...state, storedRecords: store.count(), file: store.file },
     };
   }
