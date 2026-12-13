@@ -32,3 +32,23 @@
 
 ## Not committed
 Nothing in the main repo `D:\CLI_Proxy` is committed (`gui/`, `start-*.bat`, `.gitignore`). `config.yaml` was edited to add `observability.usage`.
+
+## Update 2026-12-13 — UI redesign + onboarding (DONE, committed)
+
+Done and pushed to the user's fork `lythanhlap/CLIProxyAPI` (remote `origin`, branch `main`; `upstream` = router-for-me, push disabled):
+- c8bdda0 GUI + desktop + cloud; 136d94a install guide, random first-run secrets;
+- ac2be27 full upstream provider/management parity (see gui/PARITY.md); 5ac5ab6 desktop 1.1.0; 5e82fb0 README links -> releases/latest.
+- Public release `gui-v1.1.0` (setup + portable + SHA256SUMS) on lythanhlap/CLIProxyAPI. Desktop 1.1.0 installed locally.
+- Running on the user's PC: web GUI (cmd window "CLIProxy Web", node gui/server.mjs, port 8318) with the proxy on 8327 (8317 is used by Antigravity).
+
+In progress (uncommitted working tree), task given to the builder subagent:
+- Part A: redesign theme.css / shell.js / index.html / usage.html (sidebar sections, status header, toasts top-center, dark+light, 1024px and 390px mobile for /usage).
+- Part B: first-run onboarding wizard with 8 live-checked steps (exe, config, add account, start proxy, connect client, "Gửi request thử" endpoint, view usage, optional cloud), contextual empty states, gui/ONBOARDING_VI.md + gui/ONBOARDING.md with screenshots in gui/docs/img/.
+- Agent screenshots are under the session scratchpad, agent/shots-full/ (may be gone after a reboot).
+
+To resume:
+1. `git status` / `git diff --stat` to see what exists. Check onboarding wizard, the test-request endpoint, ONBOARDING docs, gui/docs/img.
+2. Finish the missing parts, then `node --test gui/tests/` (was 63 pass / 3 skipped before this task).
+3. Take headless Edge screenshots on ports 8390-8396 (never touch 8318/8327/8322) and show them to the user. **Wait for the user's approval of the new UI before committing.**
+4. After approval: commit (NO Co-Authored-By Claude line), push to origin main, `node gui/desktop/prepare.mjs`, bump desktop version, build, reinstall, release gui-v1.2.0 if the user wants.
+- Never commit gui/cloud/landing.html (another session's edits) or shutdown-3am.log.

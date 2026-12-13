@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
 import { registerProviderTests } from "./providers-e2e.mjs";
+import { registerOnboardingTests } from "./onboarding-e2e.mjs";
 import { ADMIN_PASSWORD, buildStubProxy, SYNC_TOKEN, makeRecords, tempDir, writeJsonl, startCloud, login, waitFor, syncHeaders } from "./helpers.mjs";
 
 const GUI_PORT = 8391;
@@ -146,7 +147,7 @@ test("local control API rejects rebinding Hosts and cross-site posts", async () 
   assert.equal(await raw("GET", "/api/status", { Host: `attacker.example:${GUI_PORT}` }), 403);
   assert.equal(await raw("GET", "/api/usage/summary", { Host: `attacker.example:${GUI_PORT}` }), 403);
   // Plain HTML form post (no JSON content type) and cross-site posts are refused.
-  for (const p of ["/api/config/save", "/api/proxy/stop", "/api/accounts/delete", "/api/usage/clear", "/api/logs/clear"]) {
+  for (const p of ["/api/config/save", "/api/proxy/stop", "/api/accounts/delete", "/api/usage/clear", "/api/logs/clear", "/api/test-request", "/api/onboarding"]) {
     assert.equal(await raw("POST", p, { Host: host, "Content-Type": "application/x-www-form-urlencoded" }, "a=1"), 403, `${p} form`);
     assert.equal(
       await raw("POST", p, { Host: host, "Content-Type": "application/json", Origin: "https://evil.example", "Sec-Fetch-Site": "cross-site" }, "{}"),
@@ -160,6 +161,7 @@ test("local control API rejects rebinding Hosts and cross-site posts", async () 
 });
 
 registerProviderTests({ local, root, clientHome, authDir: authDir.replace(/\\/g, "/") });
+registerOnboardingTests({ local, root, guiPort: GUI_PORT });
 
 test("remote control: cloud queues start/stop, the local GUI runs them on a stub proxy, audit shows results", async (t) => {
   const stub = await buildStubProxy(root);

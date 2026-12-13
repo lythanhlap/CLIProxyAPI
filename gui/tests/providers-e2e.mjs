@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
+import os from "node:os";
 import * as Y from "../yaml-lite.mjs";
 import { buildStubProxy, waitFor } from "./helpers.mjs";
 
@@ -56,6 +57,8 @@ function startFakeManagement() {
   });
   return new Promise((resolve) => server.listen(MGMT_PORT, "127.0.0.1", () => resolve({ server, calls })));
 }
+
+const require_home = () => os.homedir();
 
 export function registerProviderTests({ local, root, clientHome, authDir }) {
   const postJson = (p, body) => fetch(local + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, ...(await r.json()) }));
@@ -200,7 +203,8 @@ export function registerProviderTests({ local, root, clientHome, authDir }) {
   test("client setup: Codex CLI uses the configured port, Claude Code and Gemini CLI write to the temp home", async () => {
     let st = (await getJson("/api/status")).clients;
     assert.equal(st.codex.configuredForProxy, false);
-    assert.ok(st.claude.file.startsWith(clientHome));
+    assert.ok(st.claude.file.endsWith(path.join(".claude", "settings.json")));
+    assert.ok(!JSON.stringify(st).includes(require_home()), "home folder is masked");
     for (const client of ["codex", "claude", "gemini"]) {
       const r = await postJson("/api/clients/configure", { client, model: "gpt-5" });
       assert.equal(r.ok, true, `${client}: ${r.message}`);

@@ -3,6 +3,8 @@
 Bộ công cụ đi kèm **CLIProxyAPI** để quản lý nhiều tài khoản ChatGPT / Codex, xoay vòng tự động và **theo dõi lượng token, request, độ trễ, tình trạng tài khoản** — trên máy, trong app desktop, hoặc từ xa qua cloud.
 
 > English developer notes: [README.md](README.md)
+>
+> **Mới dùng lần đầu?** Xem [ONBOARDING_VI.md](ONBOARDING_VI.md) — hướng dẫn 8 bước có ảnh minh hoạ. GUI cũng tự mở trình hướng dẫn ở lần chạy đầu (mở lại từ mục *Hướng dẫn* trên thanh bên).
 
 ## Thành phần
 
@@ -39,31 +41,33 @@ Dành cho người mới, chỉ cần Windows 10/11 (64-bit):
 ## Bắt đầu nhanh
 
 1. **Mở bảng điều khiển**: chạy `start-usage-web.bat` (hoặc mở app *CLIProxy Usage*).
-2. **Thêm tài khoản** (mục 2): chọn provider (ChatGPT/Codex, Claude, Antigravity, Google AI Ultra, xAI, GitHub Copilot, Kimi, Devin, Meta…), chọn cách đăng nhập rồi bấm *+ Đăng nhập*
+2. **Thêm tài khoản** (mục *Tài khoản*): chọn provider (ChatGPT/Codex, Claude, Antigravity, Google AI Ultra, xAI, GitHub Copilot, Kimi, Devin, Meta…), chọn cách đăng nhập rồi bấm *+ Đăng nhập*
    - *Mở trình duyệt*: đăng nhập bình thường
    - *Lấy link*: copy link, mở bằng cửa sổ ẩn danh / profile khác để thêm tài khoản thứ 2, 3…
    - *Mã thiết bị*: nhập mã hiển thị (Copilot luôn dùng cách này)
    - Vertex AI: mở *Nhập Vertex AI service account* và chọn file JSON
-   - Provider dùng API key (Gemini, OpenRouter/OpenAI-compatible…): thêm ở mục 7
-3. **Bật proxy** (mục 1): bấm *▶ Khởi động Proxy*. ⚠️ Luôn bật proxy **từ GUI** — GUI mới đọc được số liệu usage.
-4. **Kết nối client** (mục 4): bấm nút cấu hình cho Codex CLI, Claude Code hoặc Gemini CLI, rồi mở Terminal mới.
-5. Mở **Tổng quan usage** ở thanh bên trái để xem số liệu.
+   - Provider dùng API key (Gemini, OpenRouter/OpenAI-compatible…): thêm ở mục *API key*
+3. **Bật proxy** (mục *Tổng quan*): bấm *▶ Khởi động Proxy*. ⚠️ Luôn bật proxy **từ GUI** — GUI mới đọc được số liệu usage.
+4. **Kết nối client** (mục *Kết nối client*): bấm nút cấu hình cho Codex CLI, Claude Code hoặc Gemini CLI, rồi mở Terminal mới.
+5. Bấm **Gửi request thử** trong trình hướng dẫn (bước 6) để kiểm tra toàn bộ đường đi, rồi mở **Tổng quan usage** ở thanh bên trái để xem số liệu.
 
-Client khác (Cursor, Cline, script…) dùng endpoint `http://127.0.0.1:<cổng>/v1` với API key ở mục 3.
+Client khác (Cursor, Cline, script…) dùng endpoint `http://127.0.0.1:<cổng>/v1` với API key ở mục *Kết nối client* (hoặc *Cấu hình*).
 
 ## Trang Điều khiển proxy
 
+Trang chia thành các mục trên thanh bên trái (địa chỉ dạng `/#accounts`, `/#config`…). Thanh trạng thái phía trên luôn hiện proxy bật/tắt và cổng, số tài khoản theo trạng thái, token hôm nay và số client đã kết nối.
+
 | Mục | Chức năng |
 |---|---|
-| 1. Điều khiển Proxy | Bật / tắt / khởi động lại, kiểm tra danh sách model |
-| 2. Tài khoản OAuth | Đăng nhập mọi provider (trình duyệt / link / mã thiết bị, proxy đăng nhập tuỳ chọn), nhập Vertex, xem trạng thái & quota, bật/tắt, làm mới token, kiểm tra, xem model, quota plugin, xoá |
-| 3. Cấu hình | Chiến lược chia tải, số lần thử lại, cổng, API key, mật khẩu quản lý, session-affinity, thư mục token. Chỉ sửa các khoá này, **giữ nguyên** các mục khác của config.yaml |
-| 4. Kết nối client | Codex CLI (`~/.codex/config.toml`), Claude Code (`~/.claude/settings.json`), Gemini CLI (`~/.gemini/.env`) — luôn sao lưu file cũ |
-| 5. Nhật ký | Log trực tiếp của GUI, proxy, đăng nhập, usage, cloud |
-| 6. Đồng bộ lên cloud | URL + token của dashboard cloud, bật đồng bộ, cho phép điều khiển từ xa |
-| 7. Provider dùng API key | Gemini, Claude, Codex, Vertex, xAI, Meta, OpenAI-compatible (OpenRouter…): thêm / xoá / bật-tắt; key luôn được che |
-| 8. Cấu hình nâng cao | Proxy upstream chung, bật/tắt log, tuỳ chọn định tuyến, alias & loại trừ model theo kênh, trình sửa YAML thô có kiểm tra cú pháp, tự sao lưu (giữ 10 bản) và khôi phục |
-| 9. Công cụ proxy | Xem log proxy, log lỗi request, model theo provider, làm mới catalog, reset cooldown/quota, plugin, phiên bản mới nhất |
+| Tổng quan | Danh sách bắt đầu nhanh (tự đánh dấu ✓), hoạt động gần đây, và: Bật / tắt / khởi động lại, kiểm tra danh sách model |
+| Tài khoản | Đăng nhập mọi provider (trình duyệt / link / mã thiết bị, proxy đăng nhập tuỳ chọn), nhập Vertex, xem trạng thái & quota, bật/tắt, làm mới token, kiểm tra, xem model, quota plugin, xoá |
+| Cấu hình (cơ bản) | Chiến lược chia tải, số lần thử lại, cổng, API key, mật khẩu quản lý, session-affinity, thư mục token. Chỉ sửa các khoá này, **giữ nguyên** các mục khác của config.yaml |
+| Kết nối client | Codex CLI (`~/.codex/config.toml`), Claude Code (`~/.claude/settings.json`), Gemini CLI (`~/.gemini/.env`) — luôn sao lưu file cũ; endpoint + API key (đã che) cho client khác |
+| Nhật ký | Log trực tiếp của GUI, proxy, đăng nhập, usage, cloud |
+| Đồng bộ cloud | URL + token của dashboard cloud, bật đồng bộ, cho phép điều khiển từ xa |
+| API key | Gemini, Claude, Codex, Vertex, xAI, Meta, OpenAI-compatible (OpenRouter…): thêm / xoá / bật-tắt; key luôn được che |
+| Cấu hình (nâng cao) | Proxy upstream chung, bật/tắt log, tuỳ chọn định tuyến, alias & loại trừ model theo kênh, trình sửa YAML thô có kiểm tra cú pháp, tự sao lưu (giữ 10 bản) và khôi phục |
+| Công cụ | Xem log proxy, log lỗi request, model theo provider, làm mới catalog, reset cooldown/quota, plugin, phiên bản mới nhất |
 
 Khi proxy do GUI bật đang chạy, mọi thay đổi đi qua API quản lý v8 (proxy tự kiểm tra và nạp lại). Khi proxy tắt, GUI chạy `cli-proxy-api.exe --<provider>-login` để đăng nhập và sửa trực tiếp file (config.yaml được sao lưu trước mỗi lần ghi).
 
@@ -97,7 +101,7 @@ Dữ liệu lưu ở `usage-data\usage.jsonl`, giữ 90 ngày.
 2. Mục **6. Đồng bộ lên cloud**: nhập URL + token → *Kiểm tra kết nối* → tích *Bật đồng bộ tự động* → *Lưu*.
 3. Mở link Render, đăng nhập `admin`.
 
-**Điều khiển từ xa** (tuỳ chọn, mặc định tắt): tích *Cho phép điều khiển từ xa* ở mục 6 → trên dashboard cloud có nút **Bật / Tắt / Khởi động lại** proxy, phải nhập lại mật khẩu, mỗi thao tác được ghi nhật ký. Chỉ 3 lệnh này — không thể sửa config hay xoá tài khoản từ xa.
+**Điều khiển từ xa** (tuỳ chọn, mặc định tắt): tích *Cho phép điều khiển từ xa* ở mục *Đồng bộ cloud* → trên dashboard cloud có nút **Bật / Tắt / Khởi động lại** proxy, phải nhập lại mật khẩu, mỗi thao tác được ghi nhật ký. Chỉ 3 lệnh này — không thể sửa config hay xoá tài khoản từ xa.
 
 **Dữ liệu gửi lên cloud**: số token, model, email tài khoản, API key đã che, độ trễ, lỗi rút gọn, trạng thái proxy. **Không bao giờ gửi**: token đăng nhập ChatGPT, `config.yaml`, API key đầy đủ.
 
@@ -135,13 +139,13 @@ Biến môi trường của GUI:
 | `CLIPROXY_ROOT` | thư mục cha của `gui` | Nơi có `cli-proxy-api.exe` và `config.yaml` |
 | `CLIPROXY_USAGE_DIR` | `<root>\usage-data` | Nơi lưu số liệu usage và cài đặt đồng bộ |
 | `CLIPROXY_MANAGEMENT_KEY` | | Management key khi proxy được chạy riêng, không qua GUI |
-| `CLIPROXY_CLOUD_URL` / `CLIPROXY_CLOUD_TOKEN` | | Ghi đè cài đặt đồng bộ ở mục 6 |
+| `CLIPROXY_CLOUD_URL` / `CLIPROXY_CLOUD_TOKEN` | | Ghi đè cài đặt đồng bộ ở mục *Đồng bộ cloud* |
 
 ## Xử lý sự cố
 
 | Hiện tượng | Nguyên nhân / cách xử lý |
 |---|---|
-| Bấm *Khởi động Proxy* nhưng proxy tắt ngay | Cổng proxy (mặc định 8317) bị chương trình khác chiếm, ví dụ IDE Antigravity. Đổi *Cổng Proxy* ở mục 3, lưu, bật lại; cấu hình lại Codex CLI ở mục 4 |
+| Bấm *Khởi động Proxy* nhưng proxy tắt ngay | Cổng proxy (mặc định 8317) bị chương trình khác chiếm, ví dụ IDE Antigravity. Đổi *Cổng Proxy* ở mục *Cấu hình*, lưu, bật lại; cấu hình lại Codex CLI ở mục *Kết nối client* |
 | Usage báo "Chưa có management key" | Proxy không được bật từ GUI. Tắt proxy đang chạy riêng rồi bật lại từ GUI, hoặc đặt `CLIPROXY_MANAGEMENT_KEY` |
 | Usage trống | Chưa có request nào đi qua proxy tới tài khoản thật (request bị từ chối ngay, ví dụ sai model, không được ghi) |
 | Tài khoản "Tạm nghỉ" / "Hết quota" | Bị giới hạn tạm thời; proxy tự chuyển tài khoản khác, xem thời điểm reset ở thẻ tài khoản |

@@ -6,6 +6,8 @@ API-key providers, config editing, client setup and token/request/latency/quota 
 Upstream feature coverage is tracked in [PARITY.md](PARITY.md).
 
 User guide in Vietnamese: [README_VI.md](README_VI.md).
+First-run setup wizard and onboarding guides: [ONBOARDING.md](ONBOARDING.md) (English, short) and
+[ONBOARDING_VI.md](ONBOARDING_VI.md) (Vietnamese, with screenshots).
 
 ## Install
 
@@ -20,16 +22,16 @@ Windows 10/11 (x64). The app is a control panel for `cli-proxy-api.exe`, so you 
 3. **Windows SmartScreen** may warn because the app is not code-signed: click *More info → Run anyway*. Verify the file against `SHA256SUMS.txt` in the release if you want to be sure.
 4. On first launch the app creates `config.yaml` next to `cli-proxy-api.exe`, with a **random** API key and management secret and usage statistics enabled.
 5. In the app:
-   1. **Add accounts** (card 2): pick a provider and sign in. Use *Lấy link* with a private window to add more accounts. API-key providers (Gemini, OpenRouter...) go in card 7.
-   2. **Start the proxy** (card 1). Always start it from the app, otherwise the usage dashboard cannot read statistics.
-   3. Point your client at `http://127.0.0.1:8317/v1` with the API key shown in card 3, or use the one-click setup for Codex CLI, Claude Code or Gemini CLI (card 4).
+   1. **Add accounts** (*Tài khoản* section): pick a provider and sign in. Use *Lấy link* with a private window to add more accounts. API-key providers (Gemini, OpenRouter...) go in the *API key* section.
+   2. **Start the proxy** (*Tổng quan* section). Always start it from the app, otherwise the usage dashboard cannot read statistics.
+   3. Point your client at `http://127.0.0.1:8317/v1` with the API key shown in the *Kết nối client* section, or use the one-click setup for Codex CLI, Claude Code or Gemini CLI (same section). The setup wizard also offers *Gửi request thử* to check the whole path.
    4. Open **Tổng quan usage** in the sidebar to see tokens, requests, latency and account quota.
 
-If port 8317 is already used by another program, change *Cổng Proxy* in card 3, save, and start the proxy again.
+If port 8317 is already used by another program, change *Cổng Proxy* in the *Cấu hình* section, save, and start the proxy again.
 
 **Web version (no installer).** Requires [Node.js](https://nodejs.org) ≥ 20. Clone this repository, put `cli-proxy-api.exe` in the repository root (download it as above, or build it with `go build -o cli-proxy-api.exe ./cmd/server`), run `start-usage-web.bat` and open http://127.0.0.1:8318.
 
-**Remote monitoring (optional).** Deploy the cloud dashboard and connect it in card 6; see [cloud/README.md](cloud/README.md).
+**Remote monitoring (optional).** Deploy the cloud dashboard and connect it in the *Đồng bộ cloud* section; see [cloud/README.md](cloud/README.md).
 
 **Where data is stored.**
 - `config.yaml` and `usage-data/` (usage history, sync settings) sit next to `cli-proxy-api.exe`.
@@ -38,18 +40,22 @@ If port 8317 is already used by another program, change *Cổng Proxy* in card 3
 
 Uninstall from *Settings → Apps* (installer) or delete the portable exe; remove those folders to wipe all data.
 
-## Control page cards
-| Card | What it does |
+## Control page sections
+The control page is split into sidebar sections addressed by URL hash (`/#accounts`, `/#config`, …).
+A status strip on top shows proxy state and port, accounts by status, today's tokens and connected
+clients. `/#guide` (or `/#guide-<step>`) opens the setup wizard.
+
+| Section | What it does |
 | --- | --- |
-| 1 | Start/stop/restart the proxy, list `/v1/models`, optional `--local-model`. |
-| 2 | OAuth accounts for every provider: login (browser, link, device code, optional login proxy), Vertex service-account import, list with status/quota, enable/disable, refresh, verify, models, plugin quota, delete. |
-| 3 | Basic config (port, client API key, management secret, strategy, retries, session affinity, auth-dir). Only these keys are edited; every other section is preserved. |
-| 4 | One-click client setup for Codex CLI (`~/.codex/config.toml`), Claude Code (`~/.claude/settings.json` env) and Gemini CLI (`~/.gemini/.env`). Existing files are backed up first. |
-| 5 | Live activity log. |
-| 6 | Cloud sync (see below). |
-| 7 | API-key providers under `api-keys:` (Gemini, Claude, Codex, Vertex, xAI, Meta, Interactions, OpenAI-compatible): add, remove, enable/disable (OpenAI-compatible only). Keys are masked in the UI and API. |
-| 8 | Advanced config: upstream `requests.proxy-url`, logging toggles, routing options, OAuth model aliases and excluded models, and a raw YAML editor with validation, automatic backups (10 kept) and restore. |
-| 9 | Proxy tools: proxy log, request error logs, model definitions per provider, catalog refresh, cooldown/quota reset, plugins, latest version. |
+| Overview (`#overview`) | Quick-start checklist (mirrors the wizard), recent activity, and: Start/stop/restart the proxy, list `/v1/models`, optional `--local-model`. |
+| Accounts (`#accounts`) | OAuth accounts for every provider: login (browser, link, device code, optional login proxy), Vertex service-account import, list with status/quota, enable/disable, refresh, verify, models, plugin quota, delete. |
+| Config (`#config`) | Basic config (port, client API key, management secret, strategy, retries, session affinity, auth-dir). Only these keys are edited; every other section is preserved. |
+| Clients (`#clients`) | One-click client setup for Codex CLI (`~/.codex/config.toml`), Claude Code (`~/.claude/settings.json` env) and Gemini CLI (`~/.gemini/.env`). Existing files are backed up first. Endpoint + masked API key for any other OpenAI-compatible client. |
+| Logs (`#logs`) | Live activity log. |
+| Cloud (`#cloud`) | Cloud sync (see below). |
+| API keys (`#apikeys`) | API-key providers under `api-keys:` (Gemini, Claude, Codex, Vertex, xAI, Meta, Interactions, OpenAI-compatible): add, remove, enable/disable (OpenAI-compatible only). Keys are masked in the UI and API. |
+| Config (`#config`) | Advanced config: upstream `requests.proxy-url`, logging toggles, routing options, OAuth model aliases and excluded models, and a raw YAML editor with validation, automatic backups (10 kept) and restore. |
+| Tools (`#tools`) | Proxy tools: proxy log, request error logs, model definitions per provider, catalog refresh, cooldown/quota reset, plugins, latest version. |
 
 **How changes are written.** When the GUI-started proxy is running, accounts, logins and config edits
 go through the v8 management API (`/v8/management/credentials`, `/oauth/auth-url` with `is_webui`,

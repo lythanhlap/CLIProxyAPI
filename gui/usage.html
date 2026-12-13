@@ -7,7 +7,27 @@
   <link rel="stylesheet" href="/theme.css" />
   <script src="/shell.js"></script>
   <style>
-    .notice { display: none; align-items: flex-start; gap: 10px; background: rgba(251,179,21,0.09); border: 1px solid rgba(251,179,21,0.3); border-radius: 12px; padding: 12px 14px; font-size: 13px; margin-bottom: 18px; }
+    .notice { display: none; align-items: flex-start; gap: 10px; background: var(--warning-soft); border: 1px solid rgba(251,179,21,0.35); border-radius: 12px; padding: 12px 14px; font-size: 13px; margin-bottom: 18px; }
+    .filterbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: -6px 0 18px; }
+    .filterbar .seg { overflow-x: auto; max-width: 100%; }
+    .filterbar .seg button { white-space: nowrap; }
+    .section-title { grid-column: 1 / -1; margin: 10px 0 -6px; font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-3); }
+    .start { display: none; align-items: center; gap: 16px; padding: 18px 20px; margin-bottom: 18px; border-radius: var(--radius); border: 1px solid var(--accent-ring); background: var(--accent-soft); }
+    .start .ico { width: 42px; height: 42px; flex: none; border-radius: 12px; background: var(--accent); color: #fff; display: grid; place-items: center; }
+    .start .ico svg { width: 20px; height: 20px; }
+    .start b { display: block; font-size: 15px; }
+    .start p { margin: 2px 0 0; color: var(--text-2); font-size: 13px; }
+    .start .btn-row { margin-left: auto; }
+    @media (max-width: 640px) {
+      .start { flex-direction: column; align-items: flex-start; }
+      .start .btn-row { margin-left: 0; }
+      .hero .big { font-size: 36px; }
+      .kpi .v { font-size: 24px; }
+      .compo-legend b { font-size: 14px; }
+      .chart { height: 230px; }
+      .topbar .right .btn span, .topbar .right #clearBtn { font-size: 12px; }
+      .card-header .muted { display: none; }
+    }
     .notice a { color: inherit; font-weight: 600; }
 
     /* Hero */
@@ -25,7 +45,7 @@
     .hero-foot b { color: var(--text); font-size: 14px; margin-left: 6px; font-variant-numeric: tabular-nums; }
 
     .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 28px; height: 100%; align-content: center; }
-    @media (max-width: 560px) { .kpis { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .kpis { gap: 20px 16px; } }
     .kpi { display: flex; flex-direction: column; gap: 6px; }
     .kpi .k { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-3); font-weight: 600; }
     .kpi .k svg { width: 16px; height: 16px; color: var(--accent); }
@@ -60,7 +80,7 @@
     .rank-bar i { display: block; height: 100%; }
 
     /* Account cards */
-    .accs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+    .accs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
     .acc { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 12px; }
     .acc-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
     .acc-head b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
@@ -82,8 +102,6 @@
     .remote-state { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 13px; color: var(--text-2); margin-bottom: 12px; align-items: center; }
     .remote-state b { color: var(--text); margin-left: 4px; }
     .remote-msg { font-size: 12.5px; color: var(--text-3); margin-bottom: 10px; }
-    .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(5, 7, 10, 0.62); display: grid; place-items: center; padding: 20px; }
-    .modal-backdrop[hidden] { display: none; }
     .modal { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 14px; }
     .modal h2 { font-size: 17px; }
     .modal p { margin: 0; }
@@ -103,21 +121,30 @@
           <p id="updated">Đang tải dữ liệu…</p>
         </div>
         <div class="right">
-          <select id="provFilter" aria-label="Lọc theo provider"><option value="">Tất cả provider</option></select>
-          <div class="seg" id="ranges">
-            <button data-r="1h">1 giờ</button>
-            <button data-r="24h">24 giờ</button>
-            <button data-r="7d">7 ngày</button>
-            <button data-r="30d">30 ngày</button>
-            <button data-r="90d">90 ngày</button>
-          </div>
           <button class="icon" id="refreshBtn" title="Làm mới ngay" aria-label="Làm mới"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
           <a class="btn" href="/api/usage/export.csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>CSV</a>
           <button class="danger" id="clearBtn">Xoá lịch sử</button>
         </div>
       </div>
 
+      <div class="filterbar" aria-label="Bộ lọc">
+      <select id="provFilter" aria-label="Lọc theo provider"><option value="">Tất cả provider</option></select>
+      <div class="seg" id="ranges">
+        <button data-r="1h">1 giờ</button>
+        <button data-r="24h">24 giờ</button>
+        <button data-r="7d">7 ngày</button>
+        <button data-r="30d">30 ngày</button>
+        <button data-r="90d">90 ngày</button>
+      </div>
+      </div>
+
       <div id="notice" class="notice"></div>
+
+      <div id="startBanner" class="start" role="region" aria-label="Bắt đầu">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></span>
+        <div><b>Chưa có dữ liệu usage</b><p id="startText">Gửi 1 request thử qua proxy để thấy token, độ trễ và tài khoản được dùng xuất hiện ở đây.</p></div>
+        <div class="btn-row" id="startActions"><a class="btn primary" href="/#guide-6">Gửi request thử</a><a class="btn" href="/#guide">Mở hướng dẫn</a></div>
+      </div>
 
       <div class="grid">
         <section class="card col-5 hero">
@@ -145,6 +172,7 @@
           <div class="chart" id="chart"></div>
         </section>
 
+        <div class="section-title">Phân bổ</div>
         <section class="card col-12">
           <div class="card-header"><h2>Theo provider</h2><span class="muted">tỉ trọng token theo nhà cung cấp</span></div>
           <div class="rank" id="byProvider"></div>
@@ -158,6 +186,7 @@
           <div class="rank" id="byAccount"></div>
         </section>
 
+        <div class="section-title">Tài khoản</div>
         <section class="card col-12">
           <div class="card-header"><h2>Tình trạng tài khoản<small id="accCount"></small></h2><span class="muted">bộ đếm thành công/lỗi tính từ lúc proxy khởi động</span></div>
           <div id="creds"></div>
@@ -172,6 +201,7 @@
           <div class="rank" id="byEndpoint"></div>
         </section>
 
+        <div class="section-title">Chi tiết request</div>
         <section class="card col-12">
           <div class="card-header">
             <h2>Request gần đây</h2>
@@ -192,6 +222,7 @@
   </div>
 
   <script>
+    if (document.body.dataset.mode !== "cloud") localStorage.setItem("obUsageVisited", "1");
     let range = localStorage.getItem("usageRange") || "24h";
     let provider = localStorage.getItem("usageProvider") || "";
     const PROVIDER_LABELS = { codex: "ChatGPT / Codex", openai: "OpenAI", claude: "Claude", anthropic: "Claude", antigravity: "Antigravity", "google-ultra": "Google AI Ultra", gemini: "Gemini", "gemini-cli": "Gemini CLI", aistudio: "AI Studio", vertex: "Vertex AI", interactions: "Gemini Interactions", xai: "xAI / Grok", copilot: "GitHub Copilot", kimi: "Kimi", "kimi-ai": "Kimi.ai", devin: "Devin", meta: "Meta AI", "openai-compatibility": "OpenAI-compatible", unknown: "không rõ" };
@@ -227,9 +258,13 @@
     };
     const svgIcon = (path) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
 
-    function accountLabel(key) {
+    // Credentials without an auth file (API-key providers) only have a numeric index:
+    // label them with the provider name instead of a bare number.
+    function accountLabel(key, row) {
       const f = creds.files.find((c) => c.authIndex === key || c.id === key);
-      return f ? f.email || f.name : key || "không rõ";
+      if (f) return f.email || f.name;
+      if (row && row.provider && row.provider !== "unknown") return `${provLabel(row.provider)} · API key #${key || "?"}`;
+      return key || "không rõ";
     }
 
     // ---------- Hero & KPIs ----------
@@ -374,7 +409,7 @@
     function renderLists() {
       $("byProvider").innerHTML = rankList(data.byProvider || [], (r) => provLabel(r.key), (r) => reqSub(r, r.key), 12);
       $("byModel").innerHTML = rankList(data.byModel, (r) => r.key, (r) => reqSub(r, provLabel(r.provider)));
-      $("byAccount").innerHTML = rankList(data.byAccount, (r) => accountLabel(r.key), (r) => reqSub(r, provLabel(r.provider)));
+      $("byAccount").innerHTML = rankList(data.byAccount, (r) => accountLabel(r.key, r), (r) => reqSub(r, provLabel(r.provider)));
       $("byKey").innerHTML = rankList(data.byKey, (r) => r.key, (r) => reqSub(r));
       $("byEndpoint").innerHTML = rankList(data.byEndpoint, (r) => r.key, (r) => reqSub(r));
     }
@@ -391,7 +426,7 @@
           rows.map((r) => `<tr>
             <td title="${esc(new Date(r.ts).toLocaleString("vi-VN"))}">${esc(new Date(r.ts).toLocaleTimeString("vi-VN", { hour12: false }))}</td>
             <td>${esc(r.model)}${r.stream ? '<span class="model-tag">stream</span>' : ""}</td>
-            <td>${esc(accountLabel(r.authIndex || r.authId))}</td>
+            <td>${esc(accountLabel(r.authIndex || r.authId, r))}</td>
             <td class="muted">${esc(r.endpoint)}</td>
             <td class="n">${fmt(r.in)}</td><td class="n">${fmt(r.cached)}</td><td class="n">${fmt(r.out)}</td><td class="n">${fmt(r.reasoning)}</td>
             <td class="n">${ms(r.latency)}</td><td class="n">${r.ttft ? ms(r.ttft) : "—"}</td>
@@ -479,7 +514,7 @@
       const n = $("notice");
       let msg = "";
       if (!last) {
-        msg = "Chưa nhận dữ liệu nào từ máy local. Trên máy tính chạy proxy, mở trang Điều khiển proxy → mục 6 “Đồng bộ lên cloud”, dán URL và token rồi bấm Lưu.";
+        msg = "Chưa nhận dữ liệu nào từ máy local. Trên máy tính chạy proxy, mở trang Điều khiển proxy → mục “Đồng bộ cloud”, dán URL và token rồi bấm Lưu.";
       } else if (stale) {
         msg = `Máy local chưa đồng bộ trong ${Math.floor((Date.now() - last) / 60e3)} phút (lần cuối ${new Date(last).toLocaleString("vi-VN", { hour12: false })}). Có thể máy tính đã tắt, GUI local không chạy hoặc mất mạng — số liệu bên dưới có thể đã cũ.`;
       } else if (hb && !hb.collectorOk) {
@@ -506,7 +541,17 @@
       }
     }
 
+    function renderStart() {
+      const none = !Number(data.collector.storedRecords || 0) && !Number(data.totals?.requests || 0);
+      $("startBanner").style.display = none ? "flex" : "none";
+      if (none && CLOUD) {
+        $("startText").textContent = "Cloud chưa nhận bản ghi usage nào. Trên máy local, bật đồng bộ cloud và gửi request qua proxy.";
+        $("startActions").style.display = "none";
+      }
+    }
+
     function renderAll() {
+      renderStart();
       renderCollector();
       renderHero();
       renderChart();
@@ -529,7 +574,7 @@
       card.className = "card col-12";
       card.id = "remoteCard";
       card.innerHTML = `<div class="card-header">
-          <div><h2>Điều khiển từ xa</h2><div class="muted">Chỉ bật / tắt / khởi động lại proxy trên máy local. Máy local phải bật “Cho phép điều khiển từ xa” ở mục 6.</div></div>
+          <div><h2>Điều khiển từ xa</h2><div class="muted">Chỉ bật / tắt / khởi động lại proxy trên máy local. Máy local phải bật “Cho phép điều khiển từ xa” ở mục Đồng bộ cloud.</div></div>
           <div class="btn-row">
             <button class="success" data-act="start">▶ Bật</button>
             <button class="danger" data-act="stop">■ Tắt</button>

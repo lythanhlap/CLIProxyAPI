@@ -85,7 +85,7 @@ to the PC; the PC polls for commands only while the option is on.
 
 **How it is protected**
 
-- **Off by default.** Enable it on the PC: control page → card 6 → tick
+- **Off by default.** Enable it on the PC: control page → *Đồng bộ cloud* section → tick
   **"Cho phép điều khiển từ xa (bật/tắt/khởi động lại proxy)"** → **Lưu**. This is stored as
   `allowRemoteControl` in `usage-data/cloud-sync.json`. While it is off the PC does not even fetch
   commands, and the cloud refuses to queue any (409).
@@ -109,7 +109,7 @@ to the PC; the PC polls for commands only while the option is on.
 
 **How to disable it**
 
-- Untick the checkbox in card 6 and click **Lưu**. The next heartbeat (within about 10 s)
+- Untick the checkbox in the *Đồng bộ cloud* section and click **Lưu**. The next heartbeat (within about 10 s)
   tells the cloud, and the buttons are disabled.
 - To stop everything at once, untick **Bật đồng bộ tự động** too, or stop the local GUI.
 - On the cloud side, rotating `SYNC_TOKEN` cuts off the PC until you paste the new token.
@@ -206,7 +206,7 @@ Environment variables: `PORT` (default 10000), `HOST` (default 0.0.0.0), `ADMIN_
 | Symptom | Cause / fix |
 | --- | --- |
 | Render deploy fails with `Refusing to start: ADMIN_PASSWORD ...` | Set `ADMIN_PASSWORD` (10+ characters) in the service's Environment and redeploy. |
-| Local card 6 shows `Cloud từ chối token đồng bộ (HTTP 401)` | The token does not match the service's `SYNC_TOKEN`; copy it again (no spaces). |
+| The local *Đồng bộ cloud* section shows `Cloud từ chối token đồng bộ (HTTP 401)` | The token does not match the service's `SYNC_TOKEN`; copy it again (no spaces). |
 | `URL phải dùng https://` | Use the `https://...onrender.com` URL; plain http is only allowed for localhost. |
 | `Không kết nối được cloud: ... hết thời gian chờ` | Free services sleep; the first request wakes them (up to ~1 minute). The pusher retries with exponential backoff (max 5 minutes). |
 | Dashboard says "Máy local chưa đồng bộ trong X phút" | The PC is off, the local GUI is not running, or the network is down. Data catches up automatically when it is back. |
@@ -214,7 +214,7 @@ Environment variables: `PORT` (default 10000), `HOST` (default 0.0.0.0), `ADMIN_
 | "Đăng nhập sai quá nhiều lần" | 5 wrong logins locked your IP for 15 minutes; wait, or restart the service to clear the lock. |
 | Logged out after a while | Sessions last 7 days and are lost on every restart/redeploy (free plan restarts often). |
 | Data disappeared after a redeploy | Expected on the free plan; the local GUI resends its history within a few cycles. |
-| Remote-control buttons are greyed out | The PC is offline, or "Cho phép điều khiển từ xa" is off in card 6, or another command is still pending. |
+| Remote-control buttons are greyed out | The PC is offline, or "Cho phép điều khiển từ xa" is off in the *Đồng bộ cloud* section, or another command is still pending. |
 | A command shows "Hết hạn" (expired) | The PC did not pick it up within 2 minutes (PC asleep, GUI closed, or remote control off). |
 | A command shows "Bị từ chối" (rejected) | Wrong password, lockout, invalid action, or a rate/one-at-a-time limit; the "Kết quả" column says which. |
 
@@ -231,6 +231,6 @@ Environment variables: `PORT` (default 10000), `HOST` (default 0.0.0.0), `ADMIN_
 Gói free xoá dữ liệu mỗi lần khởi động lại; máy local sẽ tự gửi lại toàn bộ lịch sử (tối đa 90 ngày).
 Token OAuth, config.yaml và API key đầy đủ **không bao giờ** rời khỏi máy của bạn.
 
-**Điều khiển từ xa (tuỳ chọn, mặc định tắt):** tick “Cho phép điều khiển từ xa” ở mục 6 rồi bấm Lưu.
+**Điều khiển từ xa (tuỳ chọn, mặc định tắt):** tick “Cho phép điều khiển từ xa” ở mục *Đồng bộ cloud* rồi bấm Lưu.
 Dashboard cloud khi đó có thẻ “Điều khiển từ xa” với 3 nút Bật / Tắt / Khởi động lại. Mỗi lệnh phải
 nhập lại mật khẩu quản trị, chỉ có hiệu lực trong 2 phút và được ghi vào nhật ký. Bỏ tick để tắt ngay.

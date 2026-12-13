@@ -8,7 +8,7 @@ Legend: [x] supported and verified, N/A not applicable (reason given).
 Verification: `node --test gui/tests/` (unit tests in `providers.test.mjs`, end-to-end tests in
 `providers-e2e.mjs` run by `gui-e2e.test.mjs` against a temp root and a fake v8 management API),
 the opt-in real-exe login-URL test (`real-exe-login.test.mjs`), and headless-Edge screenshots of
-cards 2, 7, 8 and 9 and the `/usage` provider breakdown.
+Accounts section, 7, 8 and 9 and the `/usage` provider breakdown.
 
 When the GUI-started proxy is running, the GUI uses the v8 management API. When it is stopped,
 the GUI falls back to the CLI flags and to direct, backed-up file edits.
@@ -18,19 +18,19 @@ the GUI falls back to the CLI flags and to direct, backed-up file edits.
 | Flag | Status | GUI |
 | --- | --- | --- |
 | `--config` | [x] | always passed (`config.yaml` next to the exe) |
-| `--codex-login`, `--codex-device-login` | [x] | card 2 provider picker: ChatGPT / Codex (browser, link, device code) |
-| `--claude-login` | [x] | card 2: Claude |
-| `--antigravity-login` | [x] | card 2: Antigravity (real-exe URL capture test passes) |
-| `--google-ultra-login` | [x] | card 2: Google AI Ultra |
-| `--xai-login` | [x] | card 2: xAI / Grok Build |
-| `--copilot-login` | [x] | card 2: GitHub Copilot (device code is forced) |
-| `--kimi-login`, `--kimi-ai-login` | [x] | card 2: Kimi, Kimi.ai |
-| `--devin-login` | [x] | card 2: Devin |
-| `--meta-login` | [x] | card 2: Meta AI |
+| `--codex-login`, `--codex-device-login` | [x] | Accounts section provider picker: ChatGPT / Codex (browser, link, device code) |
+| `--claude-login` | [x] | Accounts section: Claude |
+| `--antigravity-login` | [x] | Accounts section: Antigravity (real-exe URL capture test passes) |
+| `--google-ultra-login` | [x] | Accounts section: Google AI Ultra |
+| `--xai-login` | [x] | Accounts section: xAI / Grok Build |
+| `--copilot-login` | [x] | Accounts section: GitHub Copilot (device code is forced) |
+| `--kimi-login`, `--kimi-ai-login` | [x] | Accounts section: Kimi, Kimi.ai |
+| `--devin-login` | [x] | Accounts section: Devin |
+| `--meta-login` | [x] | Accounts section: Meta AI |
 | `--no-browser` | [x] | "Lấy link" and "Mã thiết bị" methods |
-| `--login-proxy <url>` | [x] | card 2 login-proxy field (sent as `proxy_url` to the management API) |
-| `--vertex-import <file>`, `--vertex-import-prefix` | [x] | card 2 Vertex import: file picker, prefix, location. The key is passed through a private temp file that is deleted after use, and never logged. |
-| `--local-model` | [x] | card 1 checkbox (stored in `usage-data/gui-settings.json`) |
+| `--login-proxy <url>` | [x] | Accounts section login-proxy field (sent as `proxy_url` to the management API) |
+| `--vertex-import <file>`, `--vertex-import-prefix` | [x] | Accounts section Vertex import: file picker, prefix, location. The key is passed through a private temp file that is deleted after use, and never logged. |
+| `--local-model` | [x] | Overview section checkbox (stored in `usage-data/gui-settings.json`) |
 | `--siwc-bind` | N/A | Sign-in-with-ChatGPT binding is an advanced Codex flow with its own session API; out of scope for a single-user desktop GUI |
 | `--discover`, `--discover-json`, `--discover-service-type` | N/A | one-shot LAN gateway discovery diagnostic |
 | `--password`, `--home-jwt`, `--home-disable-cluster-discovery` | N/A | CLIProxyAPIHome control plane (multi-node cluster) |
@@ -40,23 +40,23 @@ the GUI falls back to the CLI flags and to direct, backed-up file edits.
 
 | Route | Status | GUI |
 | --- | --- | --- |
-| `POST /oauth/auth-url` (`is_webui: true`), `GET /oauth/status`, `DELETE /oauth/session` | [x] | card 2 login while the proxy runs, with status polling and cancel |
+| `POST /oauth/auth-url` (`is_webui: true`), `GET /oauth/status`, `DELETE /oauth/session` | [x] | Accounts section login while the proxy runs, with status polling and cancel |
 | `POST /oauth/import?provider=vertex` | [x] | Vertex import while the proxy runs (multipart) |
-| `GET /credentials` | [x] | card 2 live list: status, quota, cooldown, plan |
+| `GET /credentials` | [x] | Accounts section live list: status, quota, cooldown, plan |
 | `PATCH /credentials/status` | [x] | enable/disable (the auth file is edited when the proxy is stopped) |
 | `DELETE /credentials?name=` | [x] | delete (the file is deleted when the proxy is stopped) |
 | `GET /credentials/models` | [x] | "Models" button per account |
 | `POST /credentials/refresh` | [x] | "Làm mới" per account |
 | `POST /credentials/verify` | [x] | "Kiểm tra" per account |
-| `PUT/DELETE /config/*path` | [x] | cards 7 and 8 write single paths |
+| `PUT/DELETE /config/*path` | [x] | API keys section and 8 write single paths |
 | `GET/PUT /config.yaml` | [x] | raw YAML editor save and restore |
-| `GET /observability/logs` | [x] | card 9 "Xem log proxy" (needs logging-to-file, toggle in card 8) |
-| `GET /observability/logs/errors`, `/errors/:name` | [x] | card 9 request error logs list and viewer |
-| `POST /routing/cooldown/reset` | [x] | card 9 "Reset cooldown / quota" |
-| `GET /routing/model-definitions/:channel` | [x] | card 9 "Model theo provider" |
-| `POST /models/refresh` | [x] | card 9 "Làm mới catalog model" |
-| `GET /plugins`, `GET /plugins/:id/quota?auth_index=` | [x] | card 9 plugin list; "Quota" button on accounts that have a quota plugin |
-| `GET /server/latest-version` | [x] | card 9 "Phiên bản mới nhất" |
+| `GET /observability/logs` | [x] | Tools section "Xem log proxy" (needs logging-to-file, toggle in Config section (advanced)) |
+| `GET /observability/logs/errors`, `/errors/:name` | [x] | Tools section request error logs list and viewer |
+| `POST /routing/cooldown/reset` | [x] | Tools section "Reset cooldown / quota" |
+| `GET /routing/model-definitions/:channel` | [x] | Tools section "Model theo provider" |
+| `POST /models/refresh` | [x] | Tools section "Làm mới catalog model" |
+| `GET /plugins`, `GET /plugins/:id/quota?auth_index=` | [x] | Tools section plugin list; "Quota" button on accounts that have a quota plugin |
+| `GET /server/latest-version` | [x] | Tools section "Phiên bản mới nhất" |
 | `GET /observability/usage/queue` | [x] | usage collector |
 | `DELETE /observability/logs`, `/logs/errors` | N/A | deleting the proxy's log files is left to the upstream panel; the GUI only reads them |
 | `GET /observability/logs/requests/:id` | N/A | needs a request id that the usage records do not carry |
@@ -71,20 +71,20 @@ the GUI falls back to the CLI flags and to direct, backed-up file edits.
 
 | Section | Status | GUI |
 | --- | --- | --- |
-| `server.host/port` | [x] | card 3 (key-preserving edit; a regression test proves provider sections survive) |
-| `management.secret-key` | [x] | card 3 (an existing bcrypt hash is kept unless a new secret is typed) |
-| `management.allow-remote` | [x] | card 8 toggle |
-| `access.api-keys` | [x] | card 3 edits the first key; extra keys are kept |
-| `routing.strategy/session-affinity/retry.request-retry` | [x] | card 3 |
-| `routing.retry.max-retry-credentials/max-retry-interval`, `routing.cooldown.disable-cooling`, `routing.force-model-prefix` | [x] | card 8 |
-| `requests.proxy-url` | [x] | card 8 (empty deletes the key) |
-| `api-keys.gemini/claude/codex/vertex/xai/meta/interactions` | [x] | card 7: list (masked keys), add, remove |
-| `api-keys.openai-compatibility` | [x] | card 7: name, base-url, keys, models with aliases, excluded models, prefix, proxy, enable/disable |
-| `oauth.auth-dir` | [x] | card 3 |
-| `oauth.model-alias.<channel>` | [x] | card 8 alias editor (`model=alias` per line) |
-| `oauth.excluded-models.<channel>` | [x] | card 8 excluded-models editor |
-| `observability.logs.debug/logging-to-file/request-log` | [x] | card 8 toggles |
-| `observability.usage.usage-statistics-enabled` | [x] | card 8 toggle (card 3 save always keeps it on for the dashboard) |
+| `server.host/port` | [x] | Config section (key-preserving edit; a regression test proves provider sections survive) |
+| `management.secret-key` | [x] | Config section (an existing bcrypt hash is kept unless a new secret is typed) |
+| `management.allow-remote` | [x] | Config section (advanced) toggle |
+| `access.api-keys` | [x] | Config section edits the first key; extra keys are kept |
+| `routing.strategy/session-affinity/retry.request-retry` | [x] | Config section |
+| `routing.retry.max-retry-credentials/max-retry-interval`, `routing.cooldown.disable-cooling`, `routing.force-model-prefix` | [x] | Config section (advanced) |
+| `requests.proxy-url` | [x] | Config section (advanced) (empty deletes the key) |
+| `api-keys.gemini/claude/codex/vertex/xai/meta/interactions` | [x] | API keys section: list (masked keys), add, remove |
+| `api-keys.openai-compatibility` | [x] | API keys section: name, base-url, keys, models with aliases, excluded models, prefix, proxy, enable/disable |
+| `oauth.auth-dir` | [x] | Config section |
+| `oauth.model-alias.<channel>` | [x] | Config section (advanced) alias editor (`model=alias` per line) |
+| `oauth.excluded-models.<channel>` | [x] | Config section (advanced) excluded-models editor |
+| `observability.logs.debug/logging-to-file/request-log` | [x] | Config section (advanced) toggles |
+| `observability.usage.usage-statistics-enabled` | [x] | Config section (advanced) toggle (Config section save always keeps it on for the dashboard) |
 | `server.tls`, `kv-store`, `discovery`, `client`, `upstream`, `oauth.settings`, `oauth.providers`, `multimedia`, `models`, `plugins`, `observability.pprof` | [x] | raw YAML editor: validation, backup (10 kept) and restore |
 | `credentials` (concurrency) | N/A | CLIProxyAPIHome mode only (still editable in the raw editor) |
 
@@ -92,17 +92,17 @@ the GUI falls back to the CLI flags and to direct, backed-up file edits.
 
 | Feature | Status | GUI |
 | --- | --- | --- |
-| One-click start/stop/restart | [x] | card 1 |
-| Graphical configuration | [x] | cards 3, 7 and 8 |
+| One-click start/stop/restart | [x] | Overview section |
+| Graphical configuration | [x] | Config section, 7 and 8 |
 | Tray integration | [x] | desktop app |
-| Multiple accounts per provider, round-robin | [x] | card 2 plus the card 3 strategy |
-| OpenAI-compatible upstreams (OpenRouter...) | [x] | card 7 |
+| Multiple accounts per provider, round-robin | [x] | Accounts section plus the Config section strategy |
+| OpenAI-compatible upstreams (OpenRouter...) | [x] | API keys section |
 | Usage statistics per provider | [x] | `/usage`: "Theo provider" ranking and a provider filter (local and cloud) |
 | Quota signals and retry time (Codex, Antigravity, Gemini, Claude...) | [x] | `/usage` account cards; the cloud sanitizer accepts `nextRetryAfter` |
-| Client setup: Codex CLI | [x] | card 4 (status now checks the configured port, not a hard-coded 8317) |
-| Client setup: Claude Code | [x] | card 4 (`~/.claude/settings.json` env, other settings kept, backup) |
-| Client setup: Gemini CLI | [x] | card 4 (`~/.gemini/.env`, backup) |
-| Automatic updates | N/A | the GUI never downloads binaries; card 9 shows the latest version |
+| Client setup: Codex CLI | [x] | Clients section (status now checks the configured port, not a hard-coded 8317) |
+| Client setup: Claude Code | [x] | Clients section (`~/.claude/settings.json` env, other settings kept, backup) |
+| Client setup: Gemini CLI | [x] | Clients section (`~/.gemini/.env`, backup) |
+| Automatic updates | N/A | the GUI never downloads binaries; Tools section shows the latest version |
 
 ## Known limits
 - The built-in YAML parser (`gui/yaml-lite.mjs`) rejects anchors/aliases, tags and multi-document

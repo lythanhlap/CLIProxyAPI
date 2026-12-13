@@ -27,7 +27,7 @@ Dashboard trên cloud để **theo dõi lượng token, request và tình trạn
  │        ▲  usage queue         │  ── đẩy số liệu ─────▶ │  /        landing        │
  │        │                      │     mỗi 10 giây        │  /login   đăng nhập      │
  │ GUI local (app / web :8318)   │                        │  /usage   dashboard      │
- │  mục 6 "Đồng bộ lên cloud"    │  ◀── lấy lệnh (nếu bật)│  hàng đợi lệnh + nhật ký │
+ │  mục "Đồng bộ cloud"          │  ◀── lấy lệnh (nếu bật)│  hàng đợi lệnh + nhật ký │
  └───────────────────────────────┘                        └──────────────────────────┘
 ```
 
@@ -69,7 +69,7 @@ Gói **free**: server ngủ sau ~15 phút không truy cập (lần mở đầu c
 ADMIN_PASSWORD='mat-khau-dai-10+' SYNC_TOKEN='token-it-nhat-24-ky-tu-abcdef' PORT=8320 node server.mjs
 ```
 
-Mở http://127.0.0.1:8320, đăng nhập `admin`. Trong mục 6 của GUI local dùng URL `http://127.0.0.1:8320` và token trên (http chỉ được phép với localhost).
+Mở http://127.0.0.1:8320, đăng nhập `admin`. Trong mục *Đồng bộ cloud* của GUI local dùng URL `http://127.0.0.1:8320` và token trên (http chỉ được phép với localhost).
 
 ## Biến môi trường
 
@@ -98,7 +98,7 @@ Render tự deploy lại sau mỗi lần push.
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| Dashboard trống | Kiểm tra mục 6 đã bật và "Kiểm tra kết nối" thành công; proxy phải được bật từ GUI và đã có request |
+| Dashboard trống | Kiểm tra mục *Đồng bộ cloud* đã bật và "Kiểm tra kết nối" thành công; proxy phải được bật từ GUI và đã có request |
 | "Máy local chưa đồng bộ trong X phút" | Máy tắt, GUI không chạy, hoặc mất mạng |
 | Kiểm tra kết nối báo 401 | `SYNC_TOKEN` sai, sao chép lại từ Render |
 | Đăng nhập báo bị khoá | Sai mật khẩu 5 lần, chờ 15 phút |

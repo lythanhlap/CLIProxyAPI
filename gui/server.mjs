@@ -337,6 +337,7 @@ function startProxy() {
   });
   proxyProc = proc;
   proxyStartedAt = new Date().toISOString();
+  if (!readGuiSettings().proxyEverStarted) writeGuiSettings({ proxyEverStarted: true });
   addLog("GUI", `Khởi động CLIProxyAPI (PID: ${proc.pid})`);
 
   proc.stdout.on("data", (d) => addLog("PROXY", d.toString()));
@@ -560,7 +561,7 @@ async function importVertex({ contentBase64, prefix = "", location = "" }) {
 
 function clientKey() {
   const key = parseSimpleConfig().apiKey;
-  if (!key) throw new Error("Chưa có API key trong config.yaml (mục 3).");
+  if (!key) throw new Error("Chưa có API key trong config.yaml (mục Cấu hình).");
   return key;
 }
 
@@ -605,7 +606,7 @@ model = "${safeModel}"
     fs.writeFileSync(configToml, toml, "utf8");
     addLog("GUI", `Đã ghi cấu hình Codex CLI tại ${configToml}`);
     if (process.env.CLIPROXY_SKIP_SETX === "1" || process.platform !== "win32") {
-      return resolve({ ok: true, configToml, message: "Đã cấu hình Codex CLI. Đặt biến CLIPROXY_API_KEY bằng API key ở mục 3." });
+      return resolve({ ok: true, configToml, message: "Đã cấu hình Codex CLI. Đặt biến CLIPROXY_API_KEY bằng API key ở mục Cấu hình." });
     }
     execFile("setx", ["CLIPROXY_API_KEY", cfg.apiKey], { windowsHide: true }, (err) => {
       if (err) {
@@ -689,9 +690,96 @@ function readGuiSettings() {
 function writeGuiSettings(next) {
   fs.mkdirSync(path.dirname(GUI_SETTINGS_PATH), { recursive: true });
   const cur = readGuiSettings();
-  const out = { ...cur, localModel: Boolean(next.localModel ?? cur.localModel) };
+  const out = { ...cur };
+  // Whitelisted keys only.
+  for (const k of ["localModel", "onboardingDismissed", "proxyEverStarted"]) {
+    if (k in next) out[k] = Boolean(next[k]);
+  }
+  if (typeof next.testRequestOkAt === "string") out.testRequestOkAt = next.testRequestOkAt.slice(0, 40);
   fs.writeFileSync(GUI_SETTINGS_PATH, JSON.stringify(out, null, 2), "utf8");
   return out;
+}
+
+// Shows paths without the Windows user name (screenshots and shared logs stay anonymous).
+function displayPath(p) {
+  const home = os.homedir();
+  const s = String(p || "");
+  return home && s.toLowerCase().startsWith(home.toLowerCase()) ? "%USERPROFILE%" + s.slice(home.length) : s;
+}
+
+// Live state for the first-run onboarding wizard. Cheap: no management API calls except the
+// account count when the proxy is reachable.
+async function onboardingState() {
+  const cfgText = readConfigText();
+  const cfgObj = readConfigObject();
+  const cfg = parseSimpleConfig();
+  const gs = readGuiSettings();
+  const live = managementKey() ? await listAccountsLive() : { live: false, ...listAccounts() };
+  const clients = clientStatus();
+  const usage = usageStore.status();
+  const cloud = cloudSync.status();
+  return {
+    exe: { found: fs.existsSync(EXE_PATH), dir: displayPath(ROOT_DIR), file: path.basename(EXE_PATH) },
+    config: { exists: Boolean(cfgText), parses: Boolean(cfgObj), hasApiKey: Boolean(cfg.apiKey), path: displayPath(CONFIG_PATH) },
+    accounts: { count: live.accounts.length, live: live.live },
+    proxy: { running: Boolean(proxyProc), everStarted: Boolean(gs.proxyEverStarted || proxyProc), port: cfg.port },
+    clients: { codex: clients.codex.configuredForProxy, claude: clients.claude.configured, gemini: clients.gemini.configured },
+    testRequest: { done: Boolean(gs.testRequestOkAt), at: gs.testRequestOkAt || "" },
+    usage: { records: Number(usage.storedRecords || 0) },
+    cloud: { enabled: Boolean(cloud.enabled) },
+    endpoint: `http://127.0.0.1:${cfg.port}/v1`,
+    apiKeyMasked: P.maskKey(cfg.apiKey),
+    dismissed: Boolean(gs.onboardingDismissed),
+  };
+}
+
+// Sends one minimal chat request through the local proxy with the client API key, using the
+// requested model when it is listed, else the first listed model. The key is never returned.
+async function sendTestRequest(requested) {
+  const cfg = parseSimpleConfig();
+  if (!cfg.apiKey) throw new Error("Chưa có API key client trong config.yaml.");
+  const list = await fetchModels();
+  if (!list.ok) throw new Error("Proxy chưa chạy hoặc chưa sẵn sàng — hãy bật proxy trước.");
+  if (!list.models.length) throw new Error("Proxy chưa có model nào — hãy thêm ít nhất 1 tài khoản.");
+  const model = list.models.includes(requested) ? requested : list.models[0];
+  const started = Date.now();
+  let res;
+  try {
+    res = await fetch(`http://127.0.0.1:${cfg.port}/v1/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages: [{ role: "user", content: "Reply with exactly one word: OK" }], max_tokens: 16, stream: false }),
+      signal: AbortSignal.timeout(120000),
+    });
+  } catch (err) {
+    throw new Error(`Không gửi được request thử: ${err.message}`);
+  }
+  const text = await res.text();
+  const scrub = (s) => String(s || "").split(cfg.apiKey).join("***").slice(0, 300);
+  let data = {};
+  try {
+    data = JSON.parse(text);
+  } catch {
+    // non-JSON error body
+  }
+  const latencyMs = Date.now() - started;
+  if (!res.ok) {
+    const msg = data?.error?.message || data?.error || text;
+    addLog("GUI", `Request thử (${model}) lỗi HTTP ${res.status}`);
+    throw new Error(`Proxy trả lỗi ${res.status} với model ${model}: ${scrub(typeof msg === "string" ? msg : JSON.stringify(msg))}`);
+  }
+  const u = data.usage || {};
+  const usage = {
+    in: Number(u.prompt_tokens || u.input_tokens || 0),
+    out: Number(u.completion_tokens || u.output_tokens || 0),
+    total: Number(u.total_tokens || 0) || Number(u.prompt_tokens || 0) + Number(u.completion_tokens || 0),
+  };
+  const reply = scrub(data.choices?.[0]?.message?.content ?? "").slice(0, 200);
+  writeGuiSettings({ testRequestOkAt: new Date().toISOString() });
+  addLog("GUI", `Request thử thành công: ${model}, ${usage.total} token, ${latencyMs} ms`);
+  // Pull the new usage record into the dashboard right away (best effort).
+  setTimeout(() => usageStore.poll().catch(() => {}), 1000).unref?.();
+  return { ok: true, model, status: res.status, latencyMs, usage, reply };
 }
 
 function fetchModels() {
@@ -961,10 +1049,10 @@ const server = http.createServer(async (req, res) => {
         managementAvailable: Boolean(managementKey()),
         login: loginInfo,
         config: cfg,
-        authDirResolved: dir,
+        authDirResolved: displayPath(dir),
         accounts,
-        codexCli: getCodexCliStatus(),
-        clients: clientStatus(),
+        codexCli: { ...getCodexCliStatus(), configToml: displayPath(getCodexCliStatus().configToml) },
+        clients: Object.fromEntries(Object.entries(clientStatus()).map(([k, v]) => [k, { ...v, file: displayPath(v.file), configToml: v.configToml && displayPath(v.configToml) }])),
         guiSettings: readGuiSettings(),
         logs,
       });
@@ -1021,7 +1109,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && url.pathname === "/api/accounts") {
-      return sendJson(res, 200, await listAccountsLive());
+      const acc = await listAccountsLive();
+      return sendJson(res, 200, { ...acc, dir: displayPath(acc.dir) });
     }
 
     if (req.method === "POST" && url.pathname === "/api/accounts/delete") {
@@ -1080,7 +1169,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && url.pathname === "/api/config/raw") {
-      return sendJson(res, 200, { text: readConfigText(), path: CONFIG_PATH, backups: P.listBackups(CONFIG_PATH) });
+      return sendJson(res, 200, { text: readConfigText(), path: displayPath(CONFIG_PATH), backups: P.listBackups(CONFIG_PATH) });
     }
 
     if (req.method === "POST" && url.pathname === "/api/config/validate") {
@@ -1125,6 +1214,18 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/api/codex-cli/configure") {
       return handle(() => configureCodexCli(body.model));
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/onboarding") {
+      return sendJson(res, 200, await onboardingState());
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/onboarding") {
+      return handle(() => ({ ok: true, dismissed: writeGuiSettings({ onboardingDismissed: Boolean(body.dismissed) }).onboardingDismissed }));
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/test-request") {
+      return handle(() => sendTestRequest(String(body.model || "")));
     }
 
     if (req.method === "GET" && url.pathname === "/api/models") {

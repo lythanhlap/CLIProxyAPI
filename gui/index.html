@@ -34,6 +34,69 @@
     .src-USAGE { color: var(--series-3); }
     .src-CLOUD { color: #a78bfa; }
     .stack { display: flex; flex-direction: column; gap: 18px; }
+    /* Views (hash-addressed sections) */
+    .view[hidden] { display: none; }
+    /* Status strip */
+    .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .tile { display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); text-decoration: none; color: var(--text); min-width: 0; transition: border-color 0.15s; }
+    .tile:hover { border-color: var(--border-strong); }
+    .tile .k { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
+    .tile .v { font-size: 20px; font-weight: 720; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 8px; min-height: 30px; }
+    .tile .s { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 900px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 1200px) { .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .settings-grid > :last-child { grid-column: span 2; } }
+    .settings-grid input[type=text], .settings-grid input[type=number], .settings-grid select, .settings-grid textarea { width: 100%; }
+    .recent-logs { font-family: var(--mono); font-size: 12px; line-height: 1.6; max-height: 190px; overflow: hidden; }
+    .badge { white-space: nowrap; }
+    /* Quick start */
+    .qs-progress { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; margin-bottom: 14px; }
+    .qs-progress i { display: block; height: 100%; width: 0; background: var(--good); border-radius: 3px; transition: width 0.3s; }
+    .qs-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 1200px) { .qs-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .qs-list button { width: 100%; justify-content: flex-start; text-align: left; gap: 10px; padding: 10px 12px; background: var(--surface-2); border-color: var(--border); font-weight: 600; }
+    .qs-list button.done { color: var(--text-2); }
+    .qs-list button.next { border-color: var(--accent); background: var(--accent-soft); }
+    .qs-num { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; background: var(--surface-3); color: var(--text-2); }
+    .done .qs-num, .wiz-steps .done .qs-num { background: var(--good); color: #fff; }
+    .qs-num svg { width: 13px; height: 13px; }
+    /* Client tiles */
+    .clients-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 1200px) { .clients-grid { grid-template-columns: 1fr; } }
+    .clients-grid .client-row { border: 1px solid var(--border) !important; border-radius: 12px; padding: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
+    .clients-grid .client-act { flex-wrap: wrap; margin-top: auto; }
+    .clients-grid .client-act .muted { flex-basis: 100%; }
+    /* Wizard */
+    .wizard { width: min(980px, 100%); max-height: min(720px, calc(100vh - 40px)); padding: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr); overflow: hidden; box-shadow: var(--shadow-pop); }
+    .wiz-side { background: var(--surface-2); border-right: 1px solid var(--border); padding: 20px 14px; overflow-y: auto; }
+    .wiz-brand { padding: 0 8px 14px; }
+    .wiz-brand b { display: block; font-size: 15px; }
+    .wiz-brand span { font-size: 12px; color: var(--text-3); }
+    .wiz-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+    .wiz-steps button { width: 100%; justify-content: flex-start; text-align: left; gap: 10px; background: transparent; border-color: transparent; color: var(--text-2); padding: 8px 10px; font-weight: 600; }
+    .wiz-steps button:hover { background: var(--surface-3); color: var(--text); }
+    .wiz-steps button.current { background: var(--accent-soft); color: var(--text); }
+    .wiz-steps button.current .qs-num { background: var(--accent); color: #fff; }
+    .wiz-steps .opt { margin-left: auto; font-size: 11px; color: var(--text-3); font-weight: 500; }
+    .wiz-main { display: flex; flex-direction: column; min-width: 0; padding: 22px 26px; overflow-y: auto; }
+    .wiz-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .wiz-head h2 { font-size: 20px; margin: 2px 0 0; }
+    .wiz-kicker { font-size: 12px; font-weight: 650; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+    .wiz-check { margin: 16px 0; display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 11px; font-size: 13px; font-weight: 600; border: 1px solid var(--border); background: var(--surface-2); }
+    .wiz-check.ok { background: var(--good-soft); border-color: rgba(10, 172, 35, 0.35); color: var(--good-text); }
+    .wiz-check.wait { color: var(--text-2); }
+    .wiz-check svg { width: 16px; height: 16px; flex: none; }
+    .wiz-body svg, .empty-state svg { max-width: 22px; max-height: 22px; }
+    .wiz-check .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--accent); animation: spin 0.9s linear infinite; flex: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .wiz-body { flex: 1; font-size: 13.5px; color: var(--text-2); display: flex; flex-direction: column; gap: 12px; }
+    .wiz-body p { margin: 0; }
+    .wiz-body b { color: var(--text); }
+    .wiz-body .box { border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px; background: var(--surface-2); }
+    .wiz-body .copy { display: flex; gap: 8px; align-items: center; }
+    .wiz-body .copy code { flex: 1; padding: 8px 10px; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wiz-body .result { font-size: 13px; }
+    .wiz-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+    @media (max-width: 760px) { .wizard { grid-template-columns: 1fr; } .wiz-side { display: none; } }
     .login-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
     .login-bar .field { min-width: 170px; }
     .login-bar .field.grow { flex: 1; min-width: 220px; }
@@ -47,7 +110,7 @@
     .detail-box { position: relative; margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
     .detail-box pre { white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow: auto; font-family: var(--mono); font-size: 12px; margin: 8px 0 0; }
     .detail-box .close { position: absolute; top: 8px; right: 8px; }
-    .bad-text { color: var(--critical); }
+    .bad-text { color: var(--critical-text); }
     .good-text { color: var(--good-text); }
     .secret { display: flex; gap: 6px; }
     .secret input { flex: 1; min-width: 0; }
@@ -58,7 +121,7 @@
     .client-act input { flex: 1; }
     .form-grid.three { grid-template-columns: 1fr 1fr 1fr; }
     .form-grid.three .field.full { grid-column: span 3; }
-    .settings-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-bottom: 8px; }
+    .settings-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-bottom: 8px; }
     .settings-grid h3 { margin: 0 0 8px; font-size: 13.5px; }
     .settings-grid .field { margin-bottom: 8px; }
     @media (max-width: 900px) { .settings-grid, .form-grid.three { grid-template-columns: 1fr; } .form-grid.three .field.full { grid-column: span 1; } }
@@ -72,13 +135,14 @@
 <body data-page="control">
   <div class="shell">
   <aside id="sidebar"></aside>
-  <main class="main">
+  <main class="main" id="main">
     <div class="topbar">
       <div>
-        <h1>Điều khiển proxy</h1>
-        <p>Quản lý tài khoản mọi provider (ChatGPT/Codex, Claude, Antigravity, Gemini, Copilot...), API key, cấu hình và kết nối client</p>
+        <h1 id="viewTitle">Tổng quan</h1>
+        <p id="viewDesc">Trạng thái proxy, tiến độ thiết lập và thao tác nhanh</p>
       </div>
       <div class="right">
+        <button class="ghost" onclick="openWizard()" title="Mở hướng dẫn thiết lập">Hướng dẫn</button>
         <a class="btn" href="/usage">Xem usage →</a>
         <div id="statusBadge" class="badge offline">
           <span class="dot"></span>
@@ -87,12 +151,36 @@
       </div>
     </div>
 
-    <div class="grid">
+    <div class="strip" id="statusStrip" aria-label="Tóm tắt trạng thái">
+      <a class="tile" href="#overview">
+        <span class="k">Proxy</span>
+        <span class="v" id="stProxy"><span class="skel" style="width:90px;height:20px"></span></span>
+        <span class="s" id="stProxySub">&nbsp;</span>
+      </a>
+      <a class="tile" href="#accounts">
+        <span class="k">Tài khoản</span>
+        <span class="v" id="stAcc"><span class="skel" style="width:60px;height:20px"></span></span>
+        <span class="s" id="stAccSub">&nbsp;</span>
+      </a>
+      <a class="tile" href="/usage">
+        <span class="k">Token hôm nay</span>
+        <span class="v" id="stTokens"><span class="skel" style="width:70px;height:20px"></span></span>
+        <span class="s" id="stTokensSub">&nbsp;</span>
+      </a>
+      <a class="tile" href="#clients">
+        <span class="k">Client đã kết nối</span>
+        <span class="v" id="stClients"><span class="skel" style="width:40px;height:20px"></span></span>
+        <span class="s" id="stClientsSub">&nbsp;</span>
+      </a>
+    </div>
+
+    <section class="view" data-view="overview" data-title="Tổng quan" data-desc="Trạng thái proxy, tiến độ thiết lập và thao tác nhanh" hidden>
+      <div class="grid">
       <!-- Proxy Control -->
       <div class="card col-12">
         <div class="card-header">
           <div>
-            <h2><span class="step">1</span>Điều khiển Proxy Server</h2>
+            <h2>Điều khiển Proxy Server</h2>
             <div class="muted" id="proxyMeta">Địa chỉ: http://127.0.0.1:8317</div>
           </div>
           <div class="btn-row">
@@ -111,11 +199,35 @@
         <div id="modelsList" class="models-list"></div>
       </div>
 
+      <!-- Quick start checklist (mirrors the onboarding wizard) -->
+      <div class="card col-12" id="cardQuick">
+        <div class="card-header">
+          <div>
+            <h2>Bắt đầu nhanh <small id="qsCount"></small></h2>
+            <div class="card-sub">Các bước tự chuyển sang ✓ khi hoàn tất. Bấm một bước để mở hướng dẫn chi tiết.</div>
+          </div>
+          <button class="primary sm" onclick="openWizard()">Mở hướng dẫn</button>
+        </div>
+        <div class="qs-progress"><i id="qsBar"></i></div>
+        <ol class="qs-list" id="qsList"></ol>
+      </div>
+      <div class="card col-12">
+        <div class="card-header">
+          <h2>Hoạt động gần đây</h2>
+          <a class="btn sm" href="#logs">Xem toàn bộ nhật ký →</a>
+        </div>
+        <div class="recent-logs" id="recentLogs"><span class="skel" style="width:60%"></span></div>
+      </div>
+      </div>
+    </section>
+
+    <section class="view" data-view="accounts" data-title="Tài khoản" data-desc="Đăng nhập và quản lý tài khoản OAuth của mọi provider" hidden>
+      <div class="grid">
       <!-- Accounts -->
       <div class="card col-12" id="cardAccounts">
         <div class="card-header">
           <div>
-            <h2><span class="step">2</span>Tài khoản OAuth (mọi provider) <small>(<span id="accCount">0</span>)</small></h2>
+            <h2>Tài khoản OAuth (mọi provider) <small>(<span id="accCount">0</span>)</small></h2>
             <div class="muted" id="authDirText">Thư mục token: ~/.cli-proxy-api</div>
           </div>
           <span id="accSource" class="pill neutral">đọc từ file</span>
@@ -205,10 +317,92 @@
         <div id="accDetail" class="detail-box" style="display:none;"></div>
       </div>
 
-      <!-- Config + clients -->
-      <div class="card col-6">
+      </div>
+    </section>
+
+    <section class="view" data-view="apikeys" data-title="Provider dùng API key" data-desc="Gemini, Claude, Codex, Vertex, xAI, Meta, OpenAI-compatible" hidden>
+      <div class="grid">
+      <!-- API-key providers -->
+      <div class="card col-12" id="cardApiKeys">
         <div class="card-header">
-          <h2><span class="step">3</span>Cấu hình xoay vòng &amp; Proxy</h2>
+          <div>
+            <h2>Provider dùng API key <small>(<span id="akCount">0</span>)</small></h2>
+            <div class="muted">Gemini, Claude, Codex, Vertex, xAI, Meta, OpenAI-compatible (OpenRouter...). Key luôn được che khi hiển thị.</div>
+          </div>
+          <button class="sm" onclick="loadApiKeys()">↻ Tải lại</button>
+        </div>
+        <div class="tbl-scroll">
+        <table>
+          <thead><tr><th>Loại</th><th>Tên nhóm</th><th>Base URL</th><th>Key</th><th>Model</th><th>Trạng thái</th><th style="text-align:right;">Thao tác</th></tr></thead>
+          <tbody id="akBody"><tr><td colspan="7" class="muted">Chưa có provider API key nào.</td></tr></tbody>
+        </table>
+        </div>
+        <details class="sub" id="akAdd">
+          <summary>+ Thêm provider API key</summary>
+          <div class="form-grid three" style="margin-top:10px;">
+            <div class="field"><label for="akType">Loại</label><select id="akType"></select></div>
+            <div class="field"><label for="akName">Tên nhóm</label><input id="akName" type="text" placeholder="vd: openrouter" /></div>
+            <div class="field"><label for="akPrefix">Prefix (tuỳ chọn)</label><input id="akPrefix" type="text" placeholder="vd: or" /></div>
+            <div class="field full"><label for="akBaseUrl">Base URL (bắt buộc với OpenAI-compatible)</label><input id="akBaseUrl" type="text" placeholder="https://openrouter.ai/api/v1" /></div>
+            <div class="field full"><label for="akKeys">API key (mỗi dòng 1 key)</label><textarea id="akKeys" rows="2" placeholder="sk-..." autocomplete="off" spellcheck="false"></textarea></div>
+            <div class="field"><label for="akModels">Model (mỗi dòng: tên hoặc tên=alias)</label><textarea id="akModels" rows="3" placeholder="moonshotai/kimi-k2=kimi-k2" spellcheck="false"></textarea></div>
+            <div class="field"><label for="akExcluded">Model loại trừ (mỗi dòng 1, hỗ trợ *)</label><textarea id="akExcluded" rows="3" placeholder="*-preview" spellcheck="false"></textarea></div>
+            <div class="field"><label for="akProxy">Proxy riêng (tuỳ chọn)</label><input id="akProxy" type="text" placeholder="socks5://… hoặc direct" /></div>
+          </div>
+          <div class="btn-row" style="margin-top:10px;"><button class="primary sm" onclick="addApiKey()">💾 Thêm vào config</button><span class="muted" id="akMsg"></span></div>
+        </details>
+      </div>
+
+      </div>
+    </section>
+
+    <section class="view" data-view="clients" data-title="Kết nối client" data-desc="Trỏ Codex CLI, Claude Code, Gemini CLI về proxy chỉ với 1 click" hidden>
+      <div class="grid">
+      <div class="card col-12">
+        <div class="card-header">
+          <h2>Kết nối client (1 click)</h2>
+        </div>
+        <div class="clients-grid">
+        <div class="client-row">
+          <div class="client-head"><b>Codex CLI</b><span id="codexStatusPill" class="pill warn">Chưa cấu hình</span></div>
+          <div class="muted" id="codexPathText"></div>
+          <div class="client-act">
+            <input id="codexModel" type="text" value="gpt-5-codex" title="Model mặc định (bấm chip model ở mục Tổng quan → Kiểm tra Models)" />
+            <button class="primary sm" onclick="configureClient('codex')">⚡ Cấu hình Codex CLI</button>
+          </div>
+        </div>
+        <div class="client-row">
+          <div class="client-head"><b>Claude Code</b><span id="claudeStatusPill" class="pill warn">Chưa cấu hình</span></div>
+          <div class="muted" id="claudePathText"></div>
+          <div class="client-act"><span class="muted">Ghi ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN vào settings.json (giữ các thiết lập khác)</span><button class="primary sm" onclick="configureClient('claude')">⚡ Cấu hình Claude Code</button></div>
+        </div>
+        <div class="client-row">
+          <div class="client-head"><b>Gemini CLI</b><span id="geminiStatusPill" class="pill warn">Chưa cấu hình</span></div>
+          <div class="muted" id="geminiPathText"></div>
+          <div class="client-act"><span class="muted">Ghi GOOGLE_GEMINI_BASE_URL + GEMINI_API_KEY vào ~/.gemini/.env</span><button class="primary sm" onclick="configureClient('gemini')">⚡ Cấu hình Gemini CLI</button></div>
+        </div>
+        </div>
+        <div class="muted" style="margin-top:8px;">File cũ luôn được sao lưu (<code>.bak-…</code>) trước khi ghi. Mở terminal mới sau khi cấu hình.</div>
+      </div>
+
+      <div class="card col-12">
+        <div class="card-header">
+          <div><h2>Client khác (chuẩn OpenAI)</h2><div class="card-sub">Cursor, Cline, Continue, script… — dùng endpoint và API key client bên dưới.</div></div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Base URL</label><div class="secret"><input type="text" id="otherEndpoint" readonly /><button class="sm" onclick="wizCopy($(&quot;otherEndpoint&quot;).value, &quot;Đã copy endpoint&quot;)">Copy</button></div></div>
+          <div class="field"><label>API key</label><div class="secret"><input type="text" id="otherKey" readonly /><button class="sm" onclick="wizCopyKey()">Copy</button></div></div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="view" data-view="config" data-title="Cấu hình" data-desc="Cấu hình cơ bản, nâng cao và trình sửa config.yaml" hidden>
+      <div class="grid">
+      <!-- Config + clients -->
+      <div class="card col-12">
+        <div class="card-header">
+          <h2>Cấu hình xoay vòng &amp; Proxy</h2>
           <button class="primary sm" onclick="saveConfig()">💾 Lưu config.yaml</button>
         </div>
         <div class="form-grid">
@@ -250,115 +444,11 @@
         <div class="muted" style="margin-top:8px;">Chỉ các khoá trên được cập nhật; các mục khác của config.yaml (provider API key, alias...) được giữ nguyên và tự sao lưu trước khi ghi.</div>
       </div>
 
-      <div class="card col-6">
-        <div class="card-header">
-          <h2><span class="step">4</span>Kết nối client (1 click)</h2>
-        </div>
-        <div class="client-row">
-          <div class="client-head"><b>Codex CLI</b><span id="codexStatusPill" class="pill warn">Chưa cấu hình</span></div>
-          <div class="muted" id="codexPathText"></div>
-          <div class="client-act">
-            <input id="codexModel" type="text" value="gpt-5-codex" title="Model mặc định (bấm chip model ở mục 1 để chọn nhanh)" />
-            <button class="primary sm" onclick="configureClient('codex')">⚡ Cấu hình Codex CLI</button>
-          </div>
-        </div>
-        <div class="client-row">
-          <div class="client-head"><b>Claude Code</b><span id="claudeStatusPill" class="pill warn">Chưa cấu hình</span></div>
-          <div class="muted" id="claudePathText"></div>
-          <div class="client-act"><span class="muted">Ghi ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN vào settings.json (giữ các thiết lập khác)</span><button class="primary sm" onclick="configureClient('claude')">⚡ Cấu hình Claude Code</button></div>
-        </div>
-        <div class="client-row">
-          <div class="client-head"><b>Gemini CLI</b><span id="geminiStatusPill" class="pill warn">Chưa cấu hình</span></div>
-          <div class="muted" id="geminiPathText"></div>
-          <div class="client-act"><span class="muted">Ghi GOOGLE_GEMINI_BASE_URL + GEMINI_API_KEY vào ~/.gemini/.env</span><button class="primary sm" onclick="configureClient('gemini')">⚡ Cấu hình Gemini CLI</button></div>
-        </div>
-        <div class="muted" style="margin-top:8px;">File cũ luôn được sao lưu (<code>.bak-…</code>) trước khi ghi. Mở terminal mới sau khi cấu hình.</div>
-      </div>
-
-      <!-- Logs -->
-      <div class="card col-12">
-        <div class="card-header">
-          <h2><span class="step">5</span>Nhật ký hoạt động trực tiếp</h2>
-          <button class="sm" onclick="callApi('/api/logs/clear')">Xoá log</button>
-        </div>
-        <div id="logBox" class="log-box"></div>
-      </div>
-
-      <!-- Cloud sync -->
-      <div class="card col-12">
-        <div class="card-header">
-          <div>
-            <h2><span class="step">6</span>Đồng bộ lên cloud</h2>
-            <div class="muted">Gửi số liệu usage (không gửi token OAuth, config hay API key) lên dashboard cloud chỉ-xem có đăng nhập. Xem <code>gui/cloud/DEPLOY.md</code>.</div>
-          </div>
-          <span id="cloudPill" class="pill neutral">Đang tắt</span>
-        </div>
-        <div class="form-grid">
-          <div class="field">
-            <label for="cloudUrl">URL dashboard cloud</label>
-            <input id="cloudUrl" type="text" placeholder="https://ten-app.onrender.com" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label for="cloudToken">Token đồng bộ (SYNC_TOKEN)</label>
-            <input id="cloudToken" type="password" placeholder="để trống = giữ token đã lưu" autocomplete="off" />
-          </div>
-          <div class="field full">
-            <label class="checkbox-row">
-              <input id="cloudEnabled" type="checkbox" />
-              <span>Bật đồng bộ tự động (mỗi 10 giây)</span>
-            </label>
-          </div>
-          <div class="field full">
-            <label class="checkbox-row">
-              <input id="cloudRemote" type="checkbox" />
-              <span>Cho phép điều khiển từ xa (bật/tắt/khởi động lại proxy)</span>
-            </label>
-            <div class="muted">Mặc định tắt. Khi bật, dashboard cloud (sau khi nhập lại mật khẩu quản trị) có thể gửi đúng 3 lệnh này; máy local tự lấy lệnh mỗi 10 giây, không mở cổng nào ra Internet.</div>
-          </div>
-        </div>
-        <div class="btn-row" style="margin-top:12px;">
-          <button class="primary sm" onclick="saveCloudSync()">💾 Lưu</button>
-          <button class="sm" onclick="testCloudSync()">🔌 Kiểm tra kết nối</button>
-        </div>
-        <div id="cloudStatus" class="muted" style="margin-top:10px;"></div>
-      </div>
-
-      <!-- API-key providers -->
-      <div class="card col-12" id="cardApiKeys">
-        <div class="card-header">
-          <div>
-            <h2><span class="step">7</span>Provider dùng API key <small>(<span id="akCount">0</span>)</small></h2>
-            <div class="muted">Gemini, Claude, Codex, Vertex, xAI, Meta, OpenAI-compatible (OpenRouter...). Key luôn được che khi hiển thị.</div>
-          </div>
-          <button class="sm" onclick="loadApiKeys()">↻ Tải lại</button>
-        </div>
-        <div class="tbl-scroll">
-        <table>
-          <thead><tr><th>Loại</th><th>Tên nhóm</th><th>Base URL</th><th>Key</th><th>Model</th><th>Trạng thái</th><th style="text-align:right;">Thao tác</th></tr></thead>
-          <tbody id="akBody"><tr><td colspan="7" class="muted">Chưa có provider API key nào.</td></tr></tbody>
-        </table>
-        </div>
-        <details class="sub" id="akAdd">
-          <summary>+ Thêm provider API key</summary>
-          <div class="form-grid three" style="margin-top:10px;">
-            <div class="field"><label for="akType">Loại</label><select id="akType"></select></div>
-            <div class="field"><label for="akName">Tên nhóm</label><input id="akName" type="text" placeholder="vd: openrouter" /></div>
-            <div class="field"><label for="akPrefix">Prefix (tuỳ chọn)</label><input id="akPrefix" type="text" placeholder="vd: or" /></div>
-            <div class="field full"><label for="akBaseUrl">Base URL (bắt buộc với OpenAI-compatible)</label><input id="akBaseUrl" type="text" placeholder="https://openrouter.ai/api/v1" /></div>
-            <div class="field full"><label for="akKeys">API key (mỗi dòng 1 key)</label><textarea id="akKeys" rows="2" placeholder="sk-..." autocomplete="off" spellcheck="false"></textarea></div>
-            <div class="field"><label for="akModels">Model (mỗi dòng: tên hoặc tên=alias)</label><textarea id="akModels" rows="3" placeholder="moonshotai/kimi-k2=kimi-k2" spellcheck="false"></textarea></div>
-            <div class="field"><label for="akExcluded">Model loại trừ (mỗi dòng 1, hỗ trợ *)</label><textarea id="akExcluded" rows="3" placeholder="*-preview" spellcheck="false"></textarea></div>
-            <div class="field"><label for="akProxy">Proxy riêng (tuỳ chọn)</label><input id="akProxy" type="text" placeholder="socks5://… hoặc direct" /></div>
-          </div>
-          <div class="btn-row" style="margin-top:10px;"><button class="primary sm" onclick="addApiKey()">💾 Thêm vào config</button><span class="muted" id="akMsg"></span></div>
-        </details>
-      </div>
-
       <!-- Advanced config -->
       <div class="card col-12" id="cardSettings">
         <div class="card-header">
           <div>
-            <h2><span class="step">8</span>Cấu hình nâng cao</h2>
+            <h2>Cấu hình nâng cao</h2>
             <div class="muted">Ghi qua API quản lý khi proxy đang chạy (proxy tự kiểm tra và nạp lại), nếu không thì sửa config.yaml có sao lưu.</div>
           </div>
           <span id="setVia" class="pill neutral"></span>
@@ -406,11 +496,16 @@
         </details>
       </div>
 
+      </div>
+    </section>
+
+    <section class="view" data-view="tools" data-title="Công cụ" data-desc="Log, model, cooldown, plugin và phiên bản" hidden>
+      <div class="grid">
       <!-- Proxy tools -->
       <div class="card col-12" id="cardTools">
         <div class="card-header">
           <div>
-            <h2><span class="step">9</span>Công cụ proxy</h2>
+            <h2>Công cụ proxy</h2>
             <div class="muted">Cần proxy đang chạy (khởi động bằng GUI).</div>
           </div>
         </div>
@@ -426,15 +521,101 @@
         </div>
         <div id="toolOut" class="detail-box" style="display:none;"></div>
       </div>
-    </div>
+      </div>
+    </section>
+
+    <section class="view" data-view="logs" data-title="Nhật ký" data-desc="Hoạt động trực tiếp của GUI, proxy và đăng nhập" hidden>
+      <div class="grid">
+      <!-- Logs -->
+      <div class="card col-12">
+        <div class="card-header">
+          <h2>Nhật ký hoạt động trực tiếp</h2>
+          <button class="sm" onclick="callApi('/api/logs/clear')">Xoá log</button>
+        </div>
+        <div id="logBox" class="log-box"></div>
+      </div>
+
+      </div>
+    </section>
+
+    <section class="view" data-view="cloud" data-title="Đồng bộ cloud" data-desc="Xem usage từ xa qua dashboard cloud chỉ-xem" hidden>
+      <div class="grid">
+      <!-- Cloud sync -->
+      <div class="card col-12">
+        <div class="card-header">
+          <div>
+            <h2>Đồng bộ lên cloud</h2>
+            <div class="muted">Gửi số liệu usage (không gửi token OAuth, config hay API key) lên dashboard cloud chỉ-xem có đăng nhập. Xem <code>gui/cloud/DEPLOY.md</code>.</div>
+          </div>
+          <span id="cloudPill" class="pill neutral">Đang tắt</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="cloudUrl">URL dashboard cloud</label>
+            <input id="cloudUrl" type="text" placeholder="https://ten-app.onrender.com" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="cloudToken">Token đồng bộ (SYNC_TOKEN)</label>
+            <input id="cloudToken" type="password" placeholder="để trống = giữ token đã lưu" autocomplete="off" />
+          </div>
+          <div class="field full">
+            <label class="checkbox-row">
+              <input id="cloudEnabled" type="checkbox" />
+              <span>Bật đồng bộ tự động (mỗi 10 giây)</span>
+            </label>
+          </div>
+          <div class="field full">
+            <label class="checkbox-row">
+              <input id="cloudRemote" type="checkbox" />
+              <span>Cho phép điều khiển từ xa (bật/tắt/khởi động lại proxy)</span>
+            </label>
+            <div class="muted">Mặc định tắt. Khi bật, dashboard cloud (sau khi nhập lại mật khẩu quản trị) có thể gửi đúng 3 lệnh này; máy local tự lấy lệnh mỗi 10 giây, không mở cổng nào ra Internet.</div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="primary sm" onclick="saveCloudSync()">💾 Lưu</button>
+          <button class="sm" onclick="testCloudSync()">🔌 Kiểm tra kết nối</button>
+        </div>
+        <div id="cloudStatus" class="muted" style="margin-top:10px;"></div>
+      </div>
+
+      </div>
+    </section>
+
   </main>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div class="modal-backdrop" id="wizard" hidden>
+    <div class="wizard card" role="dialog" aria-modal="true" aria-labelledby="wizTitle">
+      <aside class="wiz-side">
+        <div class="wiz-brand"><b>Thiết lập CLIProxy</b><span id="wizProgress">0/8 bước</span></div>
+        <ol class="wiz-steps" id="wizSteps"></ol>
+      </aside>
+      <section class="wiz-main">
+        <div class="wiz-head">
+          <div>
+            <div class="wiz-kicker" id="wizKicker">Bước 1/8</div>
+            <h2 id="wizTitle">…</h2>
+          </div>
+          <button class="ghost icon" onclick="closeWizard()" aria-label="Đóng hướng dẫn">✕</button>
+        </div>
+        <div class="wiz-check" id="wizCheck"></div>
+        <div class="wiz-body" id="wizBody"></div>
+        <div class="wiz-foot">
+          <label class="checkbox-row"><input type="checkbox" id="wizDontShow" /> <span>Không tự mở lại</span></label>
+          <div class="btn-row">
+            <button onclick="wizGo(-1)" id="wizPrev">← Trước</button>
+            <button class="primary" onclick="wizGo(1)" id="wizNext">Tiếp →</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
 
   <script>
     let configInitialized = false;
-    let lastLogCount = 0;
+    let lastLogCount = -1;
     let currentLoginUrl = "";
     let lastStatus = null;
     let providers = { oauth: [], apiKeyTypes: [], channels: [] };
@@ -547,6 +728,7 @@
     async function loadAccounts() {
       try {
         accounts = await (await fetch("/api/accounts")).json();
+        accounts.loaded = true;
         renderAccounts();
       } catch {
         // ignore transient poll error
@@ -575,7 +757,10 @@
       $("accHint").textContent = accounts.live ? "" : "Làm mới / Kiểm tra / Models cần proxy đang chạy.";
       const tbody = $("accountsBody");
       if (!shown.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="muted">Chưa có tài khoản nào. Chọn provider và bấm "+ Đăng nhập".</td></tr>`;
+        tbody.innerHTML = list.length
+          ? `<tr><td colspan="6" class="empty">Không có tài khoản thuộc provider này.</td></tr>`
+          : `<tr><td colspan="6"><div class="empty-state"><span class="ico">${window.ICONS.users}</span><b>Chưa có tài khoản nào</b><span>Chọn provider ở trên rồi bấm “+ Đăng nhập”, hoặc làm theo hướng dẫn từng bước.</span><button class="primary sm" onclick="openWizard(2)">Mở hướng dẫn thêm tài khoản</button></div></td></tr>`;
+        renderStrip();
         return;
       }
       const live = accounts.live;
@@ -600,6 +785,7 @@
           </td>
         </tr>`;
       }).join("");
+      renderStrip();
     }
 
     async function setAccount(name, disabled) {
@@ -862,7 +1048,7 @@
         const files = Array.isArray(d.files) ? d.files : [];
         return showDetail("toolOut", files.length
           ? `<table><thead><tr><th>File</th><th>Kích thước</th><th>Thời gian</th><th></th></tr></thead><tbody>` + files.map((f) => `<tr><td class="mono">${esc(f.name)}</td><td>${esc(Math.round(f.size / 1024))} KB</td><td>${esc(new Date(f.modified * 1000).toLocaleString("vi-VN", { hour12: false }))}</td><td><button class="sm" onclick='viewErrorLog(${jsArg(f.name)})'>Xem</button></td></tr>`).join("") + `</tbody></table>`
-          : `<span class="muted">Chưa có log lỗi request (bật "Ghi log chi tiết request lỗi" ở mục 8).</span>`);
+          : `<span class="muted">Chưa có log lỗi request (bật "Ghi log chi tiết request lỗi" ở mục Cấu hình).</span>`);
       }
       if (tool === "model-defs") {
         const models = Array.isArray(d.models) ? d.models : [];
@@ -871,7 +1057,7 @@
       if (tool === "plugins") {
         const list = Array.isArray(d.plugins) ? d.plugins : Array.isArray(d) ? d : [];
         return showDetail("toolOut", list.length
-          ? `<table><thead><tr><th>Plugin</th><th>Bật</th><th>Đã nạp</th></tr></thead><tbody>` + list.map((p) => `<tr><td class="mono">${esc(p.id)}</td><td>${p.enabled ? "✓" : "—"}</td><td>${p.registered ? "✓" : "—"}</td></tr>`).join("") + `</tbody></table><div class="muted">Quota theo plugin: bấm nút "Quota" ở dòng tài khoản tương ứng (mục 2).</div>`
+          ? `<table><thead><tr><th>Plugin</th><th>Bật</th><th>Đã nạp</th></tr></thead><tbody>` + list.map((p) => `<tr><td class="mono">${esc(p.id)}</td><td>${p.enabled ? "✓" : "—"}</td><td>${p.registered ? "✓" : "—"}</td></tr>`).join("") + `</tbody></table><div class="muted">Quota theo plugin: bấm nút "Quota" ở dòng tài khoản tương ứng (mục Tài khoản).</div>`
           : `<span class="muted">Chưa cài plugin nào.</span>`);
       }
       if (tool === "version") return showDetail("toolOut", `Phiên bản mới nhất trên GitHub: <b>${esc(d["latest-version"] || "?")}</b>`);
@@ -897,7 +1083,7 @@
         $("btnStop").disabled = !running;
         $("btnRestart").disabled = !running;
         const secret = s.config.managementSecret;
-        $("proxyMeta").textContent = `Endpoint: http://127.0.0.1:${s.config.port}/v1  |  Mật khẩu Web Management: ${!secret ? "(đang tắt)" : secret.startsWith("$2") ? "(đã được proxy mã hoá)" : "(đã đặt — xem mục 3)"}`;
+        $("proxyMeta").textContent = `Endpoint: http://127.0.0.1:${s.config.port}/v1  |  Mật khẩu Web Management: ${!secret ? "(đang tắt)" : secret.startsWith("$2") ? "(đã được proxy mã hoá)" : "(đã đặt — xem mục Cấu hình)"}`;
         $("btnMgmt").href = `http://127.0.0.1:${s.config.port}/management.html`;
 
         const L = s.login;
@@ -941,8 +1127,12 @@
             .map((l) => `<div class="log-line"><span class="log-ts">${esc(l.ts)}</span><span class="log-src src-${esc(l.source)}">[${esc(l.source)}]</span>${esc(l.text)}</div>`)
             .join("");
           if (atBottom) logBox.scrollTop = logBox.scrollHeight;
+          $("recentLogs").innerHTML = s.logs.length
+            ? s.logs.slice(-6).map((l) => `<div class="log-line"><span class="log-ts">${esc(l.ts)}</span><span class="log-src src-${esc(l.source)}">[${esc(l.source)}]</span>${esc(l.text)}</div>`).join("")
+            : `<div class="empty">Chưa có hoạt động nào.</div>`;
           lastLogCount = s.logs.length;
         }
+        renderStrip();
       } catch (e) {
         // ignore transient poll error
       }
@@ -1018,8 +1208,294 @@
       }
     }
 
+    // ---------- Views (hash navigation) ----------
+    let lastView = "overview";
+    function showView() {
+      const raw = location.hash.replace("#", "");
+      if (raw.startsWith("guide")) {
+        const n = Number(raw.split("-")[1]);
+        history.replaceState(null, "", location.pathname + location.search + "#" + lastView);
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        openWizard(Number.isInteger(n) && n > 0 ? n - 1 : undefined);
+        return;
+      }
+      const base = raw.split("-")[0];
+      const id = document.querySelector(`.view[data-view="${base}"]`) ? base : "overview";
+      lastView = id;
+      document.querySelectorAll(".view").forEach((v) => (v.hidden = v.dataset.view !== id));
+      const v = document.querySelector(`.view[data-view="${id}"]`);
+      $("viewTitle").textContent = v.dataset.title;
+      $("viewDesc").textContent = v.dataset.desc;
+      document.title = "CLIProxy — " + v.dataset.title;
+    }
+    window.addEventListener("hashchange", showView);
+
+    // ---------- Status strip ----------
+    function renderStrip() {
+      const s = lastStatus;
+      if (s) {
+        const running = s.proxy.running;
+        $("stProxy").innerHTML = `<span class="dot ${running ? "ok" : "err"}"></span>${running ? "Đang chạy" : "Đang tắt"}`;
+        $("stProxySub").textContent = `cổng ${s.config.port}` + (running ? ` · PID ${s.proxy.pid}` : "");
+        const c = s.clients || {};
+        const n = [c.codex?.configuredForProxy, c.claude?.configured, c.gemini?.configured].filter(Boolean).length;
+        $("stClients").textContent = `${n}/3`;
+        $("stClientsSub").textContent = [c.codex?.configuredForProxy && "Codex", c.claude?.configured && "Claude Code", c.gemini?.configured && "Gemini CLI"].filter(Boolean).join(", ") || "chưa kết nối client nào";
+      }
+      const list = accounts.accounts || [];
+      if (accounts.loaded) {
+        const off = list.filter((a) => a.disabled).length;
+        const bad = list.filter((a) => !a.disabled && (a.quotaExceeded || a.unavailable || a.status === "error")).length;
+        $("stAcc").textContent = String(list.length);
+        $("stAccSub").textContent = list.length ? `${list.length - off - bad} hoạt động · ${bad} tạm nghỉ/lỗi · ${off} tắt` : "chưa có tài khoản";
+      }
+    }
+
+    async function loadToday() {
+      try {
+        const d = await (await fetch("/api/usage/summary?range=24h")).json();
+        $("stTokens").textContent = fmtShort(d.today.tokens);
+        $("stTokensSub").textContent = `${d.today.requests.toLocaleString("vi-VN")} request hôm nay`;
+      } catch {
+        // ignore transient poll error
+      }
+    }
+    function fmtShort(n) {
+      n = Number(n || 0);
+      if (n >= 1e9) return (n / 1e9).toFixed(2).replace(/\.?0+$/, "") + "B";
+      if (n >= 1e6) return (n / 1e6).toFixed(2).replace(/\.?0+$/, "") + "M";
+      if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
+      return String(n);
+    }
+
+    // ---------- Onboarding (quick start + wizard) ----------
+    const RELEASES = "https://github.com/router-for-me/CLIProxyAPI/releases/latest";
+    let ob = null;
+    let wizStep = 0;
+    let testResult = null;
+    const clientDone = (o) => o.clients.codex || o.clients.claude || o.clients.gemini || localStorage.getItem("obCopied") === "1";
+    const STEPS = [
+      { title: "Tìm cli-proxy-api.exe", done: (o) => o.exe.found, ok: (o) => `Đã tìm thấy ${o.exe.file}`, wait: "Đang chờ file cli-proxy-api.exe…" },
+      { title: "config.yaml sẵn sàng", done: (o) => o.config.exists && o.config.parses && o.config.hasApiKey, ok: () => "config.yaml hợp lệ và đã có API key", wait: "Đang chờ config.yaml…" },
+      { title: "Thêm tài khoản đầu tiên", done: (o) => o.accounts.count > 0, ok: (o) => `Đã có ${o.accounts.count} tài khoản`, wait: "Đang chờ bạn đăng nhập tài khoản đầu tiên…" },
+      { title: "Bật proxy", done: (o) => o.proxy.running, ok: (o) => `Proxy đang chạy ở cổng ${o.proxy.port}`, wait: "Proxy đang tắt" },
+      { title: "Kết nối client", done: clientDone, ok: () => "Đã kết nối client", wait: "Chưa có client nào trỏ về proxy" },
+      { title: "Gửi request thử", done: (o) => o.testRequest.done, ok: () => "Request thử đã chạy qua proxy", wait: "Chưa gửi request thử" },
+      { title: "Xem usage", done: () => localStorage.getItem("obUsageVisited") === "1", ok: () => "Bạn đã mở trang usage", wait: "Chưa mở trang usage" },
+      { title: "Đồng bộ cloud", optional: true, done: (o) => o.cloud.enabled, ok: () => "Đồng bộ cloud đang bật", wait: "Tuỳ chọn — có thể bỏ qua" },
+    ];
+    const numHtml = (i, done) => `<span class="qs-num">${done ? window.ICONS.check : i + 1}</span>`;
+    const firstOpen = () => {
+      const i = STEPS.findIndex((st) => !st.optional && !st.done(ob));
+      return i < 0 ? STEPS.length - 1 : i;
+    };
+
+    async function loadOnboarding() {
+      try {
+        ob = await (await fetch("/api/onboarding")).json();
+      } catch {
+        return;
+      }
+      if (accounts.loaded && (accounts.accounts || []).length !== ob.accounts.count) loadAccounts();
+      renderQuickStart();
+      if (!$("wizard").hidden) renderWizard();
+      if (!window._obChecked) {
+        window._obChecked = true;
+        const auto = localStorage.getItem("obDismissed") !== "1" && !ob.dismissed && (ob.accounts.count === 0 || !ob.proxy.everStarted);
+        if (auto && $("wizard").hidden) openWizard();
+      }
+    }
+
+    function renderQuickStart() {
+      if (!ob) return;
+      $("otherEndpoint").value = ob.endpoint;
+      $("otherKey").value = ob.apiKeyMasked || "(chưa có)";
+      const required = STEPS.filter((st) => !st.optional);
+      const doneCount = required.filter((st) => st.done(ob)).length;
+      $("qsCount").textContent = `${doneCount}/${required.length}`;
+      $("qsBar").style.width = `${(doneCount / required.length) * 100}%`;
+      const next = firstOpen();
+      $("qsList").innerHTML = STEPS.map((st, i) => {
+        const d = st.done(ob);
+        return `<li><button class="${d ? "done" : i === next ? "next" : ""}" onclick="openWizard(${i})">${numHtml(i, d)}<span>${esc(st.title)}${st.optional ? ' <span class="muted">(tuỳ chọn)</span>' : ""}</span></button></li>`;
+      }).join("");
+    }
+
+    function openWizard(step) {
+      $("wizard").hidden = false;
+      $("wizDontShow").checked = true;
+      wizStep = Number.isInteger(step) ? step : ob ? firstOpen() : 0;
+      renderWizard();
+      loadOnboarding();
+      setTimeout(() => $("wizNext").focus(), 50);
+    }
+
+    async function closeWizard() {
+      $("wizard").hidden = true;
+      const dismissed = $("wizDontShow").checked;
+      localStorage.setItem("obDismissed", dismissed ? "1" : "0");
+      try {
+        await postJson("/api/onboarding", { dismissed });
+      } catch {
+        // local flag is enough
+      }
+    }
+
+    function wizGo(d) {
+      if (d > 0 && wizStep === STEPS.length - 1) return closeWizard();
+      wizStep = Math.max(0, Math.min(STEPS.length - 1, wizStep + d));
+      renderWizard();
+    }
+
+    function copyText(text, msg) {
+      navigator.clipboard?.writeText(text);
+      showToast(msg);
+    }
+
+    function wizStepBody(i) {
+      const o = ob;
+      const s = lastStatus;
+      if (!o) return `<span class="skel" style="height:60px"></span>`;
+      switch (i) {
+        case 0:
+          return o.exe.found
+            ? `<p>GUI điều khiển file <code>${esc(o.exe.file)}</code> trong thư mục:</p><div class="box"><code>${esc(o.exe.dir)}</code></div><p>Mọi thứ (config.yaml, dữ liệu usage) nằm cạnh file này.</p>`
+            : `<p>Chưa thấy <code>cli-proxy-api.exe</code> trong thư mục <code>${esc(o.exe.dir)}</code>.</p>
+               <div class="box"><p>1. Tải <b>CLIProxyAPI_&lt;phiên bản&gt;_windows_amd64.zip</b> từ trang phát hành.<br>2. Giải nén và chép <code>cli-proxy-api.exe</code> vào thư mục trên.<br>3. Bước này tự chuyển sang ✓.</p></div>
+               <div class="btn-row"><a class="btn primary" href="${RELEASES}" target="_blank" rel="noopener">Mở trang tải về ↗</a></div>`;
+        case 1:
+          return `<p>File cấu hình: <code>${esc(o.config.path)}</code></p>
+            <p>Lần chạy đầu, GUI tự tạo config.yaml với <b>API key</b> và <b>mật khẩu quản lý ngẫu nhiên</b>, bật thống kê usage. Các thay đổi sau đó chỉ sửa đúng khoá cần sửa và luôn có bản sao lưu.</p>
+            ${o.config.exists && !o.config.parses ? `<div class="box">config.yaml có cú pháp GUI chưa đọc được — hãy sửa trong trình sửa YAML.</div>` : ""}
+            <div class="btn-row"><a class="btn" href="#config" onclick="closeWizard()">Mở mục Cấu hình</a></div>`;
+        case 2: {
+          const opts = (providers.oauth || []).map((p) => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join("");
+          const L = s?.login || {};
+          return `<p>Chọn nhà cung cấp và đăng nhập. Có thể thêm nhiều tài khoản cho mỗi provider để proxy tự xoay vòng.</p>
+            <div class="login-bar" style="margin:0">
+              <div class="field"><label for="wizProvider">Provider</label><select id="wizProvider">${opts}</select></div>
+              <div class="field"><label for="wizMode">Cách đăng nhập</label><select id="wizMode"><option value="browser">Mở trình duyệt</option><option value="nobrowser">Lấy link</option><option value="device">Mã thiết bị</option></select></div>
+              <button class="primary" onclick="wizLogin()">+ Đăng nhập</button>
+            </div>
+            ${L.running ? `<div class="box">Đang chờ đăng nhập ${esc(L.label)}…${L.url ? `<div class="copy" style="margin-top:8px"><code>${esc(L.url)}</code><button class="sm" onclick='copyText(${jsArg(L.url)}, "Đã copy link đăng nhập")'>Copy</button><a class="btn sm" href="${esc(L.url)}" target="_blank" rel="noopener">Mở ↗</a></div>` : ""}${L.deviceCode ? `<div class="device-code">${esc(L.deviceCode)}</div>` : ""}</div>` : ""}
+            <p class="muted">Dùng API key (Gemini, OpenRouter…) thay vì đăng nhập? Thêm ở mục <a href="#apikeys" onclick="closeWizard()">API key</a>. Cả hai cách đều được tính.</p>`;
+        }
+        case 3:
+          return `<p>Proxy nhận request ở <code>${esc(o.endpoint)}</code>. Luôn bật proxy <b>từ GUI</b> để GUI đọc được số liệu usage và dùng được các thao tác quản lý.</p>
+            <div class="btn-row">${o.proxy.running ? `<button onclick="callApi('/api/proxy/restart')">↻ Khởi động lại</button>` : `<button class="success" onclick="callApi('/api/proxy/start').then(loadOnboarding)">▶ Khởi động Proxy</button>`}</div>
+            <p class="muted">Báo lỗi cổng bị chiếm? Đổi “Cổng Proxy” ở mục Cấu hình rồi bật lại.</p>`;
+        case 4:
+          return `<p>Bấm 1 nút để trỏ client về proxy (file cũ luôn được sao lưu):</p>
+            <div class="btn-row">
+              <button onclick="configureClient('codex').then(loadOnboarding)">${o.clients.codex ? "✓ " : ""}Codex CLI</button>
+              <button onclick="configureClient('claude').then(loadOnboarding)">${o.clients.claude ? "✓ " : ""}Claude Code</button>
+              <button onclick="configureClient('gemini').then(loadOnboarding)">${o.clients.gemini ? "✓ " : ""}Gemini CLI</button>
+            </div>
+            <p>Hoặc dùng cho client bất kỳ (Cursor, Cline, script…) theo chuẩn OpenAI:</p>
+            <div class="box" style="display:flex;flex-direction:column;gap:8px">
+              <div class="copy"><span class="muted" style="width:70px">Endpoint</span><code>${esc(o.endpoint)}</code><button class="sm" onclick='wizCopy(${jsArg(o.endpoint)}, "Đã copy endpoint")'>Copy</button></div>
+              <div class="copy"><span class="muted" style="width:70px">API key</span><code>${esc(o.apiKeyMasked)}</code><button class="sm" onclick="wizCopyKey()">Copy</button></div>
+            </div>`;
+        case 5: {
+          const r = testResult;
+          return `<p>GUI gửi 1 request rất nhỏ (“Reply with exactly one word: OK”) qua proxy bằng API key client, dùng model đầu tiên khả dụng, rồi hiện số token đã tính.</p>
+            <div class="btn-row"><button class="primary" id="wizTestBtn" onclick="runTestRequest()">${window.ICONS.send} Gửi request thử</button></div>
+            ${r ? (r.ok
+              ? `<div class="box result"><b class="good-text">✓ Thành công</b> · model <code>${esc(r.model)}</code> · ${r.latencyMs.toLocaleString("vi-VN")} ms<br>Token: input <b>${r.usage.in}</b> · output <b>${r.usage.out}</b> · tổng <b>${r.usage.total}</b>${r.reply ? `<br>Trả lời: “${esc(r.reply)}”` : ""}</div>`
+              : `<div class="box result"><b class="bad-text">✕ ${esc(r.message)}</b></div>`) : ""}`;
+        }
+        case 6:
+          return `<p>Trang <b>Tổng quan usage</b> hiển thị token, request, độ trễ, lỗi, xếp hạng theo provider / model / tài khoản và quota của từng tài khoản. Dữ liệu lưu 90 ngày ngay trên máy.</p>
+            <div class="btn-row"><a class="btn primary" href="/usage">Mở Tổng quan usage →</a></div>`;
+        default:
+          return `<p>Muốn xem usage từ điện thoại hay máy khác? Deploy dashboard cloud chỉ-xem (có đăng nhập) rồi nhập URL + token ở mục <b>Đồng bộ cloud</b>. Không gửi token OAuth, config hay API key.</p>
+            <div class="btn-row"><a class="btn" href="#cloud" onclick="closeWizard()">Mở mục Đồng bộ cloud</a></div>
+            <p class="muted">Bước này tuỳ chọn. Bấm “Xong” để đóng hướng dẫn; mở lại bất cứ lúc nào từ mục “Hướng dẫn”.</p>`;
+      }
+    }
+
+    function renderWizard() {
+      const o = ob;
+      const required = STEPS.filter((st) => !st.optional);
+      $("wizProgress").textContent = o ? `${required.filter((st) => st.done(o)).length}/${required.length} bước bắt buộc` : "";
+      $("wizSteps").innerHTML = STEPS.map((st, i) => {
+        const d = o ? st.done(o) : false;
+        return `<li><button class="${d ? "done" : ""} ${i === wizStep ? "current" : ""}" onclick="wizStep=${i};renderWizard()" ${i === wizStep ? 'aria-current="step"' : ""}>${numHtml(i, d)}<span>${esc(st.title)}</span>${st.optional ? '<span class="opt">tuỳ chọn</span>' : ""}</button></li>`;
+      }).join("");
+      const st = STEPS[wizStep];
+      $("wizKicker").textContent = `Bước ${wizStep + 1}/${STEPS.length}${st.optional ? " · tuỳ chọn" : ""}`;
+      $("wizTitle").textContent = st.title;
+      const d = o ? st.done(o) : false;
+      const chk = $("wizCheck");
+      chk.className = "wiz-check " + (d ? "ok" : "wait");
+      chk.innerHTML = d ? `${window.ICONS.check}<span>${esc(st.ok(o))}</span>` : `<span class="spin"></span><span>${esc(st.wait)} <span class="muted">(tự kiểm tra mỗi 3 giây)</span></span>`;
+      // Keep form state (selected provider) across re-renders.
+      const keep = { p: $("wizProvider")?.value, m: $("wizMode")?.value };
+      const focusId = document.activeElement?.id;
+      $("wizBody").innerHTML = wizStepBody(wizStep);
+      if (keep.p && $("wizProvider")) $("wizProvider").value = keep.p;
+      if (keep.m && $("wizMode")) $("wizMode").value = keep.m;
+      if (focusId && $(focusId)) $(focusId).focus();
+      $("wizPrev").disabled = wizStep === 0;
+      $("wizNext").textContent = wizStep === STEPS.length - 1 ? "Xong" : "Tiếp →";
+    }
+
+    async function wizLogin() {
+      const provider = $("wizProvider").value;
+      const p = (providers.oauth || []).find((x) => x.id === provider);
+      const mode = p && p.device ? "device" : $("wizMode").value;
+      const data = await postJson("/api/login/start", { provider, mode, loginProxy: "" }).catch((e) => ({ ok: false, message: e.message }));
+      if (!data.ok) return showToast(data.message || "Không bắt đầu được đăng nhập.");
+      if (data.url && data.openBrowser) window.open(data.url, "_blank", "noopener");
+      await refresh();
+      renderWizard();
+    }
+
+    function wizCopy(text, msg) {
+      localStorage.setItem("obCopied", "1");
+      copyText(text, msg);
+      renderQuickStart();
+      renderWizard();
+    }
+
+    function wizCopyKey() {
+      const key = lastStatus?.config?.apiKey;
+      if (!key) return showToast("Chưa có API key trong config.yaml.");
+      wizCopy(key, "Đã copy API key");
+    }
+
+    async function runTestRequest() {
+      const btn = $("wizTestBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Đang gửi…";
+      }
+      testResult = await postJson("/api/test-request", {}).catch((e) => ({ ok: false, message: e.message }));
+      await loadOnboarding();
+      renderWizard();
+      loadToday();
+    }
+
+    // Escape closes the wizard; Tab stays inside while it is open.
+    document.addEventListener("keydown", (e) => {
+      if ($("wizard").hidden) return;
+      if (e.key === "Escape") closeWizard();
+      if (e.key === "Tab") {
+        const f = [...$("wizard").querySelectorAll("button, a[href], input, select")].filter((el) => !el.disabled && el.offsetParent);
+        if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      }
+    });
+
+    showView();
     refresh();
     setInterval(refresh, 1500);
+    loadOnboarding();
+    setInterval(() => { if (!document.hidden && !$("wizard").hidden) loadOnboarding(); }, 3000);
+    setInterval(() => { if (!document.hidden && $("wizard").hidden) loadOnboarding(); }, 10000);
+    loadToday();
+    setInterval(() => { if (!document.hidden) loadToday(); }, 15000);
     loadProviders();
     loadAccounts();
     setInterval(() => { if (!document.hidden) loadAccounts(); }, 5000);
