@@ -74,3 +74,11 @@ Next:
 2. After user approval: commit (no Co-Authored-By Claude; never landing.html / shutdown-3am.log),
    push origin main, `node gui/cloud/build-bundle.mjs`, commit + push in gui/cloud/dist-bundle
    (Render auto-deploys), rebuild desktop (prepare.mjs, bump 1.2.0), release if wanted.
+
+## Update 2026-12-13 (late): accounts DEPLOYED
+- Committed 606f709 (main, pushed to lythanhlap/CLIProxyAPI); bundle 7704930 pushed to
+  token-usage-monitor; Render live with multi-user accounts on Neon Postgres (project
+  polished-mountain-83060074, org org-quiet-pond-14464047; `neon init` ran in gui/cloud, secrets in
+  gui/cloud/.env.local, gitignored). Verified: a sign-up on Render lands in Neon.
+- Not done: Google OAuth env vars on Render (optional); desktop rebuild/bump to 1.2.0 + release;
+  restart of the user's running local GUI (8318) to get the "Đăng nhập để đồng bộ" button.
