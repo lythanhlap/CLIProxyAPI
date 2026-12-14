@@ -80,8 +80,10 @@ Next:
   token-usage-monitor; Render live with multi-user accounts on Neon Postgres (project
   polished-mountain-83060074, org org-quiet-pond-14464047; `neon init` ran in gui/cloud, secrets in
   gui/cloud/.env.local, gitignored). Verified: a sign-up on Render lands in Neon.
-- Not done: Google OAuth env vars on Render (optional); desktop rebuild/bump to 1.2.0 + release;
-  restart of the user's running local GUI (8318) to get the "Đăng nhập để đồng bộ" button.
+- Done since: Google OAuth env vars set on Render (Google sign-in live); desktop 1.2.0 released; local GUI restarted.
 
 - 2026-12-13: desktop 1.2.0 built, installed locally (app on 8318), released as gui-v1.2.0 (latest). Commit dd92670.
 - 2026-12-14: guided UI tour (gui/tour.js, "🧭 Hướng dẫn" button on control + usage pages, auto-shown once for new cloud accounts); desktop 1.2.1.
+- 2026-12-14: landing download section (/download/setup|portable|info, GitHub redirect fallback) and install guide video (gui/install-guide.mp4, shared by landing and app). Commit e11218f.
+- 2026-12-14: video guide in the desktop/local GUI; usage by plan ("Theo gói") and remaining Codex/Claude quota ("Hạn mức còn lại", gui/quota.js) on local and cloud. Commit 9d228ad; deployed to Render (bundle 3c6e547).
+- 2026-12-14: READMEs rewritten (2f8a474). Desktop bumped to 1.2.2 for release gui-v1.2.2 (video guide, plan and quota cards).
