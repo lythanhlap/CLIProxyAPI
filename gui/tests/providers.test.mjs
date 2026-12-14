@@ -232,12 +232,30 @@ test("client setup writes Claude Code and Gemini CLI configs with backups", () =
   assert.equal(fs.readFileSync(g2.file, "utf8"), "GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8391\nGEMINI_API_KEY=sk-2\nOTHER=1\n");
   assert.equal(P.geminiCliStatus(home, 8391).configured, true);
 
-  // Codex: configured only when the provider block points at the configured port.
+  // Codex: configured only when the provider is selected at the top level and points at the port.
   fs.mkdirSync(path.join(home, ".codex"));
-  fs.writeFileSync(path.join(home, ".codex", "config.toml"), '[model_providers.cliproxy]\nbase_url = "http://127.0.0.1:8327/v1"\nmodel = "gpt-5"\n');
+  const codexToml = path.join(home, ".codex", "config.toml");
+  fs.writeFileSync(codexToml, 'model_provider = "cliproxy"\nmodel = "gpt-5"\n\n[model_providers.cliproxy]\nbase_url = "http://127.0.0.1:8327/v1"\n');
   assert.equal(P.codexCliStatus(home, 8327).configuredForProxy, true);
   assert.equal(P.codexCliStatus(home, 8317).configuredForProxy, false);
   assert.equal(P.codexCliStatus(home, 8327).model, "gpt-5");
+  // Provider block alone does not make `codex` use it.
+  fs.writeFileSync(codexToml, '[model_providers.cliproxy]\nbase_url = "http://127.0.0.1:8327/v1"\n');
+  assert.equal(P.codexCliStatus(home, 8327).configuredForProxy, false);
+
+  // Legacy `profile = "cliproxy"` files (rejected by current Codex CLI) are reported and migrated.
+  const legacy = 'profile = "cliproxy"\napproval_policy = "on-request"\n\n[model_providers.cliproxy]\nname = "CLI Proxy"\nbase_url = "http://127.0.0.1:8327/v1"\nenv_key = "CLIPROXY_API_KEY"\nwire_api = "responses"\n\n[profiles.cliproxy]\nmodel_provider = "cliproxy"\nmodel = "gpt-6-astra"\n\n[tui]\nscreen_reader_detection_done = true\n';
+  fs.writeFileSync(codexToml, legacy);
+  const st = P.codexCliStatus(home, 8327);
+  assert.equal(st.legacy, true);
+  assert.equal(st.configuredForProxy, false);
+  const migrated = P.buildCodexConfig(legacy, 8317, "gpt-5-codex");
+  assert.equal(migrated, 'model_provider = "cliproxy"\nmodel = "gpt-5-codex"\napproval_policy = "on-request"\n\n[tui]\nscreen_reader_detection_done = true\n\n[model_providers.cliproxy]\nname = "CLI Proxy"\nbase_url = "http://127.0.0.1:8317/v1"\nenv_key = "CLIPROXY_API_KEY"\nwire_api = "responses"\n');
+  assert.equal(P.buildCodexConfig(migrated, 8317, "gpt-5-codex"), migrated, "idempotent");
+  assert.equal(P.buildCodexConfig("", 8390, "gpt-5").split("\n")[0], 'model_provider = "cliproxy"');
+  fs.writeFileSync(codexToml, migrated);
+  assert.equal(P.codexCliStatus(home, 8317).configuredForProxy, true);
+  assert.equal(P.codexCliStatus(home, 8317).legacy, false);
 
   // Malformed Claude settings are never overwritten.
   fs.writeFileSync(path.join(home, ".claude", "settings.json"), "{oops");

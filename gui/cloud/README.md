@@ -2,7 +2,7 @@
 
 Dashboard trên cloud để **theo dõi token, request, hạn mức còn lại và tình trạng tài khoản** của CLIProxyAPI từ bất kỳ đâu. Proxy và tài khoản AI vẫn chạy trên máy của bạn; app **CLIProxy Usage** trên máy chỉ **đẩy số liệu** lên dashboard này. Bản đang chạy: https://token-usage-monitor.onrender.com
 
-- Trang giới thiệu (landing) ở `/` — có mục **Tải app** (bộ cài / portable, luôn trỏ tới bản `gui-v*` mới nhất) và **video hướng dẫn cài đặt**; đăng nhập ở `/login`, đăng ký ở `/signup`, dashboard ở `/usage`, tài khoản ở `/account`
+- Trang giới thiệu (landing) ở `/` — có mục **Tải app** (bộ cài / portable, luôn trỏ tới bản `gui-v*` mới nhất) và **video hướng dẫn** cài đặt, cấu hình & sử dụng; đăng nhập ở `/login`, đăng ký ở `/signup`, dashboard ở `/usage`, tài khoản ở `/account`
 - **Nhiều người dùng**: ai cũng tự đăng ký được (email + mật khẩu hoặc Google), mỗi tài khoản chỉ thấy dữ liệu của mình
 - App trên máy đăng nhập bằng nút **Đăng nhập để đồng bộ**, không cần copy token
 - Tuỳ chọn điều khiển từ xa có giới hạn (bật / tắt / khởi động lại proxy)

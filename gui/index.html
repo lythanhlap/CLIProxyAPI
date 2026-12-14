@@ -74,7 +74,8 @@
     .wiz-video small { display: block; font-size: 11.5px; color: var(--text-2); }
     #guideVideo { z-index: 80; }
     .gv-box { width: min(1040px, 100%); padding: 0; overflow: hidden; box-shadow: var(--shadow-pop); }
-    .gv-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 10px 16px; font-size: 14px; }
+    .gv-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 10px 16px; font-size: 14px; flex-wrap: wrap; }
+    .gv-head .seg button .dur { opacity: 0.6; margin-left: 4px; }
     .gv-box video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
     .wizard { width: min(980px, 100%); max-height: min(720px, calc(100vh - 40px)); padding: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr); overflow: hidden; box-shadow: var(--shadow-pop); }
     .wiz-side { background: var(--surface-2); border-right: 1px solid var(--border); padding: 20px 14px; overflow-y: auto; }
@@ -612,9 +613,15 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div class="modal-backdrop" id="guideVideo" hidden onclick="if (event.target === this) closeGuideVideo()">
-    <div class="gv-box card" role="dialog" aria-modal="true" aria-label="Video hướng dẫn cài đặt">
-      <div class="gv-head"><b>▶ Hướng dẫn cài đặt &amp; đồng bộ</b><button class="ghost icon" onclick="closeGuideVideo()" aria-label="Đóng video">✕</button></div>
-      <video id="guideVideoEl" controls playsinline preload="none" poster="/install-guide-poster.jpg"><source src="/install-guide.mp4" type="video/mp4" /></video>
+    <div class="gv-box card" role="dialog" aria-modal="true" aria-label="Video hướng dẫn">
+      <div class="gv-head">
+        <div class="seg" id="guideVideoTabs" role="tablist" aria-label="Chọn video">
+          <button type="button" role="tab" data-gv="usage" onclick="openGuideVideo('usage')">▶ Cấu hình &amp; sử dụng<span class="dur">1:40</span></button>
+          <button type="button" role="tab" data-gv="install" onclick="openGuideVideo('install')">▶ Cài đặt &amp; đồng bộ<span class="dur">1:23</span></button>
+        </div>
+        <button class="ghost icon" onclick="closeGuideVideo()" aria-label="Đóng video">✕</button>
+      </div>
+      <video id="guideVideoEl" controls playsinline preload="none" poster="/usage-guide-poster.jpg" src="/usage-guide.mp4"></video>
     </div>
   </div>
   <div class="modal-backdrop" id="wizard" hidden>
@@ -622,7 +629,7 @@
       <aside class="wiz-side">
         <div class="wiz-brand"><b>Thiết lập CLIProxy</b><span id="wizProgress">0/8 bước</span></div>
         <ol class="wiz-steps" id="wizSteps"></ol>
-        <button class="wiz-video" onclick="openGuideVideo()"><span class="pl">▶</span><span><b>Video hướng dẫn</b><small>1:23 · từ cài đặt đến đồng bộ</small></span></button>
+        <button class="wiz-video" onclick="openGuideVideo()"><span class="pl">▶</span><span><b>Video hướng dẫn</b><small>1:40 · thêm tài khoản, bật proxy, kết nối client</small></span></button>
       </aside>
       <section class="wiz-main">
         <div class="wiz-head">
@@ -883,7 +890,7 @@
 
     function setClientPill(id, pathId, st, file) {
       const ok = st.configured || st.configuredForProxy;
-      $(id).textContent = ok ? "Đã trỏ về CLIProxy" : st.exists ? "Chưa trỏ về proxy" : "Chưa cấu hình";
+      $(id).textContent = ok ? "Đã trỏ về CLIProxy" : st.legacy ? "Cấu hình kiểu cũ — bấm cấu hình lại" : st.exists ? "Chưa trỏ về proxy" : "Chưa cấu hình";
       $(id).className = "pill" + (ok ? "" : " warn");
       $(pathId).textContent = "File: " + file;
     }
@@ -1407,12 +1414,28 @@
       }).join("");
     }
 
-    // ---------- Install guide video ----------
-    function openGuideVideo() {
+    // ---------- Guide videos (configure & use, install) ----------
+    const GUIDE_VIDEOS = {
+      usage: { src: "/usage-guide.mp4", poster: "/usage-guide-poster.jpg" },
+      install: { src: "/install-guide.mp4", poster: "/install-guide-poster.jpg" },
+    };
+    function openGuideVideo(which) {
+      const id = GUIDE_VIDEOS[which] ? which : "usage";
       const m = $("guideVideo");
+      const v = $("guideVideoEl");
+      if (v.getAttribute("src") !== GUIDE_VIDEOS[id].src) {
+        v.pause();
+        v.poster = GUIDE_VIDEOS[id].poster;
+        v.src = GUIDE_VIDEOS[id].src;
+      }
+      document.querySelectorAll("#guideVideoTabs button").forEach((b) => {
+        const on = b.dataset.gv === id;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      });
       m.hidden = false;
-      m.querySelector("button").focus();
-      const p = $("guideVideoEl").play();
+      m.querySelector("#guideVideoTabs button.active").focus();
+      const p = v.play();
       if (p && p.catch) p.catch(() => {});
     }
     function closeGuideVideo() {

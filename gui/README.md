@@ -6,7 +6,7 @@ API-key providers, config editing, one-click client setup, and token / request /
 usage by plan and remaining Codex/Claude quota. Upstream feature coverage is tracked in [PARITY.md](PARITY.md).
 
 - **Download (Windows):** https://token-usage-monitor.onrender.com/#download or the [latest release](https://github.com/lythanhlap/CLIProxyAPI/releases/latest)
-- **Install video (1:23):** on the download page, or *Video hướng dẫn* in the app
+- **Videos:** install (1:23) and configure & use (1:40), on the download page or *Video hướng dẫn* in the app
 - **Cloud dashboard:** https://token-usage-monitor.onrender.com
 
 User guide in Vietnamese: [README_VI.md](README_VI.md). Setup wizard and onboarding: [ONBOARDING.md](ONBOARDING.md)
@@ -42,8 +42,10 @@ account tokens in `%USERPROFILE%\.cli-proxy-api`; app settings in `%APPDATA%\CLI
 ## In-app help
 - **Guided tour** (`🧭 Hướng dẫn` button, `gui/tour.js`): a spotlight tour with Next/Back cards over every section of
   the control page and the usage page (local and cloud). New cloud accounts see it once.
-- **Install video** (`gui/install-guide.mp4`): sidebar item *Video hướng dẫn* (`/#video`), the quick-start card,
-  the setup wizard and the last tour step open it in a modal. The same file is played on the cloud landing page.
+- **Guide videos**: `gui/usage-guide.mp4` (configure & use: accounts, config, proxy, clients, usage by plan and
+  quota) and `gui/install-guide.mp4` (install and sign in to sync). The sidebar item *Video hướng dẫn* (`/#video`),
+  the quick-start card, the setup wizard and the last tour step open a modal with one tab per video (configure & use
+  first). The cloud landing page plays the same files.
 - **Setup wizard** (`/#guide`, `/#guide-<step>`): 8 steps with automatic checks, mirrored by the quick-start card.
 
 ## Control page sections
@@ -84,7 +86,7 @@ refreshed. Other providers do not report quota.
 
 ## How it works
 - `gui/server.mjs` (Node, no dependencies) serves the control page (`/`), the usage page (`/usage`), shared assets and
-  the install video (with byte ranges).
+  the guide videos (with byte ranges).
 - `gui/usage-store.mjs` drains the proxy usage queue (`/v8/management/observability/usage/queue`) every 3 s,
   appends compact records to `usage-data/usage.jsonl` (kept 90 days) and aggregates them.
 - The proxy bcrypt-hashes `management.secret-key` in `config.yaml` on startup, so the GUI starts the proxy with
@@ -123,7 +125,7 @@ app reuses it so only one collector drains the queue.
 The cloud dashboard (`gui/cloud/`, deployed from the bundle repo `token-usage-monitor` to Render) is multi-user:
 anyone can sign up with email/password or Google, and each account only sees the PCs linked to it. Storage is
 Postgres (`DATABASE_URL`, e.g. Neon) or files in `DATA_DIR`. It also serves the landing page with the app download
-section (`/download/setup`, `/download/portable` redirect to the newest `gui-v*` release) and the install video.
+section (`/download/setup`, `/download/portable` redirect to the newest `gui-v*` release) and the guide videos.
 
 - **Linking a PC.** *Đăng nhập để đồng bộ* in the Cloud section opens `<cloud>/link` in the browser with state and a
   PKCE challenge. After sign-in and *Cho phép*, the cloud redirects to the loopback callback

@@ -1,7 +1,7 @@
 {
   "name": "cliproxy-usage-desktop",
   "productName": "CLIProxy Usage",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Desktop dashboard for CLIProxyAPI: token usage, requests and account status",
   "type": "module",
   "main": "main.mjs",

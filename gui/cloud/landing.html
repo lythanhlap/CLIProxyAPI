@@ -2714,10 +2714,15 @@
                 <span class="dl-size" id="dlPortableSize"></span>
               </a>
             </div>
-            <button type="button" class="dl-video" id="dlVideoBtn" aria-haspopup="dialog">
+            <button type="button" class="dl-video" id="dlVideoBtn" aria-haspopup="dialog" data-video="/install-guide.mp4" data-poster="/install-guide-poster.jpg" data-title="▶ Hướng dẫn cài CLIProxy Usage">
               <span class="play"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></span>
               <span><b>Xem video hướng dẫn cài đặt</b><small>Từ lúc tải về đến khi đăng nhập để đồng bộ</small></span>
               <span class="dur">1:23</span>
+            </button>
+            <button type="button" class="dl-video" id="dlUsageVideoBtn" aria-haspopup="dialog" data-video="/usage-guide.mp4" data-poster="/usage-guide-poster.jpg" data-title="▶ Cấu hình &amp; sử dụng CLIProxy Usage">
+              <span class="play"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></span>
+              <span><b>Xem video cấu hình &amp; sử dụng</b><small>Thêm tài khoản, bật proxy, kết nối Codex, xem hạn mức còn lại</small></span>
+              <span class="dur">1:40</span>
             </button>
             <div class="dl-meta">
               App chưa ký số: nếu Windows SmartScreen cảnh báo, chọn <b>More info → Run anyway</b>.
@@ -2747,9 +2752,9 @@
       </div>
     </section>
 
-    <div class="vg-modal" id="dlVideoModal" role="dialog" aria-modal="true" aria-label="Video hướng dẫn cài đặt" hidden>
+    <div class="vg-modal" id="dlVideoModal" role="dialog" aria-modal="true" aria-label="Video hướng dẫn" hidden>
       <div class="vg-box">
-        <div class="vg-head">▶ Hướng dẫn cài CLIProxy Usage<button type="button" id="dlVideoClose" aria-label="Đóng video">✕</button></div>
+        <div class="vg-head"><span id="dlVideoTitle">▶ Hướng dẫn cài CLIProxy Usage</span><button type="button" id="dlVideoClose" aria-label="Đóng video">✕</button></div>
         <video id="dlVideo" controls playsinline preload="none" poster="/install-guide-poster.jpg">
           <source src="/install-guide.mp4" type="video/mp4" />
         </video>
@@ -3444,14 +3449,26 @@
         }).catch(function () {});
       })();
 
-      /* Install guide video in a modal */
+      /* Guide videos (install, configure & use) in one modal */
       (function initGuideVideo() {
-        var btn = document.getElementById("dlVideoBtn");
+        var btns = document.querySelectorAll(".dl-video[data-video]");
         var modal = document.getElementById("dlVideoModal");
         var video = document.getElementById("dlVideo");
         var closeBtn = document.getElementById("dlVideoClose");
+        var title = document.getElementById("dlVideoTitle");
+        var btn = btns[0];
         if (!btn || !modal || !video) return;
-        function open() {
+        function open(e) {
+          btn = e.currentTarget;
+          var src = btn.getAttribute("data-video");
+          var source = video.querySelector("source");
+          if (source.getAttribute("src") !== src) {
+            video.pause();
+            video.poster = btn.getAttribute("data-poster");
+            source.setAttribute("src", src);
+            video.load();
+          }
+          title.textContent = btn.getAttribute("data-title");
           modal.hidden = false;
           document.body.style.overflow = "hidden";
           closeBtn.focus();
@@ -3465,7 +3482,7 @@
           document.body.style.overflow = "";
           btn.focus();
         }
-        btn.addEventListener("click", open);
+        for (var i = 0; i < btns.length; i++) btns[i].addEventListener("click", open);
         closeBtn.addEventListener("click", close);
         modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });

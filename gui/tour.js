@@ -27,7 +27,7 @@
     { view: "cloud", el: "#cloudRemote", up: ".field", title: "Điều khiển từ xa", text: "Tuỳ chọn, mặc định tắt. Khi bật, dashboard cloud có thể bật / tắt / khởi động lại proxy trên máy này sau khi bạn xác nhận lại mật khẩu." },
     { el: '.topbar a[href="/usage"]', title: "Xem usage", text: "Trang thống kê: token, request, độ trễ, chi tiết theo model, tài khoản và API key." },
     { el: "#themeBtn", title: "Giao diện sáng / tối", text: "Đổi giao diện bất cứ lúc nào; lựa chọn được ghi nhớ." },
-    { title: "Xong rồi! 🎉", text: "Mở lại tour này bằng nút <b>Hướng dẫn</b> ở góc trên. Trình thiết lập từng bước nằm ở nút <b>Mở hướng dẫn</b> trong thẻ Bắt đầu nhanh; video hướng dẫn cài đặt ở mục <b>Video hướng dẫn</b> trên thanh bên.", action: ["▶ Xem video", () => window.openGuideVideo && window.openGuideVideo()] },
+    { title: "Xong rồi! 🎉", text: "Mở lại tour này bằng nút <b>Hướng dẫn</b> ở góc trên. Trình thiết lập từng bước nằm ở nút <b>Mở hướng dẫn</b> trong thẻ Bắt đầu nhanh; video hướng dẫn cấu hình và cài đặt ở mục <b>Video hướng dẫn</b> trên thanh bên.", action: ["▶ Xem video", () => window.openGuideVideo && window.openGuideVideo()] },
   ];
 
   const USAGE = [

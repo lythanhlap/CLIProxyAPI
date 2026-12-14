@@ -122,4 +122,12 @@ test("install guide video is served with byte ranges and linked from the landing
   const html = await (await fetch(base + "/")).text();
   assert.match(html, /id="dlVideoBtn"/);
   assert.match(html, /<source src="\/install-guide\.mp4" type="video\/mp4"/);
+  // The configure & use video shares the modal.
+  assert.match(html, /id="dlUsageVideoBtn"[^>]*data-video="\/usage-guide\.mp4"/);
+  for (const [p, type] of [["/usage-guide.mp4", "video/mp4"], ["/usage-guide-poster.jpg", "image/jpeg"]]) {
+    const r = await fetch(base + p, { headers: { Range: "bytes=0-9" } });
+    assert.equal(r.headers.get("content-type"), type, p);
+    assert.ok([200, 206].includes(r.status), p);
+    await r.arrayBuffer();
+  }
 });

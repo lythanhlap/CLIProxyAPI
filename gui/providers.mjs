@@ -448,16 +448,53 @@ export function configureGeminiCli(home, port, apiKey) {
   return { file, backup };
 }
 
+// Splits a TOML file into its top-level lines and its tables ({ header, lines }).
+function splitToml(text) {
+  const top = [];
+  const tables = [];
+  for (const line of String(text || "").replace(/\r\n/g, "\n").split("\n")) {
+    const h = line.match(/^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*(#.*)?$/);
+    if (h) tables.push({ header: h[1], lines: [line] });
+    else if (tables.length) tables.at(-1).lines.push(line);
+    else top.push(line);
+  }
+  return { top, tables };
+}
+
+const isCliproxyTable = (header) => /^(model_providers|profiles)\.("?)cliproxy\2(\.|$)/.test(header);
+
+// Codex CLI >= 0.17x rejects the legacy top-level `profile = "..."` key, so the provider is
+// selected with top-level `model_provider` / `model`. Other settings of the file are kept.
+export function buildCodexConfig(existing, port, model) {
+  const { top, tables } = splitToml(existing);
+  const keepTop = top.filter((l) => !/^\s*(model_provider|model)\s*=/.test(l) && !/^\s*profile\s*=\s*["']cliproxy["']/.test(l));
+  while (keepTop.length && !keepTop[0].trim()) keepTop.shift();
+  while (keepTop.length && !keepTop.at(-1).trim()) keepTop.pop();
+  const keepTables = tables.filter((t) => !isCliproxyTable(t.header)).map((t) => t.lines.join("\n").trimEnd());
+  const parts = [`model_provider = "cliproxy"\nmodel = "${model}"` + (keepTop.length ? "\n" + keepTop.join("\n") : "")];
+  parts.push(...keepTables);
+  parts.push(`[model_providers.cliproxy]
+name = "CLI Proxy"
+base_url = "http://127.0.0.1:${port}/v1"
+env_key = "CLIPROXY_API_KEY"
+wire_api = "responses"`);
+  return parts.join("\n\n") + "\n";
+}
+
 export function codexCliStatus(home, port) {
   const configToml = path.join(home, ".codex", "config.toml");
   let model = "gpt-5-codex";
   let configured = false;
+  let legacy = false;
   const exists = fs.existsSync(configToml);
   if (exists) {
-    const raw = fs.readFileSync(configToml, "utf8");
-    configured = raw.includes("[model_providers.cliproxy]") && pointsAtPort(raw, port);
-    const m = raw.match(/^\s*model\s*=\s*"([^"]+)"/m);
+    const { top, tables } = splitToml(fs.readFileSync(configToml, "utf8"));
+    const provider = tables.find((t) => /^model_providers\.("?)cliproxy\1$/.test(t.header));
+    legacy = top.some((l) => /^\s*profile\s*=/.test(l));
+    const selected = top.some((l) => /^\s*model_provider\s*=\s*["']cliproxy["']/.test(l));
+    configured = Boolean(provider) && selected && !legacy && pointsAtPort(provider.lines.join("\n"), port);
+    const m = top.join("\n").match(/^\s*model\s*=\s*"([^"]+)"/m);
     if (m) model = m[1];
   }
-  return { configToml, exists, configuredForProxy: configured, model };
+  return { configToml, exists, configuredForProxy: configured, legacy, model };
 }

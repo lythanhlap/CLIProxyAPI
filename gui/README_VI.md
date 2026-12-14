@@ -3,7 +3,7 @@
 App đi kèm **CLIProxyAPI** để quản lý nhiều tài khoản AI (ChatGPT / Codex, Claude, Gemini, Antigravity, Copilot…), bật proxy xoay vòng tài khoản, và **theo dõi token, request, độ trễ, hạn mức còn lại** — ngay trên máy hoặc từ điện thoại qua dashboard cloud.
 
 - **Tải app (Windows):** https://token-usage-monitor.onrender.com/#download, hoặc [trang phát hành](https://github.com/lythanhlap/CLIProxyAPI/releases/latest)
-- **Video hướng dẫn cài đặt (1 phút 23 giây):** nút *Xem video hướng dẫn cài đặt* ở trang trên, hoặc mục *Video hướng dẫn* trong app
+- **Video hướng dẫn:** *cài đặt* (1:23) và *cấu hình & sử dụng* (1:40), xem ở mục Tải app của trang trên hoặc mục *Video hướng dẫn* trong app
 - **Dashboard cloud:** https://token-usage-monitor.onrender.com
 
 > English developer notes: [README.md](README.md) · Hướng dẫn có ảnh: [ONBOARDING_VI.md](ONBOARDING_VI.md)
@@ -50,7 +50,7 @@ Trình thiết lập (tự mở lần đầu, mở lại bằng *Mở hướng d
 ## Hướng dẫn ngay trong app
 
 - **🧭 Hướng dẫn** (góc trên trang điều khiển và trang usage): tour làm nổi bật từng chức năng kèm thẻ giải thích; bấm *Tiếp →* / *← Trước*, phím ← →, Esc để thoát.
-- **Video hướng dẫn** (thanh bên, thẻ *Bắt đầu nhanh*, trình thiết lập): video từ lúc tải app đến khi đăng nhập đồng bộ.
+- **Video hướng dẫn** (thanh bên, thẻ *Bắt đầu nhanh*, trình thiết lập): 2 tab — *Cấu hình & sử dụng* (thêm tài khoản, cấu hình, bật proxy, kết nối Codex, xem usage theo gói và hạn mức) và *Cài đặt & đồng bộ* (từ lúc tải app đến khi đăng nhập đồng bộ).
 - **Trình thiết lập**: 8 bước có kiểm tra tự động.
 
 ## Trang Điều khiển proxy
@@ -162,7 +162,8 @@ gui\
   index.html usage.html   trang điều khiển và trang usage
   theme.css shell.js      giao diện và thanh bên dùng chung
   tour.js quota.js        tour hướng dẫn; đọc hạn mức & tên gói
-  install-guide.mp4       video hướng dẫn (dùng chung cho app và landing)
+  install-guide.mp4       video hướng dẫn cài đặt (dùng chung cho app và landing)
+  usage-guide.mp4         video hướng dẫn cấu hình & sử dụng
   desktop\                app Electron (npm run build)
   cloud\                  dashboard cloud; build-bundle.mjs → dist-bundle\ (repo token-usage-monitor)
   tests\                  kiểm thử tự động

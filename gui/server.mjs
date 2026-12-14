@@ -27,6 +27,8 @@ const STATIC_ASSETS = {
 const MEDIA_ASSETS = {
   "/install-guide.mp4": ["install-guide.mp4", "video/mp4"],
   "/install-guide-poster.jpg": ["install-guide-poster.jpg", "image/jpeg"],
+  "/usage-guide.mp4": ["usage-guide.mp4", "video/mp4"],
+  "/usage-guide-poster.jpg": ["usage-guide-poster.jpg", "image/jpeg"],
 };
 
 function sendMedia(req, res, file, type) {
@@ -613,24 +615,14 @@ function configureCodexCli(modelName) {
     const safeModel = String(modelName || "gpt-5-codex").trim().replace(/["\\\r\n]/g, "") || "gpt-5-codex";
 
     fs.mkdirSync(codexDir, { recursive: true });
+    let existing = "";
     if (fs.existsSync(configToml)) {
+      existing = fs.readFileSync(configToml, "utf8");
       const backupPath = P.backupFile(configToml);
       addLog("GUI", `Đã sao lưu config.toml cũ tại ${backupPath}`);
     }
 
-    const toml = `profile = "cliproxy"
-
-[model_providers.cliproxy]
-name = "CLI Proxy"
-base_url = "http://127.0.0.1:${cfg.port}/v1"
-env_key = "CLIPROXY_API_KEY"
-wire_api = "responses"
-
-[profiles.cliproxy]
-model_provider = "cliproxy"
-model = "${safeModel}"
-`;
-    fs.writeFileSync(configToml, toml, "utf8");
+    fs.writeFileSync(configToml, P.buildCodexConfig(existing, cfg.port, safeModel), "utf8");
     addLog("GUI", `Đã ghi cấu hình Codex CLI tại ${configToml}`);
     if (process.env.CLIPROXY_SKIP_SETX === "1" || process.platform !== "win32") {
       return resolve({ ok: true, configToml, message: "Đã cấu hình Codex CLI. Đặt biến CLIPROXY_API_KEY bằng API key ở mục Cấu hình." });
