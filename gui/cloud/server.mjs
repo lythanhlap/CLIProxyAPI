@@ -135,7 +135,14 @@ export function parseLinkParams(get) {
 // Desktop app downloads: /download/setup and /download/portable redirect to the newest "gui-v*" release asset.
 const DEFAULT_DOWNLOAD_REPO = "lythanhlap/CLIProxyAPI";
 const DOWNLOAD_CACHE_MS = 10 * 60 * 1000;
-const DOWNLOAD_KINDS = { setup: /-setup\.exe$/i, portable: /-portable\.exe$/i };
+// macOS builds (beta) are uploaded by the gui-macos workflow a few minutes after the release; until
+// then /download/mac-* falls back to the release page.
+const DOWNLOAD_KINDS = {
+  setup: /-setup\.exe$/i,
+  portable: /-portable\.exe$/i,
+  "mac-arm64": /-mac-arm64\.dmg$/i,
+  "mac-x64": /-mac-x64\.dmg$/i,
+};
 
 // The GitHub API often rate-limits shared hosting IPs (60 calls/hour without a token), so when it fails
 // the newest tag is read from the web redirect of /releases/latest and asset URLs follow the build's
@@ -1179,7 +1186,7 @@ export function createCloudServer(rawOpts) {
       res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
       return res.end("ok");
     }
-    if (p === "/download/setup" || p === "/download/portable" || p === "/download/info") {
+    if (p.startsWith("/download/") && (p === "/download/info" || Object.hasOwn(DOWNLOAD_KINDS, p.slice("/download/".length)))) {
       if (req.method !== "GET" && req.method !== "HEAD") return sendJson(res, 405, { ok: false, error: "method not allowed" });
       return handleDownload(req, res, p.slice("/download/".length));
     }

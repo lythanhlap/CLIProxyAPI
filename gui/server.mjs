@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
-import { spawn, execFile } from "node:child_process";
+import { spawn, execFile, execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createUsageStore } from "./usage-store.mjs";
 import { createCloudSync } from "./cloud-sync.mjs";
@@ -13,7 +13,31 @@ import * as Y from "./yaml-lite.mjs";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(process.env.CLIPROXY_ROOT || path.join(__dirname, ".."));
-const EXE_PATH = path.join(ROOT_DIR, "cli-proxy-api.exe");
+// The proxy release ships cli-proxy-api.exe on Windows and cli-proxy-api on macOS / Linux.
+const IS_WINDOWS = process.platform === "win32";
+const EXE_PATH = path.join(ROOT_DIR, IS_WINDOWS ? "cli-proxy-api.exe" : "cli-proxy-api");
+
+// Makes a downloaded proxy binary runnable on macOS / Linux: archives may drop the exec bit, and
+// macOS Gatekeeper refuses to run a browser-downloaded binary that still has the quarantine flag.
+// Returns an error message, or "" when the binary can be started.
+function prepareProxyExe() {
+  if (!fs.existsSync(EXE_PATH)) return `Không tìm thấy ${EXE_PATH}`;
+  if (IS_WINDOWS) return "";
+  try {
+    if ((fs.statSync(EXE_PATH).mode & 0o111) === 0) fs.chmodSync(EXE_PATH, 0o755);
+  } catch (err) {
+    return `Không cấp được quyền chạy cho ${EXE_PATH}: ${err.message}`;
+  }
+  if (process.platform === "darwin") {
+    try {
+      execFileSync("xattr", ["-d", "com.apple.quarantine", EXE_PATH], { stdio: "ignore" });
+      addLog("GUI", "Đã gỡ cờ quarantine của macOS khỏi cli-proxy-api");
+    } catch {
+      // Not quarantined (xattr exits non-zero when the attribute is missing).
+    }
+  }
+  return "";
+}
 const CONFIG_PATH = path.join(ROOT_DIR, "config.yaml");
 const INDEX_PATH = path.join(__dirname, "index.html");
 const USAGE_PATH = path.join(__dirname, "usage.html");
@@ -365,9 +389,8 @@ function syncCodexWithProxy(active) {
 
 function startProxy() {
   if (proxyProc) return { ok: true, message: "Proxy đang chạy rồi." };
-  if (!fs.existsSync(EXE_PATH)) {
-    return { ok: false, message: `Không tìm thấy ${EXE_PATH}` };
-  }
+  const exeError = prepareProxyExe();
+  if (exeError) return { ok: false, message: exeError };
   const args = ["--config", CONFIG_PATH];
   if (readGuiSettings().localModel) args.push("--local-model");
   const proc = spawn(EXE_PATH, args, {
@@ -454,9 +477,8 @@ async function startLogin({ provider = "codex", mode = "browser", loginProxy = "
     if (!r.offline) return { ok: false, message: mgmtError(r) };
   }
 
-  if (!fs.existsSync(EXE_PATH)) {
-    return { ok: false, message: `Không tìm thấy ${EXE_PATH}` };
-  }
+  const exeError = prepareProxyExe();
+  if (exeError) return { ok: false, message: exeError };
   let args;
   try {
     args = P.buildLoginArgs({ provider: meta.id, mode: effectiveMode, configPath: CONFIG_PATH, loginProxy: proxyUrl });
@@ -582,7 +604,8 @@ async function importVertex({ contentBase64, prefix = "", location = "" }) {
     }
     if (!r.offline) throw new Error(mgmtError(r));
   }
-  if (!fs.existsSync(EXE_PATH)) throw new Error(`Không tìm thấy ${EXE_PATH}`);
+  const exeError = prepareProxyExe();
+  if (exeError) throw new Error(exeError);
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cliproxy-vertex-"));
   const tmpFile = path.join(tmpDir, "service-account.json");
   fs.writeFileSync(tmpFile, JSON.stringify(sa), { mode: 0o600 });
@@ -637,11 +660,12 @@ function configureCodexCli(modelName) {
       addLog("GUI", `Đã sao lưu config.toml cũ tại ${backupPath}`);
     }
 
-    fs.writeFileSync(configToml, P.buildCodexConfig(existing, cfg.port, safeModel), "utf8");
+    fs.writeFileSync(configToml, P.buildCodexConfig(existing, cfg.port, safeModel, IS_WINDOWS ? "" : cfg.apiKey), "utf8");
     addLog("GUI", `Đã ghi cấu hình Codex CLI tại ${configToml}`);
     if (!proxyProc) syncCodexWithProxy(false);
     if (process.env.CLIPROXY_SKIP_SETX === "1" || process.platform !== "win32") {
-      return resolve({ ok: true, configToml, message: "Đã cấu hình Codex CLI. Đặt biến CLIPROXY_API_KEY bằng API key ở mục Cấu hình." });
+      const message = IS_WINDOWS ? "Đã cấu hình Codex CLI. Đặt biến CLIPROXY_API_KEY bằng API key ở mục Cấu hình." : "Đã cấu hình Codex CLI.";
+      return resolve({ ok: true, configToml, message });
     }
     execFile("setx", ["CLIPROXY_API_KEY", cfg.apiKey], { windowsHide: true }, (err) => {
       if (err) {
@@ -739,7 +763,7 @@ function writeGuiSettings(next) {
 function displayPath(p) {
   const home = os.homedir();
   const s = String(p || "");
-  return home && s.toLowerCase().startsWith(home.toLowerCase()) ? "%USERPROFILE%" + s.slice(home.length) : s;
+  return home && s.toLowerCase().startsWith(home.toLowerCase()) ? (IS_WINDOWS ? "%USERPROFILE%" : "~") + s.slice(home.length) : s;
 }
 
 // Live state for the first-run onboarding wizard. Cheap: no management API calls except the

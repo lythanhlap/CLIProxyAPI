@@ -276,6 +276,11 @@ test("client setup writes Claude Code and Gemini CLI configs with backups", () =
   const crlf = P.toggleCodexProxy(migrated.replace(/\n/g, "\r\n"), false);
   assert.ok(crlf.startsWith('# [cliproxy-off] model_provider = "cliproxy"\r\n'));
   assert.ok(!/[^\r]\n/.test(crlf), "CRLF kept");
+  // macOS / Linux have no setx: the client key goes into the provider block instead.
+  const mac = P.buildCodexConfig("", 8317, "gpt-5-codex", 'sk-local"\nx');
+  assert.match(mac, /\nexperimental_bearer_token = "sk-localx"\n/);
+  assert.ok(!mac.includes("env_key"));
+  assert.equal(P.toggleCodexProxy(P.toggleCodexProxy(mac, false), true), mac);
   const plain = 'model = "gpt-5"\n\n[tui]\nx = 1\n';
   assert.equal(P.toggleCodexProxy(plain, false), plain);
   // A user-picked provider (not CLIProxy) is never commented out.

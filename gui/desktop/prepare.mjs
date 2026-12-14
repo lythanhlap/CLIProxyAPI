@@ -72,5 +72,5 @@ function makeIcon(size) {
     chunk("IEND", Buffer.alloc(0)),
   ]);
 }
-fs.writeFileSync(path.join(out, "icon.png"), makeIcon(256));
+fs.writeFileSync(path.join(out, "icon.png"), makeIcon(512));
 console.log("Prepared desktop app files in", out);

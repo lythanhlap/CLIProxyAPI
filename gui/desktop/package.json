@@ -9,7 +9,8 @@
   "scripts": {
     "prepare-app": "node prepare.mjs",
     "start": "node prepare.mjs && electron .",
-    "build": "node prepare.mjs && electron-builder --win portable nsis"
+    "build": "node prepare.mjs && electron-builder --win portable nsis",
+    "build:mac": "node prepare.mjs && electron-builder --mac dmg"
   },
   "devDependencies": {
     "electron": "^45.7.0",
@@ -18,11 +19,40 @@
   "build": {
     "appId": "local.cliproxy.usage",
     "productName": "CLIProxy Usage",
-    "directories": { "output": "dist" },
-    "files": ["main.mjs", "app/**/*", "package.json"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.mjs",
+      "app/**/*",
+      "package.json"
+    ],
     "icon": "app/icon.png",
-    "win": { "target": ["portable", "nsis"] },
-    "portable": { "artifactName": "CLIProxyUsage-${version}-portable.exe" },
-    "nsis": { "artifactName": "CLIProxyUsage-${version}-setup.exe", "oneClick": false, "allowToChangeInstallationDirectory": true }
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    },
+    "portable": {
+      "artifactName": "CLIProxyUsage-${version}-portable.exe"
+    },
+    "nsis": {
+      "artifactName": "CLIProxyUsage-${version}-setup.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.developer-tools",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "artifactName": "CLIProxyUsage-${version}-mac-${arch}.${ext}"
+    }
   }
 }

@@ -1,0 +1,107 @@
+name: gui-macos
+
+# Builds the CLIProxy Usage desktop app for macOS (beta) on GitHub's macOS runners, smoke-tests it
+# with the real macOS proxy binary, and attaches the .dmg files to the gui-v* release.
+# Run it by hand without a tag to build and test only (the .dmg files are kept as artifacts).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "gui-v* release to attach the .dmg files to (empty: build and test only)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'gui-v')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+            proxy: darwin_aarch64
+          - arch: x64
+            runner: macos-15-intel
+            proxy: darwin_amd64
+    runs-on: ${{ matrix.runner }}
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: GUI tests
+        run: node --test gui/tests/
+
+      - name: Download the macOS proxy (latest CLIProxyAPI release)
+        run: |
+          set -euo pipefail
+          gh release download -R router-for-me/CLIProxyAPI --pattern "*_${{ matrix.proxy }}.tar.gz" -D "$RUNNER_TEMP/dl"
+          mkdir -p "$RUNNER_TEMP/extract" "$RUNNER_TEMP/proxy"
+          tar -xzf "$RUNNER_TEMP"/dl/*.tar.gz -C "$RUNNER_TEMP/extract"
+          exe="$(find "$RUNNER_TEMP/extract" -type f -name cli-proxy-api | head -1)"
+          test -n "$exe"
+          cp "$exe" "$RUNNER_TEMP/proxy/cli-proxy-api"
+          file "$RUNNER_TEMP/proxy/cli-proxy-api"
+
+      - name: Smoke test (GUI server + real proxy, browser-download state)
+        run: |
+          set -euo pipefail
+          # As if downloaded with a browser: no exec bit and the Gatekeeper quarantine flag.
+          chmod -x "$RUNNER_TEMP/proxy/cli-proxy-api"
+          xattr -w com.apple.quarantine "0081;00000000;Safari;" "$RUNNER_TEMP/proxy/cli-proxy-api"
+          node gui/tests/mac-smoke.mjs "$RUNNER_TEMP/proxy" 8318 8317
+
+      - name: Build the .dmg
+        working-directory: gui/desktop
+        run: |
+          set -euo pipefail
+          npm ci
+          node prepare.mjs
+          npx electron-builder --mac dmg --${{ matrix.arch }} --publish never
+          ls -la dist
+
+      - name: Smoke test the packaged app
+        run: |
+          set -euo pipefail
+          dmg="$(ls gui/desktop/dist/*-mac-${{ matrix.arch }}.dmg)"
+          hdiutil attach "$dmg" -mountpoint "$RUNNER_TEMP/mnt" -nobrowse -quiet
+          cp -R "$RUNNER_TEMP/mnt/CLIProxy Usage.app" "$RUNNER_TEMP/"
+          hdiutil detach "$RUNNER_TEMP/mnt" -quiet
+          app="$RUNNER_TEMP/CLIProxy Usage.app"
+          codesign --verify --deep --verbose=2 "$app"
+          codesign -dv "$app" 2>&1 | grep -E "Signature|Identifier|Format" || true
+          lipo -archs "$app/Contents/MacOS/CLIProxy Usage"
+          rm -f "$RUNNER_TEMP/proxy/config.yaml"
+          CLIPROXY_ROOT="$RUNNER_TEMP/proxy" CLIPROXY_GUI_PORT=8319 "$app/Contents/MacOS/CLIProxy Usage" > "$RUNNER_TEMP/app.log" 2>&1 &
+          pid=$!
+          ok=""
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8319/api/status > "$RUNNER_TEMP/status.json" 2>/dev/null; then ok=1; break; fi
+            sleep 1
+          done
+          kill "$pid" || true
+          if [ -z "$ok" ]; then cat "$RUNNER_TEMP/app.log"; exit 1; fi
+          node -e 'const s=require(process.argv[1]); if(!s.exe.found) { console.error("proxy binary not found by the app", s.exe); process.exit(1); } console.log("app OK: dashboard on 8319, proxy binary found:", s.exe.file)' "$RUNNER_TEMP/status.json"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CLIProxyUsage-mac-${{ matrix.arch }}
+          path: gui/desktop/dist/*.dmg
+          if-no-files-found: error
+
+      - name: Attach to the release
+        if: env.TAG != ''
+        run: gh release upload "$TAG" gui/desktop/dist/*-mac-${{ matrix.arch }}.dmg --clobber -R "$GITHUB_REPOSITORY"

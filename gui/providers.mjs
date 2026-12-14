@@ -469,7 +469,9 @@ export const CODEX_OFF_MARK = "# [cliproxy-off] ";
 
 // Codex CLI >= 0.17x rejects the legacy top-level `profile = "..."` key, so the provider is
 // selected with top-level `model_provider` / `model`. Other settings of the file are kept.
-export function buildCodexConfig(existing, port, model) {
+// With bearerToken (macOS / Linux, which have no `setx`) the client key is stored in the provider
+// block; otherwise Codex reads it from the CLIPROXY_API_KEY environment variable.
+export function buildCodexConfig(existing, port, model, bearerToken = "") {
   const { top, tables } = splitToml(existing);
   const keepTop = top.filter((l) => !/^\s*(model_provider|model)\s*=/.test(l) && !/^\s*profile\s*=\s*["']cliproxy["']/.test(l) && !l.startsWith(CODEX_OFF_MARK));
   while (keepTop.length && !keepTop[0].trim()) keepTop.shift();
@@ -480,7 +482,7 @@ export function buildCodexConfig(existing, port, model) {
   parts.push(`[model_providers.cliproxy]
 name = "CLI Proxy"
 base_url = "http://127.0.0.1:${port}/v1"
-env_key = "CLIPROXY_API_KEY"
+${bearerToken ? `experimental_bearer_token = "${String(bearerToken).replace(/["\\\r\n]/g, "")}"` : 'env_key = "CLIPROXY_API_KEY"'}
 wire_api = "responses"`);
   return parts.join("\n\n") + "\n";
 }

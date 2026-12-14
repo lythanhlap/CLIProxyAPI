@@ -58,6 +58,10 @@ test("download routes redirect to the latest assets and cache the lookup", async
 
   const post = await fetch(base + "/download/setup", { method: "POST" });
   assert.equal(post.status, 405);
+  // No macOS build in this release (yet): the mac links fall back to the release page.
+  const mac = await fetch(base + "/download/mac-arm64", { redirect: "manual" });
+  assert.equal(mac.headers.get("location"), "https://github.com/o/r/releases/tag/gui-v1.2.1");
+  assert.equal((await fetch(base + "/download/other", { redirect: "manual" })).status, 404);
 });
 
 test("download routes fall back to the releases page when GitHub fails", async (t) => {
@@ -130,4 +134,24 @@ test("install guide video is served with byte ranges and linked from the landing
     assert.ok([200, 206].includes(r.status), p);
     await r.arrayBuffer();
   }
+});
+
+test("macOS builds are picked and linked when the release has them", async (t) => {
+  const withMac = [{
+    tag_name: "gui-v1.3.0",
+    html_url: "https://github.com/o/r/releases/tag/gui-v1.3.0",
+    assets: [asset("CLIProxyUsage-1.3.0-setup.exe"), asset("CLIProxyUsage-1.3.0-mac-arm64.dmg"), asset("CLIProxyUsage-1.3.0-mac-x64.dmg"), asset("CLIProxyUsage-1.3.0-mac-arm64.dmg.blockmap", 9)],
+  }];
+  const rel = pickDesktopRelease(withMac);
+  assert.match(rel.assets["mac-arm64"].url, /-mac-arm64\.dmg$/);
+  assert.match(rel.assets["mac-x64"].url, /-mac-x64\.dmg$/);
+  const { app, base } = await startCloud(tempDir("dl-mac"), { fetchReleases: async () => withMac });
+  t.after(() => app.close());
+  const arm = await fetch(base + "/download/mac-arm64", { redirect: "manual" });
+  assert.match(arm.headers.get("location"), /CLIProxyUsage-1\.3\.0-mac-arm64\.dmg$/);
+  const intel = await fetch(base + "/download/mac-x64", { redirect: "manual" });
+  assert.match(intel.headers.get("location"), /CLIProxyUsage-1\.3\.0-mac-x64\.dmg$/);
+  const html = await (await fetch(base + "/")).text();
+  assert.match(html, /id="dlMac" hidden/);
+  assert.match(html, /href="\/download\/mac-arm64"/);
 });

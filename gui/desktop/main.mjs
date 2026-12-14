@@ -7,9 +7,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-const hasProxyExe = (dir) => Boolean(dir) && fs.existsSync(path.join(dir, "cli-proxy-api.exe"));
+// The proxy release ships cli-proxy-api.exe on Windows and cli-proxy-api on macOS / Linux.
+const PROXY_EXE = process.platform === "win32" ? "cli-proxy-api.exe" : "cli-proxy-api";
+const hasProxyExe = (dir) => Boolean(dir) && fs.existsSync(path.join(dir, PROXY_EXE));
 
-// Resolves the folder that holds cli-proxy-api.exe and config.yaml: env var, the folder next to
+// Resolves the folder that holds the proxy binary and config.yaml: env var, the folder next to
 // the app, a previously chosen folder, or ask the user once and remember the answer.
 function resolveRoot() {
   if (process.env.CLIPROXY_ROOT) return process.env.CLIPROXY_ROOT;
@@ -29,7 +31,7 @@ function resolveRoot() {
 
   for (;;) {
     const picked = dialog.showOpenDialogSync({
-      title: "Chọn thư mục chứa cli-proxy-api.exe",
+      title: `Chọn thư mục chứa ${PROXY_EXE}`,
       properties: ["openDirectory"],
     });
     if (!picked || !picked.length) return null;
@@ -38,7 +40,7 @@ function resolveRoot() {
       fs.writeFileSync(settingsFile, JSON.stringify({ ...settings, root: picked[0] }, null, 2));
       return picked[0];
     }
-    dialog.showErrorBox("CLIProxy Usage", "Thư mục này không có cli-proxy-api.exe. Hãy chọn lại.");
+    dialog.showErrorBox("CLIProxy Usage", `Thư mục này không có ${PROXY_EXE}. Hãy chọn lại.`);
   }
 }
 
@@ -52,6 +54,8 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", () => showWindow());
+  // macOS: clicking the Dock icon reopens the hidden window.
+  app.on("activate", () => showWindow());
   app.whenReady().then(boot);
 }
 
