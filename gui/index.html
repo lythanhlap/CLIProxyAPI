@@ -400,7 +400,7 @@
           <div class="client-act"><span class="muted">Ghi GOOGLE_GEMINI_BASE_URL + GEMINI_API_KEY vào ~/.gemini/.env</span><button class="primary sm" onclick="configureClient('gemini')">⚡ Cấu hình Gemini CLI</button></div>
         </div>
         </div>
-        <div class="muted" style="margin-top:8px;">File cũ luôn được sao lưu (<code>.bak-…</code>) trước khi ghi. Mở terminal mới sau khi cấu hình.</div>
+        <div class="muted" style="margin-top:8px;">File cũ luôn được sao lưu (<code>.bak-…</code>) trước khi ghi. Mở terminal mới sau khi cấu hình. Codex CLI tự chuyển theo proxy: proxy bật thì đi qua CLIProxy, proxy tắt thì dùng lại đăng nhập ChatGPT của Codex.</div>
       </div>
 
       <div class="card col-12">
@@ -890,7 +890,7 @@
 
     function setClientPill(id, pathId, st, file) {
       const ok = st.configured || st.configuredForProxy;
-      $(id).textContent = ok ? "Đã trỏ về CLIProxy" : st.legacy ? "Cấu hình kiểu cũ — bấm cấu hình lại" : st.exists ? "Chưa trỏ về proxy" : "Chưa cấu hình";
+      $(id).textContent = ok && st.paused ? "Proxy tắt: đang dùng ChatGPT" : ok ? "Đã trỏ về CLIProxy" : st.legacy ? "Cấu hình kiểu cũ — bấm cấu hình lại" : st.exists ? "Chưa trỏ về proxy" : "Chưa cấu hình";
       $(id).className = "pill" + (ok ? "" : " warn");
       $(pathId).textContent = "File: " + file;
     }

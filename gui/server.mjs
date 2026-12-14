@@ -352,6 +352,17 @@ async function accountAction(action, name, model) {
   return { ok: true, result: { status: d.status || "ok", verified: d.verified, message: d.message || d.error || "" } };
 }
 
+// Codex CLI follows the proxy: through CLIProxy while it runs, its own ChatGPT login otherwise.
+function syncCodexWithProxy(active) {
+  try {
+    if (P.setCodexProxyActive(CLIENT_HOME, active)) {
+      addLog("GUI", active ? "Codex CLI: đi qua CLIProxy" : "Codex CLI: tạm dùng đăng nhập ChatGPT của Codex (proxy đã dừng)");
+    }
+  } catch (err) {
+    addLog("GUI", `Không cập nhật được cấu hình Codex CLI: ${err.message}`);
+  }
+}
+
 function startProxy() {
   if (proxyProc) return { ok: true, message: "Proxy đang chạy rồi." };
   if (!fs.existsSync(EXE_PATH)) {
@@ -366,6 +377,7 @@ function startProxy() {
   });
   proxyProc = proc;
   proxyStartedAt = new Date().toISOString();
+  syncCodexWithProxy(true);
   if (!readGuiSettings().proxyEverStarted) writeGuiSettings({ proxyEverStarted: true });
   addLog("GUI", `Khởi động CLIProxyAPI (PID: ${proc.pid})`);
 
@@ -377,6 +389,8 @@ function startProxy() {
       proxyProc = null;
       proxyStartedAt = null;
     }
+    // A restart has already spawned the next proxy: keep Codex on it.
+    if (!proxyProc) syncCodexWithProxy(false);
   });
   proc.on("error", (err) => {
     addLog("GUI", `Lỗi khởi chạy proxy: ${err.message}`);
@@ -394,6 +408,7 @@ function stopProxy() {
   }
   proxyProc = null;
   proxyStartedAt = null;
+  syncCodexWithProxy(false);
   addLog("GUI", `Đã gửi lệnh dừng CLIProxyAPI (PID: ${pid})`);
   return { ok: true };
 }
@@ -624,6 +639,7 @@ function configureCodexCli(modelName) {
 
     fs.writeFileSync(configToml, P.buildCodexConfig(existing, cfg.port, safeModel), "utf8");
     addLog("GUI", `Đã ghi cấu hình Codex CLI tại ${configToml}`);
+    if (!proxyProc) syncCodexWithProxy(false);
     if (process.env.CLIPROXY_SKIP_SETX === "1" || process.platform !== "win32") {
       return resolve({ ok: true, configToml, message: "Đã cấu hình Codex CLI. Đặt biến CLIPROXY_API_KEY bằng API key ở mục Cấu hình." });
     }
@@ -1390,6 +1406,9 @@ export function startGuiServer() {
       } catch (err) {
         addLog("GUI", `Không tạo được config.yaml: ${err.message}`);
       }
+      // The proxy is a child of this server, so none runs yet: undo a Codex switch left behind
+      // by an app that was killed without stopping its proxy.
+      if (!proxyProc) syncCodexWithProxy(false);
       usageStore.start();
       cloudSync.start();
       addLog("GUI", `Bảng điều khiển đang chạy tại http://${GUI_HOST}:${GUI_PORT}`);

@@ -211,6 +211,9 @@ export function registerProviderTests({ local, root, clientHome, authDir }) {
     }
     st = (await getJson("/api/status")).clients;
     assert.equal(st.codex.configuredForProxy, true);
+    // The proxy is not running here, so Codex stays on its own login until the GUI starts it.
+    assert.equal(st.codex.paused, true);
+    assert.match(fs.readFileSync(path.join(clientHome, ".codex", "config.toml"), "utf8"), /^# \[cliproxy-off\] model_provider = "cliproxy"/);
     assert.equal(st.claude.configured, true);
     assert.equal(st.gemini.configured, true);
     assert.match(fs.readFileSync(path.join(clientHome, ".codex", "config.toml"), "utf8"), /127\.0\.0\.1:8396\/v1/);

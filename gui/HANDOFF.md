@@ -89,3 +89,4 @@ Next:
 - 2026-12-14: READMEs rewritten (2f8a474). Desktop bumped to 1.2.2 for release gui-v1.2.2 (video guide, plan and quota cards).
 - 2026-12-14: desktop 1.2.2 built, installed locally, released as gui-v1.2.2.
 - 2026-12-14: Codex CLI >= 0.17x rejects the legacy top-level `profile = "cliproxy"`; "Cấu hình Codex CLI" now writes top-level `model_provider`/`model` and keeps other settings (providers.buildCodexConfig); legacy files show "Cấu hình kiểu cũ". Configure & use video (gui/usage-guide.mp4, 1:40) added to the app video modal (tabs) and the landing page. Desktop 1.2.3.
+- 2026-12-14: Codex CLI follows the proxy (providers.setCodexProxyActive): proxy start -> top-level CLIProxy selection active; stop/exit/app start without proxy -> lines commented with `# [cliproxy-off]` so `codex` uses its own ChatGPT login. Desktop 1.2.4.

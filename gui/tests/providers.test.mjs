@@ -257,6 +257,31 @@ test("client setup writes Claude Code and Gemini CLI configs with backups", () =
   assert.equal(P.codexCliStatus(home, 8317).configuredForProxy, true);
   assert.equal(P.codexCliStatus(home, 8317).legacy, false);
 
+  // Codex follows the proxy: stopped -> its own login (lines commented out), started -> CLIProxy.
+  assert.equal(P.setCodexProxyActive(home, false), true);
+  const off = fs.readFileSync(codexToml, "utf8");
+  assert.match(off, /^# \[cliproxy-off\] model_provider = "cliproxy"\n# \[cliproxy-off\] model = "gpt-5-codex"\n/);
+  assert.match(off, /\[tui\]\nscreen_reader_detection_done = true/);
+  assert.equal(P.setCodexProxyActive(home, false), false, "already off");
+  let cs = P.codexCliStatus(home, 8317);
+  assert.deepEqual([cs.configuredForProxy, cs.paused, cs.model], [true, true, "gpt-5-codex"]);
+  assert.equal(P.setCodexProxyActive(home, true), true);
+  assert.equal(fs.readFileSync(codexToml, "utf8"), migrated, "restored byte for byte");
+  cs = P.codexCliStatus(home, 8317);
+  assert.deepEqual([cs.configuredForProxy, cs.paused], [true, false]);
+  // Reconfiguring while paused does not duplicate the selection.
+  P.setCodexProxyActive(home, false);
+  assert.equal(P.buildCodexConfig(fs.readFileSync(codexToml, "utf8"), 8317, "gpt-5-codex"), migrated);
+  // CRLF files keep their line endings; files that never used CLIProxy are left alone.
+  const crlf = P.toggleCodexProxy(migrated.replace(/\n/g, "\r\n"), false);
+  assert.ok(crlf.startsWith('# [cliproxy-off] model_provider = "cliproxy"\r\n'));
+  assert.ok(!/[^\r]\n/.test(crlf), "CRLF kept");
+  const plain = 'model = "gpt-5"\n\n[tui]\nx = 1\n';
+  assert.equal(P.toggleCodexProxy(plain, false), plain);
+  // A user-picked provider (not CLIProxy) is never commented out.
+  const other = 'model_provider = "openai"\nmodel = "gpt-5"\n\n[model_providers.cliproxy]\nbase_url = "http://127.0.0.1:8317/v1"\n';
+  assert.equal(P.toggleCodexProxy(other, false), other);
+
   // Malformed Claude settings are never overwritten.
   fs.writeFileSync(path.join(home, ".claude", "settings.json"), "{oops");
   assert.throws(() => P.configureClaudeCode(home, 8390, "k"), /JSON/);

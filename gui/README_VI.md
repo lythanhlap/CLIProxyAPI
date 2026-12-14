@@ -62,7 +62,7 @@ Thanh trạng thái phía trên luôn hiện proxy bật/tắt và cổng, số 
 | Tổng quan | Bật / tắt / khởi động lại proxy, kiểm tra model, danh sách *Bắt đầu nhanh*, hoạt động gần đây |
 | Tài khoản | Đăng nhập mọi provider (trình duyệt / link / mã thiết bị, proxy đăng nhập tuỳ chọn), nhập Vertex; xem gói, trạng thái, quota; bật/tắt, làm mới token, kiểm tra, xem model, xoá |
 | API key | Gemini, Claude, Codex, Vertex, xAI, Meta, OpenAI-compatible: thêm / xoá / bật-tắt; key luôn được che |
-| Kết nối client | Cấu hình 1 nút cho Codex CLI (`~/.codex/config.toml`), Claude Code (`~/.claude/settings.json`), Gemini CLI (`~/.gemini/.env`), luôn sao lưu file cũ |
+| Kết nối client | Cấu hình 1 nút cho Codex CLI (`~/.codex/config.toml`), Claude Code (`~/.claude/settings.json`), Gemini CLI (`~/.gemini/.env`), luôn sao lưu file cũ. Codex CLI tự chuyển theo proxy: proxy bật → đi qua CLIProxy; proxy tắt (hoặc thoát app) → dùng lại đăng nhập ChatGPT của Codex |
 | Cấu hình | Cổng, API key, mật khẩu quản lý, chiến lược xoay vòng, thử lại, session-affinity, thư mục token; nâng cao: proxy upstream, log, alias & loại trừ model, trình sửa YAML có kiểm tra cú pháp, sao lưu & khôi phục |
 | Công cụ | Log proxy, log lỗi request, model theo provider, làm mới catalog, reset cooldown/quota, plugin, kiểm tra phiên bản |
 | Nhật ký | Log trực tiếp của app, proxy, đăng nhập, usage, cloud |
@@ -142,6 +142,8 @@ observability:
 |---|---|
 | Bấm *Khởi động Proxy* nhưng proxy tắt ngay | Cổng proxy (mặc định 8317) bị chương trình khác chiếm. Đổi *Cổng Proxy* ở mục *Cấu hình*, lưu, bật lại; cấu hình lại client ở mục *Kết nối client* |
 | Usage báo "Chưa có management key" | Proxy không được bật từ app. Tắt proxy đang chạy riêng rồi bật lại từ app, hoặc đặt `CLIPROXY_MANAGEMENT_KEY` |
+| Tắt proxy thì Codex CLI báo lỗi kết nối | Bản ≥ 1.2.4 tự chuyển Codex về đăng nhập ChatGPT khi proxy dừng. Bản cũ: chạy `codex -c model_provider=openai` |
+| Codex báo `legacy profile = "cliproxy"` | Codex bản mới đổi định dạng: bấm *⚡ Cấu hình Codex CLI* một lần (bản ≥ 1.2.3) |
 | Usage trống | Chưa có request nào đi qua proxy tới tài khoản thật (request bị từ chối ngay, ví dụ sai model, không được ghi) |
 | *Hạn mức còn lại* báo "Chưa có số liệu" | Tài khoản chưa có request nào kể từ khi proxy bật; gửi 1 request qua tài khoản đó |
 | Tài khoản "Tạm nghỉ" / "Hết quota" | Bị giới hạn tạm thời; proxy tự chuyển tài khoản khác, xem giờ làm mới ở thẻ *Hạn mức còn lại* |

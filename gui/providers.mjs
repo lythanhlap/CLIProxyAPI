@@ -463,11 +463,15 @@ function splitToml(text) {
 
 const isCliproxyTable = (header) => /^(model_providers|profiles)\.("?)cliproxy\2(\.|$)/.test(header);
 
+// Marker for the top-level lines that select CLIProxy while the proxy is stopped: Codex then
+// falls back to its own ChatGPT login instead of failing to reach a stopped proxy.
+export const CODEX_OFF_MARK = "# [cliproxy-off] ";
+
 // Codex CLI >= 0.17x rejects the legacy top-level `profile = "..."` key, so the provider is
 // selected with top-level `model_provider` / `model`. Other settings of the file are kept.
 export function buildCodexConfig(existing, port, model) {
   const { top, tables } = splitToml(existing);
-  const keepTop = top.filter((l) => !/^\s*(model_provider|model)\s*=/.test(l) && !/^\s*profile\s*=\s*["']cliproxy["']/.test(l));
+  const keepTop = top.filter((l) => !/^\s*(model_provider|model)\s*=/.test(l) && !/^\s*profile\s*=\s*["']cliproxy["']/.test(l) && !l.startsWith(CODEX_OFF_MARK));
   while (keepTop.length && !keepTop[0].trim()) keepTop.shift();
   while (keepTop.length && !keepTop.at(-1).trim()) keepTop.pop();
   const keepTables = tables.filter((t) => !isCliproxyTable(t.header)).map((t) => t.lines.join("\n").trimEnd());
@@ -481,20 +485,51 @@ wire_api = "responses"`);
   return parts.join("\n\n") + "\n";
 }
 
+// Pure text transform behind setCodexProxyActive: comments out (active=false) or restores
+// (active=true) the top-level lines that select CLIProxy. Files without the provider are untouched.
+export function toggleCodexProxy(text, active) {
+  const raw = String(text || "");
+  const { top, tables } = splitToml(raw);
+  if (!tables.some((t) => /^model_providers\.("?)cliproxy\1$/.test(t.header))) return raw;
+  const nl = raw.includes("\r\n") ? "\r\n" : "\n";
+  const selecting = active ? false : top.some((l) => /^\s*model_provider\s*=\s*["']cliproxy["']/.test(l));
+  const newTop = top.map((l) => {
+    if (active) return l.startsWith(CODEX_OFF_MARK) ? l.slice(CODEX_OFF_MARK.length) : l;
+    return selecting && /^\s*(model_provider|model)\s*=/.test(l) ? CODEX_OFF_MARK + l : l;
+  });
+  return [...newTop, ...tables.flatMap((t) => t.lines)].join(nl);
+}
+
+// Points `codex` at CLIProxy while the proxy runs and back at its own login when it stops.
+// Returns true when the file changed.
+export function setCodexProxyActive(home, active) {
+  const file = path.join(home, ".codex", "config.toml");
+  if (!fs.existsSync(file)) return false;
+  const raw = fs.readFileSync(file, "utf8");
+  const next = toggleCodexProxy(raw, active);
+  if (next === raw) return false;
+  fs.writeFileSync(file, next, "utf8");
+  return true;
+}
+
 export function codexCliStatus(home, port) {
   const configToml = path.join(home, ".codex", "config.toml");
   let model = "gpt-5-codex";
   let configured = false;
   let legacy = false;
+  let paused = false;
   const exists = fs.existsSync(configToml);
   if (exists) {
     const { top, tables } = splitToml(fs.readFileSync(configToml, "utf8"));
     const provider = tables.find((t) => /^model_providers\.("?)cliproxy\1$/.test(t.header));
     legacy = top.some((l) => /^\s*profile\s*=/.test(l));
-    const selected = top.some((l) => /^\s*model_provider\s*=\s*["']cliproxy["']/.test(l));
-    configured = Boolean(provider) && selected && !legacy && pointsAtPort(provider.lines.join("\n"), port);
-    const m = top.join("\n").match(/^\s*model\s*=\s*"([^"]+)"/m);
+    const live = top.filter((l) => !l.startsWith(CODEX_OFF_MARK));
+    const off = top.filter((l) => l.startsWith(CODEX_OFF_MARK)).map((l) => l.slice(CODEX_OFF_MARK.length));
+    const selects = (lines) => lines.some((l) => /^\s*model_provider\s*=\s*["']cliproxy["']/.test(l));
+    paused = !selects(live) && selects(off);
+    configured = Boolean(provider) && (selects(live) || paused) && !legacy && pointsAtPort(provider.lines.join("\n"), port);
+    const m = (paused ? off : live).join("\n").match(/^\s*model\s*=\s*"([^"]+)"/m);
     if (m) model = m[1];
   }
-  return { configToml, exists, configuredForProxy: configured, legacy, model };
+  return { configToml, exists, configuredForProxy: configured, legacy, paused, model };
 }
