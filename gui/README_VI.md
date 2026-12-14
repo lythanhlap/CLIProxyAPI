@@ -29,6 +29,16 @@ Cần Windows 10/11 (64-bit). App là bảng điều khiển cho `cli-proxy-api.
 3. Nếu Windows SmartScreen cảnh báo (app chưa ký số), bấm **More info → Run anyway**. Có thể đối chiếu mã trong `SHA256SUMS.txt` của bản phát hành.
 4. Lần đầu chạy, app tự tạo `config.yaml` cạnh `cli-proxy-api.exe` với API key và mật khẩu quản lý **ngẫu nhiên**, bật sẵn thống kê usage, rồi mở **trình thiết lập** dẫn từng bước.
 
+### macOS (beta)
+
+Bản Mac được build và kiểm thử tự động trên máy macOS của GitHub (chip Apple Silicon và Intel) nhưng **chưa được thử trên máy Mac thật** và **chưa ký số với Apple**. Cần macOS 12 trở lên.
+
+1. **Tải proxy:** ở [trang phát hành CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI/releases/latest), tải `CLIProxyAPI_<phiên bản>_darwin_aarch64.tar.gz` (chip M1, M2, M3…) hoặc `…_darwin_amd64.tar.gz` (Intel), mở file để giải nén vào một thư mục, ví dụ `~/CLIProxy`. Thư mục phải có file `cli-proxy-api`.
+2. **Tải app** ở [mục Tải app](https://token-usage-monitor.onrender.com/#download): `CLIProxyUsage-<phiên bản>-mac-arm64.dmg` (chip M) hoặc `-mac-x64.dmg` (Intel). Mở file `.dmg`, kéo **CLIProxy Usage** vào **Applications**.
+3. Lần đầu mở, macOS chặn vì app chưa ký số: vào **System Settings → Privacy & Security**, kéo xuống bấm **Open Anyway** rồi xác nhận. Nếu macOS báo app "bị hỏng" (damaged), chạy trong Terminal: `xattr -cr "/Applications/CLIProxy Usage.app"` rồi mở lại.
+4. App hỏi thư mục chứa `cli-proxy-api`: chọn thư mục ở bước 1. App tự cấp quyền chạy và gỡ cờ quarantine cho file proxy.
+5. Dùng như trên Windows. Khi cấu hình Codex CLI, app ghi API key của proxy thẳng vào `~/.codex/config.toml` (macOS không có `setx`).
+
 **Bản web (không cần cài):** cần [Node.js](https://nodejs.org) ≥ 20. Clone repo, đặt `cli-proxy-api.exe` vào thư mục gốc repo (tải như bước 1, hoặc build: `go build -o cli-proxy-api.exe ./cmd/server`), chạy `start-usage-web.bat`.
 
 **Gỡ cài đặt:** *Settings → Apps* (bản cài) hoặc xoá file portable. Dữ liệu nằm ở `config.yaml` và `usage-data\` (cạnh `cli-proxy-api.exe`), `%USERPROFILE%\.cli-proxy-api` (token tài khoản) và `%APPDATA%\CLIProxy Usage`.

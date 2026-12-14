@@ -31,6 +31,15 @@ Windows 10/11 (x64). The app is a control panel for `cli-proxy-api.exe`, so you 
 
 If port 8317 is taken, change *Cổng Proxy* in the *Cấu hình* section, save, and start the proxy again.
 
+**macOS (beta).** Built and smoke-tested on GitHub's macOS runners (`.github/workflows/gui-macos.yml`, arm64 and x64)
+but not yet tried on a real Mac, and not signed with an Apple Developer ID (ad-hoc signature only). Download
+`CLIProxyAPI_<version>_darwin_aarch64.tar.gz` or `_darwin_amd64.tar.gz` and extract it (the folder must contain
+`cli-proxy-api`), then install `CLIProxyUsage-<version>-mac-arm64.dmg` or `-mac-x64.dmg` into Applications.
+On first launch allow it in *System Settings → Privacy & Security → Open Anyway* (or run
+`xattr -cr "/Applications/CLIProxy Usage.app"`). The app sets the exec bit and removes the quarantine flag of
+`cli-proxy-api` before starting it, and Codex CLI setup stores the client key as `experimental_bearer_token`
+instead of using `setx`.
+
 **Web version (no installer).** Requires [Node.js](https://nodejs.org) ≥ 20. Clone this repository, put
 `cli-proxy-api.exe` in the repository root (download it as above, or `go build -o cli-proxy-api.exe ./cmd/server`),
 run `start-usage-web.bat` and open http://127.0.0.1:8318.

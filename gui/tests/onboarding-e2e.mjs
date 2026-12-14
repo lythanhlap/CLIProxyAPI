@@ -56,8 +56,10 @@ export function registerOnboardingTests({ local, root, guiPort }) {
 
   test("onboarding state: live checks, masked paths, dismissed flag persisted server-side", async () => {
     const st = await getJson("/api/onboarding");
-    assert.equal(st.exe.found, false, "temp root has no cli-proxy-api.exe");
-    assert.equal(st.exe.file, "cli-proxy-api.exe");
+    // The proxy binary is cli-proxy-api.exe on Windows and cli-proxy-api on macOS / Linux.
+    const exeName = process.platform === "win32" ? "cli-proxy-api.exe" : "cli-proxy-api";
+    assert.equal(st.exe.found, false, `temp root has no ${exeName}`);
+    assert.equal(st.exe.file, exeName);
     assert.equal(st.config.exists, true);
     assert.equal(st.config.parses, true);
     assert.equal(st.proxy.running, false);
