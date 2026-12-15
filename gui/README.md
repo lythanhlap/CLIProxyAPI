@@ -31,7 +31,8 @@ Windows 10/11 (x64). The app is a control panel for `cli-proxy-api.exe`, so you 
 
 If port 8317 is taken, change *Cổng Proxy* in the *Cấu hình* section, save, and start the proxy again.
 
-**macOS (beta).** Built and smoke-tested on GitHub's macOS runners (`.github/workflows/gui-macos.yml`, arm64 and x64)
+**macOS (beta).** Built and smoke-tested on macOS CI, arm64 and x64 (`codemagic.yaml` on Codemagic, or
+`.github/workflows/gui-macos.yml` when GitHub has macOS runners free)
 but not yet tried on a real Mac, and not signed with an Apple Developer ID (ad-hoc signature only). Download
 `CLIProxyAPI_<version>_darwin_aarch64.tar.gz` or `_darwin_amd64.tar.gz` and extract it (the folder must contain
 `cli-proxy-api`), then install `CLIProxyUsage-<version>-mac-arm64.dmg` or `-mac-x64.dmg` into Applications.

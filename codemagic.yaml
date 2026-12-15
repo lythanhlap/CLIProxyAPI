@@ -1,0 +1,103 @@
+# Codemagic: builds the CLIProxy Usage desktop app for macOS (beta) on Apple Silicon, smoke-tests it
+# with the real macOS proxy (arm64 natively, x64 through Rosetta) and attaches the .dmg files to the
+# gui-v* GitHub release. Same steps as .github/workflows/gui-macos.yml.
+#
+# Setup in Codemagic: add this repository, then create an environment variable group named "github"
+# holding GITHUB_TOKEN (secure) with "Contents: read and write" on this repository.
+# Builds of a gui-v* tag upload the .dmg files; builds of a branch only build and test.
+workflows:
+  gui-macos:
+    name: CLIProxy Usage macOS (beta)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      groups:
+        - github
+      node: latest
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "gui-v*"
+          include: true
+      cancel_previous_builds: true
+    scripts:
+      - name: Tools
+        script: |
+          node --version
+          sudo softwareupdate --install-rosetta --agree-to-license || true
+          arch -x86_64 /usr/bin/true && echo "Rosetta OK"
+
+      - name: GUI tests
+        script: node --test gui/tests/
+
+      - name: Download the macOS proxies (latest CLIProxyAPI release)
+        script: |
+          set -euo pipefail
+          for a in arm64:darwin_aarch64 x64:darwin_amd64; do
+            arch="${a%%:*}"; suffix="${a#*:}"
+            dl="$HOME/cm-proxy/dl-$arch"; out="$HOME/cm-proxy/$arch"
+            node gui/desktop/github-release.mjs download-proxy "_${suffix}.tar.gz" "$dl"
+            mkdir -p "$dl/x" "$out"
+            tar -xzf "$dl"/*.tar.gz -C "$dl/x"
+            exe="$(find "$dl/x" -type f -name cli-proxy-api | head -1)"
+            test -n "$exe"
+            cp "$exe" "$out/cli-proxy-api"
+            file "$out/cli-proxy-api"
+          done
+
+      - name: Smoke test (GUI server + real proxy, browser-download state)
+        script: |
+          set -euo pipefail
+          for arch in arm64 x64; do
+            exe="$HOME/cm-proxy/$arch/cli-proxy-api"
+            # As if downloaded with a browser: no exec bit and the Gatekeeper quarantine flag.
+            chmod -x "$exe"
+            xattr -w com.apple.quarantine "0081;00000000;Safari;" "$exe"
+            echo "=== $arch ==="
+            node gui/tests/mac-smoke.mjs "$HOME/cm-proxy/$arch" 8318 8317
+            rm -f "$HOME/cm-proxy/$arch/config.yaml"
+          done
+
+      - name: Build the .dmg files
+        working_directory: gui/desktop
+        script: |
+          set -euo pipefail
+          npm ci
+          node prepare.mjs
+          npx electron-builder --mac dmg --arm64 --x64 --publish never
+          ls -la dist
+
+      - name: Smoke test the packaged apps
+        script: |
+          set -euo pipefail
+          for arch in arm64 x64; do
+            dmg="$(ls gui/desktop/dist/*-mac-$arch.dmg)"
+            mnt="$HOME/cm-mnt-$arch"; dest="$HOME/cm-app-$arch"
+            mkdir -p "$dest"
+            hdiutil attach "$dmg" -mountpoint "$mnt" -nobrowse -quiet
+            cp -R "$mnt/CLIProxy Usage.app" "$dest/"
+            hdiutil detach "$mnt" -quiet
+            app="$dest/CLIProxy Usage.app"
+            codesign --verify --deep --verbose=2 "$app"
+            echo "$arch binary: $(lipo -archs "$app/Contents/MacOS/CLIProxy Usage")"
+            CLIPROXY_ROOT="$HOME/cm-proxy/$arch" CLIPROXY_GUI_PORT=8319 "$app/Contents/MacOS/CLIProxy Usage" > "$HOME/app-$arch.log" 2>&1 &
+            pid=$!
+            ok=""
+            for i in $(seq 1 60); do
+              if curl -fsS http://127.0.0.1:8319/api/status > "$HOME/status-$arch.json" 2>/dev/null; then ok=1; break; fi
+              sleep 1
+            done
+            kill "$pid" || true
+            sleep 2
+            if [ -z "$ok" ]; then cat "$HOME/app-$arch.log"; exit 1; fi
+            node -e 'const s=require(process.argv[1]); if(!s.exe.found){console.error("proxy binary not found by the app");process.exit(1)} console.log(process.argv[2]+" app OK: dashboard answered, proxy binary found")' "$HOME/status-$arch.json" "$arch"
+          done
+
+      - name: Attach to the GitHub release
+        script: |
+          set -euo pipefail
+          if [ -z "${CM_TAG:-}" ]; then echo "Branch build: nothing to upload"; exit 0; fi
+          node gui/desktop/github-release.mjs upload lythanhlap/CLIProxyAPI "$CM_TAG" gui/desktop/dist/*-mac-arm64.dmg gui/desktop/dist/*-mac-x64.dmg
+    artifacts:
+      - gui/desktop/dist/*.dmg
