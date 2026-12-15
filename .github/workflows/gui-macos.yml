@@ -26,8 +26,10 @@ jobs:
           - arch: arm64
             runner: macos-latest
             proxy: darwin_aarch64
+          # Intel runners are scarce (jobs were dropped after 15 minutes in the queue), so the x64
+          # build is made on Apple Silicon and run through Rosetta.
           - arch: x64
-            runner: macos-15-intel
+            runner: macos-latest
             proxy: darwin_amd64
     runs-on: ${{ matrix.runner }}
     env:
@@ -41,6 +43,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Install Rosetta (x64 build)
+        if: matrix.arch == 'x64'
+        run: sudo softwareupdate --install-rosetta --agree-to-license || true
 
       - name: GUI tests
         run: node --test gui/tests/

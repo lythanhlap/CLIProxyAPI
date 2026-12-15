@@ -49,7 +49,14 @@
       "category": "public.app-category.developer-tools",
       "identity": "-",
       "hardenedRuntime": false,
-      "gatekeeperAssess": false
+      "gatekeeperAssess": false,
+      "publish": [
+        {
+          "provider": "github",
+          "owner": "lythanhlap",
+          "repo": "CLIProxyAPI"
+        }
+      ]
     },
     "dmg": {
       "artifactName": "CLIProxyUsage-${version}-mac-${arch}.${ext}"
