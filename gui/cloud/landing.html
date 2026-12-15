@@ -1538,100 +1538,6 @@
       animation: pulse 2s ease-in-out infinite;
     }
 
-    /* ---------- Quick Start / Deploy in 60s ---------- */
-    .deploy-shell {
-      border-radius: 22px;
-      border: 1px solid rgba(192, 132, 252, 0.22);
-      background: linear-gradient(180deg, rgba(12, 8, 34, 0.84) 0%, rgba(5, 3, 20, 0.95) 100%);
-      overflow: hidden;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
-    }
-    .deploy-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 18px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      background: rgba(255, 255, 255, 0.02);
-      flex-wrap: wrap;
-    }
-    .deploy-tabs {
-      display: inline-flex;
-      gap: 4px;
-      padding: 4px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-    }
-    .deploy-tabs button {
-      border: 0;
-      background: transparent;
-      color: var(--text-2);
-      font-size: 12.5px;
-      font-weight: 550;
-      padding: 6px 13px;
-      border-radius: 7px;
-      transition: background 0.16s ease, color 0.16s ease;
-    }
-    .deploy-tabs button.active {
-      background: rgba(168, 85, 247, 0.24);
-      color: #fff;
-      box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.3) inset;
-    }
-    .copy-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 550;
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      transition: border-color 0.18s ease, background 0.18s ease;
-    }
-    .copy-btn:hover {
-      background: rgba(168, 85, 247, 0.16);
-      border-color: rgba(192, 132, 252, 0.4);
-    }
-    .copy-btn svg { width: 14px; height: 14px; }
-    .deploy-code {
-      margin: 0;
-      padding: 22px 24px;
-      font-family: var(--mono);
-      font-size: 13px;
-      line-height: 1.75;
-      color: #e9e5ff;
-      overflow-x: auto;
-      white-space: pre;
-    }
-    .deploy-code .c-dim { color: var(--text-3); }
-    .deploy-code .c-key { color: #c084fc; }
-    .deploy-code .c-val { color: #6ee7b7; }
-    .deploy-code .c-cmd { color: #38bdf8; }
-    .deploy-steps {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1px;
-      background: rgba(255, 255, 255, 0.07);
-      border-top: 1px solid rgba(255, 255, 255, 0.07);
-    }
-    .deploy-step {
-      padding: 18px 20px;
-      background: rgba(7, 4, 24, 0.92);
-    }
-    .deploy-step span {
-      display: inline-block;
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--purple-2);
-      margin-bottom: 6px;
-    }
-    .deploy-step b { display: block; font-size: 13.5px; color: #fff; margin-bottom: 4px; }
-    .deploy-step p { margin: 0; font-size: 12.5px; color: var(--text-3); line-height: 1.55; }
-
     /* ---------- Desktop app download ---------- */
     .dl-shell {
       display: grid;
@@ -2063,7 +1969,6 @@
       .connector { transform: rotate(90deg); }
       .sec-orbital { grid-template-columns: 1fr; }
       .shield-orb { order: -1; margin-bottom: 8px; }
-      .deploy-steps { grid-template-columns: 1fr; }
       .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 600px) {
@@ -2102,7 +2007,6 @@
         <a href="#download">Tải app</a>
         <a href="#architecture">Đồng bộ</a>
         <a href="#security">Bảo mật</a>
-        <a href="#deploy">Triển khai</a>
       </div>
 
       <div class="nav-actions">
@@ -2793,50 +2697,6 @@
       </div>
     </div>
 
-    <!-- Quick Start / Deploy in 60s -->
-    <section id="deploy" class="block">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <span class="sec-eyebrow">Triển khai trong 60 giây</span>
-          <h2>Chạy ngay trên Render, VPS hoặc máy cá nhân</h2>
-          <p>
-            Không cần database ngoài, không cần cài thư viện npm — chỉ cần Node.js 20+ và hai biến môi trường bảo mật.
-          </p>
-        </div>
-
-        <div class="deploy-shell reveal">
-          <div class="deploy-bar">
-            <div class="deploy-tabs" role="tablist" aria-label="Chọn môi trường triển khai">
-              <button type="button" class="active" data-deploy="render" role="tab" aria-selected="true">Render Cloud</button>
-              <button type="button" data-deploy="node" role="tab" aria-selected="false">Self-Host Node.js</button>
-              <button type="button" data-deploy="local" role="tab" aria-selected="false">Local Preview</button>
-            </div>
-            <button type="button" class="copy-btn" id="copyDeployBtn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <span id="copyDeployLabel">Sao chép</span>
-            </button>
-          </div>
-          <pre class="deploy-code" id="deployCode"></pre>
-          <div class="deploy-steps">
-            <div class="deploy-step">
-              <span>BƯỚC 01</span>
-              <b>Đặt mật khẩu &amp; SYNC_TOKEN</b>
-              <p>Server tự từ chối khởi động nếu mật khẩu yếu (&lt; 10 ký tự) hoặc SYNC_TOKEN ngắn (&lt; 24 ký tự).</p>
-            </div>
-            <div class="deploy-step">
-              <span>BƯỚC 02</span>
-              <b>Kết nối từ app CLIProxy Usage</b>
-              <p>Trong mục Đồng bộ cloud, đổi URL sang server của bạn (Nâng cao) rồi bấm “Đăng nhập để đồng bộ”.</p>
-            </div>
-            <div class="deploy-step">
-              <span>BƯỚC 03</span>
-              <b>Giám sát trên mọi thiết bị</b>
-              <p>Mở trình duyệt điện thoại hoặc laptop, đăng nhập quản trị để xem biểu đồ và xuất CSV tức thì.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- Wall of Love (Reflect Cosmic Marquee) -->
     <section id="wall-of-love" class="love-section">
@@ -3135,12 +2995,10 @@
         </div>
 
         <div class="foot-col">
-          <h4>Triển khai</h4>
+          <h4>Ứng dụng</h4>
           <ul>
             <li><a href="#download">Tải app Windows</a></li>
-            <li><a href="#deploy">Cài đặt trong 60s</a></li>
-            <li><a href="#deploy">Render Cloud</a></li>
-            <li><a href="#deploy">Self-Host Node.js</a></li>
+            <li><a href="#download">Tải app macOS (beta)</a></li>
             <li><a href="#faq">Câu hỏi thường gặp</a></li>
           </ul>
         </div>
@@ -3549,86 +3407,6 @@
         closeBtn.addEventListener("click", close);
         modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
-      })();
-
-      /* Quick Start / Deploy Snippets + Copy */
-      (function initDeployTabs() {
-        var codeEl = document.getElementById("deployCode");
-        var tabBtns = document.querySelectorAll(".deploy-tabs button[data-deploy]");
-        var copyBtn = document.getElementById("copyDeployBtn");
-        var copyLabel = document.getElementById("copyDeployLabel");
-        if (!codeEl) return;
-
-        var snippets = {
-          render: {
-            raw: "# 1. Push dist-bundle lên GitHub và chọn New Blueprint trên Render\n# 2. Render tự đọc render.yaml, bạn chỉ cần điền 2 biến môi trường:\nADMIN_USERNAME=admin\nADMIN_PASSWORD=<mat-khau-manh-toi-thieu-10-ky-tu>\nSYNC_TOKEN=<chuoi-ngau-nhien-toi-thieu-24-ky-tu>\n\n# 3. Truy cập https://<your-service>.onrender.com/healthz để kiểm tra",
-            html: '<span class="c-dim"># 1. Push dist-bundle lên GitHub và chọn New Blueprint trên Render</span>\n' +
-              '<span class="c-dim"># 2. Render tự đọc render.yaml, bạn chỉ cần điền 2 biến môi trường:</span>\n' +
-              '<span class="c-key">ADMIN_USERNAME</span>=<span class="c-val">admin</span>\n' +
-              '<span class="c-key">ADMIN_PASSWORD</span>=<span class="c-val">&lt;mat-khau-manh-toi-thieu-10-ky-tu&gt;</span>\n' +
-              '<span class="c-key">SYNC_TOKEN</span>=<span class="c-val">&lt;chuoi-ngau-nhien-toi-thieu-24-ky-tu&gt;</span>\n\n' +
-              '<span class="c-dim"># 3. Truy cập https://&lt;your-service&gt;.onrender.com/healthz để kiểm tra</span>'
-          },
-          node: {
-            raw: "# Yêu cầu Node.js 20+ (không cần npm install)\ncd gui/cloud/dist-bundle\nADMIN_USERNAME=admin \\\nADMIN_PASSWORD=\"YourStrongPass#2026\" \\\nSYNC_TOKEN=\"$(node -e 'console.log(require(\"crypto\").randomBytes(24).toString(\"hex\"))')\" \\\nPORT=8320 node server.mjs",
-            html: '<span class="c-dim"># Yêu cầu Node.js 20+ (không cần npm install)</span>\n' +
-              '<span class="c-cmd">cd</span> gui/cloud/dist-bundle\n' +
-              '<span class="c-key">ADMIN_USERNAME</span>=<span class="c-val">admin</span> \\\n' +
-              '<span class="c-key">ADMIN_PASSWORD</span>=<span class="c-val">"YourStrongPass#2026"</span> \\\n' +
-              '<span class="c-key">SYNC_TOKEN</span>=<span class="c-val">"$(node -e \'console.log(require(\\"crypto\\").randomBytes(24).toString(\\"hex\\"))\')"</span> \\\n' +
-              '<span class="c-key">PORT</span>=<span class="c-val">8320</span> <span class="c-cmd">node server.mjs</span>'
-          },
-          local: {
-            raw: "# Chạy nhanh bản xem trước trên Windows bằng script có sẵn\n.\\start-cloud-local.bat\n\n# Hoặc build lại bundle mới nhất trước khi khởi chạy:\nnode gui/cloud/build-bundle.mjs\nnode --test gui/tests/cloud-server.test.mjs",
-            html: '<span class="c-dim"># Chạy nhanh bản xem trước trên Windows bằng script có sẵn</span>\n' +
-              '<span class="c-cmd">.\\start-cloud-local.bat</span>\n\n' +
-              '<span class="c-dim"># Hoặc build lại bundle mới nhất trước khi khởi chạy:</span>\n' +
-              '<span class="c-cmd">node</span> gui/cloud/build-bundle.mjs\n' +
-              '<span class="c-cmd">node --test</span> gui/tests/cloud-server.test.mjs'
-          }
-        };
-
-        var currentKey = "render";
-        function applySnippet(key) {
-          if (!snippets[key]) return;
-          currentKey = key;
-          codeEl.innerHTML = snippets[key].html;
-          for (var j = 0; j < tabBtns.length; j++) {
-            var active = tabBtns[j].getAttribute("data-deploy") === key;
-            tabBtns[j].classList.toggle("active", active);
-            tabBtns[j].setAttribute("aria-selected", active ? "true" : "false");
-          }
-        }
-        applySnippet("render");
-        for (var j = 0; j < tabBtns.length; j++) {
-          tabBtns[j].addEventListener("click", function () {
-            applySnippet(this.getAttribute("data-deploy"));
-          });
-        }
-        if (copyBtn && copyLabel) {
-          var copyTimer = null;
-          copyBtn.addEventListener("click", function () {
-            var text = snippets[currentKey].raw;
-            function done() {
-              copyLabel.textContent = "Đã sao chép ✓";
-              clearTimeout(copyTimer);
-              copyTimer = setTimeout(function () { copyLabel.textContent = "Sao chép"; }, 1800);
-            }
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(text).then(done, done);
-            } else {
-              var ta = document.createElement("textarea");
-              ta.value = text;
-              ta.style.position = "fixed";
-              ta.style.opacity = "0";
-              document.body.appendChild(ta);
-              ta.select();
-              try { document.execCommand("copy"); } catch (err) {}
-              document.body.removeChild(ta);
-              done();
-            }
-          });
-        }
       })();
 
       /* FAQ Accordion */
