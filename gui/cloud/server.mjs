@@ -147,6 +147,7 @@ const DOWNLOAD_KINDS = {
 // The GitHub API often rate-limits shared hosting IPs (60 calls/hour without a token), so when it fails
 // the newest tag is read from the web redirect of /releases/latest and asset URLs follow the build's
 // file names (CLIProxyUsage-<version>-setup.exe / -portable.exe). Sizes are unknown in that case.
+// The macOS .dmg files are uploaded later by CI, so they are listed only when their URL exists.
 async function fetchGithubReleases(repo) {
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=20`, {
@@ -167,6 +168,16 @@ async function fetchGithubReleases(repo) {
     const m = /\/releases\/tag\/(gui-v([0-9][\w.-]*))$/.exec(res.headers.get("location") || "");
     if (!m) throw new Error(`GitHub releases: API ${err.message}; latest is not a gui release`);
     const base = `https://github.com/${repo}/releases/download/${m[1]}/CLIProxyUsage-${m[2]}`;
+    const macAssets = [];
+    for (const arch of ["arm64", "x64"]) {
+      const url = `${base}-mac-${arch}.dmg`;
+      try {
+        const head = await fetch(url, { method: "HEAD", redirect: "manual", headers: { "User-Agent": "cliproxy-cloud" }, signal: AbortSignal.timeout(8000) });
+        if (head.status >= 300 && head.status < 400) macAssets.push({ name: `CLIProxyUsage-${m[2]}-mac-${arch}.dmg`, browser_download_url: url });
+      } catch {
+        // Unknown: leave the macOS build out rather than link to a missing file.
+      }
+    }
     return [
       {
         tag_name: m[1],
@@ -174,6 +185,7 @@ async function fetchGithubReleases(repo) {
         assets: [
           { name: `CLIProxyUsage-${m[2]}-setup.exe`, browser_download_url: `${base}-setup.exe` },
           { name: `CLIProxyUsage-${m[2]}-portable.exe`, browser_download_url: `${base}-portable.exe` },
+          ...macAssets,
         ],
       },
     ];
