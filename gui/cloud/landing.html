@@ -1659,15 +1659,14 @@
       transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
     }
     .dl-btn:hover { border-color: var(--border-hover); background: rgba(147, 51, 234, 0.1); transform: translateY(-1px); }
-    .dl-mac { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border); }
-    .dl-mac[hidden] { display: none; }
-    .dl-mac-head { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
-    .dl-mac-head svg { width: 15px; height: 15px; }
-    .dl-mac-head .beta { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 999px; color: #fde68a; border: 1px solid rgba(253, 230, 138, 0.4); }
-    .dl-mac-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .dl-mac-btns .dl-btn { padding: 10px 12px; }
-    .dl-mac small { display: block; margin-top: 8px; font-size: 12px; color: var(--text-3); line-height: 1.5; }
-    @media (max-width: 560px) { .dl-mac-btns { grid-template-columns: 1fr; } }
+    .dl-tabs { display: flex; width: fit-content; max-width: 100%; gap: 4px; padding: 4px; margin-bottom: 18px; border: 1px solid var(--border); border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
+    .dl-tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border: 0; border-radius: 9px; background: transparent; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s; }
+    .dl-tab svg { width: 15px; height: 15px; }
+    .dl-tab:hover { color: var(--text); }
+    .dl-tab[aria-selected="true"] { color: var(--text); background: linear-gradient(135deg, rgba(147, 51, 234, 0.4), rgba(99, 102, 241, 0.28)); box-shadow: inset 0 0 0 1px rgba(192, 132, 252, 0.35); }
+    .dl-tab:focus-visible { outline: 2px solid var(--border-hover); outline-offset: 2px; }
+    .beta { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 999px; color: #fde68a; border: 1px solid rgba(253, 230, 138, 0.4); }
+    [data-os][hidden] { display: none !important; }
     .dl-btn.primary { border-color: rgba(192, 132, 252, 0.45); background: linear-gradient(135deg, rgba(147, 51, 234, 0.32), rgba(99, 102, 241, 0.22)); }
     .dl-btn .dl-ico {
       flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
@@ -2708,10 +2707,15 @@
 
         <div class="dl-shell reveal">
           <div class="dl-main">
-            <span class="dl-os"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>Windows 10 / 11 · 64-bit</span>
+            <div class="dl-tabs" role="tablist" aria-label="Hệ điều hành">
+              <button type="button" class="dl-tab" role="tab" id="dlTabWin" data-os-tab="win" aria-selected="true" aria-controls="dlPaneWin"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>Windows</button>
+              <button type="button" class="dl-tab" role="tab" id="dlTabMac" data-os-tab="mac" aria-selected="false" aria-controls="dlPaneMac" tabindex="-1"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-4zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>macOS <span class="beta">BETA</span></button>
+            </div>
+            <span class="dl-os" data-os="win"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>Windows 10 / 11 · 64-bit</span>
+            <span class="dl-os" data-os="mac" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-4zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>macOS 12 trở lên · Apple Silicon &amp; Intel</span>
             <h3>CLIProxy Usage <span id="dlVersion"></span></h3>
             <p>Miễn phí, mã nguồn mở. Có kèm tour hướng dẫn từng bước ngay trên giao diện.</p>
-            <div class="dl-buttons">
+            <div class="dl-buttons" id="dlPaneWin" role="tabpanel" aria-labelledby="dlTabWin" data-os="win">
               <a class="dl-btn primary" href="/download/setup" id="dlSetup">
                 <span class="dl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
                 <span><b>Tải bộ cài (khuyên dùng)</b><small>Cài vào máy, có lối tắt trên Desktop và Start menu</small></span>
@@ -2723,19 +2727,17 @@
                 <span class="dl-size" id="dlPortableSize"></span>
               </a>
             </div>
-            <div class="dl-mac" id="dlMac" hidden>
-              <div class="dl-mac-head"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-4zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>macOS 12 trở lên <span class="beta">BETA</span></div>
-              <div class="dl-mac-btns">
-                <a class="dl-btn" href="/download/mac-arm64" id="dlMacArm">
-                  <span><b>Apple Silicon</b><small>Chip M1, M2, M3, M4…</small></span>
-                  <span class="dl-size" id="dlMacArmSize"></span>
-                </a>
-                <a class="dl-btn" href="/download/mac-x64" id="dlMacIntel">
-                  <span><b>Intel</b><small>Mac đời cũ chip Intel</small></span>
-                  <span class="dl-size" id="dlMacIntelSize"></span>
-                </a>
-              </div>
-              <small>Bản thử nghiệm, chưa ký số với Apple: kéo app vào <b>Applications</b>; lần đầu mở bị chặn thì vào <b>System Settings → Privacy &amp; Security → Open Anyway</b>. Proxy cho macOS là file <code>…_darwin_aarch64.tar.gz</code> (chip M) hoặc <code>…_darwin_amd64.tar.gz</code> (Intel).</small>
+            <div class="dl-buttons" id="dlPaneMac" role="tabpanel" aria-labelledby="dlTabMac" data-os="mac" hidden>
+              <a class="dl-btn primary" href="/download/mac-arm64" id="dlMacArm">
+                <span class="dl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
+                <span><b>Apple Silicon</b><small>Mac chip M1, M2, M3, M4… (file .dmg)</small></span>
+                <span class="dl-size" id="dlMacArmSize"></span>
+              </a>
+              <a class="dl-btn" href="/download/mac-x64" id="dlMacIntel">
+                <span class="dl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
+                <span><b>Intel</b><small>Mac đời cũ chip Intel (file .dmg)</small></span>
+                <span class="dl-size" id="dlMacIntelSize"></span>
+              </a>
             </div>
             <button type="button" class="dl-video" id="dlVideoBtn" aria-haspopup="dialog" data-video="/install-guide.mp4" data-poster="/install-guide-poster.jpg" data-title="▶ Hướng dẫn cài CLIProxy Usage">
               <span class="play"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></span>
@@ -2748,19 +2750,24 @@
               <span class="dur">1:40</span>
             </button>
             <div class="dl-meta">
-              App chưa ký số: nếu Windows SmartScreen cảnh báo, chọn <b>More info → Run anyway</b>.
+              <span data-os="win">App chưa ký số: nếu Windows SmartScreen cảnh báo, chọn <b>More info → Run anyway</b>.</span>
+              <span data-os="mac" hidden>Bản beta, chưa ký số với Apple: lần đầu mở bị chặn thì vào <b>System Settings → Privacy &amp; Security → Open Anyway</b>.</span>
               <a href="https://github.com/lythanhlap/CLIProxyAPI/releases/latest" id="dlNotes" target="_blank" rel="noopener">Ghi chú phát hành &amp; mã SHA-256</a>
             </div>
           </div>
 
           <ol class="dl-steps">
             <li>
-              <b>Tải proxy <code>cli-proxy-api.exe</code></b>
-              <p>Lấy bản mới nhất từ <a href="https://github.com/router-for-me/CLIProxyAPI/releases/latest" target="_blank" rel="noopener">CLIProxyAPI releases</a> (Windows: <code>…_windows_amd64.zip</code>) và giải nén vào một thư mục.</p>
+              <b data-os="win">Tải proxy <code>cli-proxy-api.exe</code></b>
+              <b data-os="mac" hidden>Tải proxy <code>cli-proxy-api</code></b>
+              <p data-os="win">Lấy bản mới nhất từ <a href="https://github.com/router-for-me/CLIProxyAPI/releases/latest" target="_blank" rel="noopener">CLIProxyAPI releases</a> (file <code>…_windows_amd64.zip</code>) và giải nén vào một thư mục.</p>
+              <p data-os="mac" hidden>Lấy bản mới nhất từ <a href="https://github.com/router-for-me/CLIProxyAPI/releases/latest" target="_blank" rel="noopener">CLIProxyAPI releases</a>: <code>…_darwin_aarch64.tar.gz</code> (chip M) hoặc <code>…_darwin_amd64.tar.gz</code> (Intel), mở file để giải nén vào một thư mục.</p>
             </li>
             <li>
-              <b>Chạy bộ cài</b>
-              <p>Bấm <b>Install</b> với thư mục mặc định. Lần đầu mở, app hỏi thư mục chứa <code>cli-proxy-api.exe</code>: chọn thư mục ở bước 01. Bản portable thì chỉ cần đặt cạnh <code>cli-proxy-api.exe</code>.</p>
+              <b data-os="win">Chạy bộ cài</b>
+              <b data-os="mac" hidden>Kéo app vào Applications</b>
+              <p data-os="win">Bấm <b>Install</b> với thư mục mặc định. Lần đầu mở, app hỏi thư mục chứa <code>cli-proxy-api.exe</code>: chọn thư mục ở bước 01. Bản portable thì chỉ cần đặt cạnh <code>cli-proxy-api.exe</code>.</p>
+              <p data-os="mac" hidden>Mở file <code>.dmg</code>, kéo <b>CLIProxy Usage</b> vào <b>Applications</b>. Lần đầu mở, app hỏi thư mục chứa <code>cli-proxy-api</code>: chọn thư mục ở bước 01 (app tự cấp quyền chạy cho proxy).</p>
             </li>
             <li>
               <b>Bấm “Đăng nhập để đồng bộ”</b>
@@ -3468,13 +3475,39 @@
           var a = d.assets || {};
           if (a.setup) document.getElementById("dlSetupSize").textContent = mb(a.setup.size);
           if (a.portable) document.getElementById("dlPortableSize").textContent = mb(a.portable.size);
-          if (a["mac-arm64"] || a["mac-x64"]) {
-            document.getElementById("dlMac").hidden = false;
-            if (a["mac-arm64"]) document.getElementById("dlMacArmSize").textContent = mb(a["mac-arm64"].size);
-            if (a["mac-x64"]) document.getElementById("dlMacIntelSize").textContent = mb(a["mac-x64"].size);
-          }
+          if (a["mac-arm64"]) document.getElementById("dlMacArmSize").textContent = mb(a["mac-arm64"].size);
+          if (a["mac-x64"]) document.getElementById("dlMacIntelSize").textContent = mb(a["mac-x64"].size);
           if (d.page) document.getElementById("dlNotes").href = d.page;
         }).catch(function () {});
+      })();
+
+      /* Windows / macOS switch: shows the buttons, notes and steps of the chosen system */
+      (function initOsTabs() {
+        var tabs = document.querySelectorAll("[data-os-tab]");
+        if (!tabs.length) return;
+        function select(os, focus) {
+          tabs.forEach(function (t) {
+            var on = t.getAttribute("data-os-tab") === os;
+            t.setAttribute("aria-selected", on ? "true" : "false");
+            t.tabIndex = on ? 0 : -1;
+            if (on && focus) t.focus();
+          });
+          document.querySelectorAll("#download [data-os]").forEach(function (el) {
+            el.hidden = el.getAttribute("data-os") !== os;
+          });
+        }
+        tabs.forEach(function (t) {
+          t.addEventListener("click", function () { select(t.getAttribute("data-os-tab")); });
+          t.addEventListener("keydown", function (e) {
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+              e.preventDefault();
+              select(t.getAttribute("data-os-tab") === "win" ? "mac" : "win", true);
+            }
+          });
+        });
+        // Visitors on a Mac see the macOS downloads first.
+        var plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+        if (/mac/i.test(plat) && !/iphone|ipad/i.test(navigator.userAgent)) select("mac");
       })();
 
       /* Guide videos (install, configure & use) in one modal */

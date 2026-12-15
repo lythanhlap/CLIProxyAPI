@@ -152,6 +152,10 @@ test("macOS builds are picked and linked when the release has them", async (t) =
   const intel = await fetch(base + "/download/mac-x64", { redirect: "manual" });
   assert.match(intel.headers.get("location"), /CLIProxyUsage-1\.3\.0-mac-x64\.dmg$/);
   const html = await (await fetch(base + "/")).text();
-  assert.match(html, /id="dlMac" hidden/);
+  // Windows / macOS tabs: Windows is shown first, the macOS pane starts hidden.
+  assert.match(html, /data-os-tab="win" aria-selected="true"/);
+  assert.match(html, /data-os-tab="mac" aria-selected="false"/);
+  assert.match(html, /id="dlPaneMac" role="tabpanel" aria-labelledby="dlTabMac" data-os="mac" hidden/);
   assert.match(html, /href="\/download\/mac-arm64"/);
+  assert.match(html, /href="\/download\/mac-x64"/);
 });
