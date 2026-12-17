@@ -35,7 +35,7 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; background: var(--bg); }
+    html { scroll-behavior: smooth; background: var(--bg); overflow-x: clip; }
     body {
       margin: 0;
       font-family: var(--font);
@@ -44,7 +44,7 @@
       color: var(--text);
       line-height: 1.6;
       font-size: 16px;
-      overflow-x: hidden;
+      overflow-x: clip;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
@@ -497,6 +497,7 @@
       transform: translateX(-50%);
       width: min(1440px, 100vw);
       height: 620px;
+      overflow: hidden;
       pointer-events: none;
       z-index: 1;
       -webkit-mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, #000 52%, transparent 94%);
@@ -516,8 +517,8 @@
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 630px;
-      height: 630px;
+      width: min(630px, 100vw);
+      height: min(630px, 100vw);
       transform: translate(-50%, -50%);
       pointer-events: none;
       overflow: hidden;
@@ -802,6 +803,7 @@
     }
 
     .p-main {
+      min-width: 0;
       padding: 20px 22px 22px;
       display: flex;
       flex-direction: column;
@@ -888,6 +890,8 @@
       gap: 12px;
     }
     .p-panel {
+      min-width: 0;
+      overflow-x: auto;
       padding: 15px 16px;
       border-radius: 12px;
       background: rgba(255, 255, 255, 0.022);
@@ -897,6 +901,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 10px;
       margin-bottom: 12px;
       font-size: 12px;
       font-weight: 600;
@@ -952,6 +958,7 @@
     section.block {
       padding: 56px 0;
       position: relative;
+      overflow-x: clip;
     }
     .sec-head {
       text-align: center;
@@ -1414,7 +1421,7 @@
       transform: translateY(-2px);
       box-shadow: 0 0 32px rgba(147, 51, 234, 0.28), inset 0 1px 0 rgba(233, 213, 255, 0.22);
     }
-    .prov-meta { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+    .prov-meta { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; min-width: 0; }
     .prov-dot {
       width: 34px;
       height: 34px;
@@ -1574,6 +1581,8 @@
     .beta { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 999px; color: #fde68a; border: 1px solid rgba(253, 230, 138, 0.4); }
     [data-os][hidden] { display: none !important; }
     .dl-btn.primary { border-color: rgba(192, 132, 252, 0.45); background: linear-gradient(135deg, rgba(147, 51, 234, 0.32), rgba(99, 102, 241, 0.22)); }
+    .dl-btn > span:nth-child(2),
+    .dl-video > span:nth-child(2) { min-width: 0; flex: 1; }
     .dl-btn .dl-ico {
       flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
       background: rgba(255, 255, 255, 0.06); color: var(--purple-1);
@@ -1598,7 +1607,8 @@
     .vg-modal[hidden] { display: none; }
     .vg-box { position: relative; width: min(1040px, 100%); border-radius: 18px; overflow: hidden; border: 1px solid rgba(192, 132, 252, 0.3); background: #000; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7); }
     .vg-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 18px; background: rgba(12, 8, 34, 0.95); color: #fff; font-size: 14px; font-weight: 600; }
-    .vg-head button { margin-left: auto; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 16px; cursor: pointer; }
+    .vg-head > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vg-head button { flex: none; margin-left: auto; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 16px; cursor: pointer; }
     .vg-head button:hover { border-color: var(--border-hover); }
     .vg-box video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
     .dl-meta { margin-top: 14px; font-size: 12px; color: var(--text-3); line-height: 1.6; }
@@ -1644,8 +1654,8 @@
       top: 18px;
       left: 50%;
       transform: translateX(-50%);
-      width: 440px;
-      height: 440px;
+      width: min(440px, 92vw);
+      height: min(440px, 92vw);
       border-radius: 50%;
       pointer-events: none;
       z-index: 1;
@@ -1956,29 +1966,99 @@
     /* ---------- Responsive ---------- */
     @media (max-width: 960px) {
       .nav-pill { display: none; }
-      .preview-body { grid-template-columns: 1fr; }
-      .p-side { display: none; }
+      .vortex-stage { padding-top: 180px; }
+      .preview-body { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+      .p-side {
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 10px 12px;
+        gap: 6px;
+        border-right: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        scrollbar-width: none;
+      }
+      .p-side::-webkit-scrollbar { display: none; }
+      .p-side-title, .p-side-card { display: none; }
+      .p-nav { width: auto; flex: none; white-space: nowrap; padding: 7px 11px; font-size: 12px; }
       .p-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .p-grid { grid-template-columns: 1fr; }
-      .p-cmd-grid { grid-template-columns: 1fr; }
+      .p-grid { grid-template-columns: minmax(0, 1fr); }
+      .p-cmd-grid { grid-template-columns: minmax(0, 1fr); }
       .feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .net-stage { grid-template-columns: 1fr; }
+      .net-stage { grid-template-columns: minmax(0, 1fr); }
       .net-svg { display: none; }
       .net-hub { order: -1; }
-      .portal-grid { grid-template-columns: 1fr; }
+      .portal-grid { grid-template-columns: minmax(0, 1fr); }
       .connector { transform: rotate(90deg); }
-      .sec-orbital { grid-template-columns: 1fr; }
+      .sec-orbital { grid-template-columns: minmax(0, 1fr); }
+      #securityCanvas { width: min(860px, 100%); }
       .shield-orb { order: -1; margin-bottom: 8px; }
       .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 600px) {
-      .hero { padding-top: 52px; }
-      .feat-grid { grid-template-columns: 1fr; }
+      .wrap { padding: 0 16px; }
+      .nav-wrap { padding: 11px 14px; }
+      .nav { gap: 10px; }
+      .brand { gap: 8px; font-size: 14.5px; }
+      .brand-icon { width: 30px; height: 30px; border-radius: 8px; }
+      .nav-actions { gap: 6px; }
+      .nav-actions .btn { padding: 8px 12px; font-size: 12.5px; border-radius: 9px; }
+      .hero { padding: 44px 0 32px; }
+      .badge { font-size: 11.5px; padding: 5px 12px 5px 9px; max-width: 100%; }
+      .hero h1 { font-size: clamp(27px, 7.6vw, 36px); line-height: 1.16; }
+      .hero-sub { font-size: 14.5px; }
+      .hero-meta { gap: 8px 14px; font-size: 12px; }
+      .vortex-stage { padding-top: 128px; }
+      .vortex { width: 100%; height: 420px; }
+      .preview-bar { padding: 10px 14px; }
       .win-url { display: none; }
-      section.block { padding: 44px 0; }
-      .portal-box { padding: 30px 20px; }
-      .cta-card { padding: 52px 20px; }
-      .foot-grid { grid-template-columns: 1fr; }
+      .p-main { padding: 14px; gap: 12px; }
+      .p-tabs { width: 100%; display: flex; overflow-x: auto; }
+      .p-tabs button { flex: 1; white-space: nowrap; padding: 6px 8px; }
+      .p-kpis { gap: 8px; }
+      .p-kpi { padding: 11px 12px; }
+      .p-kpi strong { font-size: 18px; }
+      .p-panel { padding: 12px; }
+      .p-log-table th, .p-log-table td { white-space: nowrap; padding: 7px 8px; }
+      .p-acc-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; padding: 11px 12px; }
+      .p-acc-name { min-width: 0; }
+      .p-acc-quota { grid-column: 1 / -1; }
+      section.block { padding: 40px 0; }
+      .sec-head { margin-bottom: 28px; }
+      .sec-head h2 { font-size: clamp(24px, 6.8vw, 32px); }
+      .sec-head p { font-size: 14.5px; }
+      .feat-grid { grid-template-columns: minmax(0, 1fr); }
+      .feat-card { padding: 22px 18px; }
+      .prov-node { padding: 14px; flex-wrap: wrap; gap: 8px 10px; }
+      .prov-meta { flex: 1 1 180px; }
+      .portal-box { padding: 26px 16px; }
+      .node-card { padding: 18px 16px; }
+      .dl-tabs { padding-left: 10px; gap: 4px; }
+      .dl-tab { padding: 9px 13px 10px; font-size: 13px; gap: 6px; }
+      .dl-os { max-width: 100%; white-space: normal; }
+      .dl-main h3 { font-size: 21px; }
+      .dl-btn, .dl-video { padding: 12px; gap: 10px; }
+      .vg-modal { padding: 12px; }
+      .vg-head { padding: 10px 12px; font-size: 13px; }
+      .love-section { padding: 52px 0 44px; }
+      .love-marquee {
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%);
+        mask-image: linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%);
+      }
+      .love-card { width: min(300px, calc(100vw - 48px)); padding: 18px; }
+      .faq-q { padding: 15px 16px; font-size: 14px; gap: 12px; }
+      .faq-a-inner { padding: 0 16px 15px; font-size: 13.5px; }
+      .cta-section { padding: 36px 0 48px; }
+      .cta-card { padding: 44px 18px; border-radius: 22px; }
+      .cta-card h2 { font-size: clamp(24px, 6.8vw, 32px); }
+      .cta-card p { font-size: 14.5px; }
+      footer { padding: 44px 0 30px; }
+      .foot-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+      .back-to-top { right: 14px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 38px; height: 38px; }
+    }
+    @media (max-width: 480px) {
+      .nav-actions .btn-ghost { display: none; }
+      .hero-cta { flex-direction: column; align-items: stretch; }
+      .hero-cta .btn { width: 100%; }
     }
   </style>
 </head>
@@ -2047,7 +2127,7 @@
               <path d="M5 12h14M13 5l7 7-7 7" />
             </svg>
           </a>
-          <a class="btn btn-glass btn-lg" href="#download">Tải app cho Windows</a>
+          <a class="btn btn-glass btn-lg" href="#download">Tải app Windows &amp; macOS</a>
         </div>
 
         <div class="hero-meta">
@@ -2644,10 +2724,15 @@
                 <span class="dl-size" id="dlMacIntelSize"></span>
               </a>
             </div>
-            <button type="button" class="dl-video" id="dlVideoBtn" aria-haspopup="dialog" data-video="/install-guide.mp4" data-poster="/install-guide-poster.jpg" data-title="▶ Hướng dẫn cài CLIProxy Usage">
+            <button type="button" class="dl-video" id="dlVideoBtn" data-os="win" aria-haspopup="dialog" data-video="/install-guide.mp4" data-poster="/install-guide-poster.jpg" data-title="▶ Hướng dẫn cài CLIProxy Usage trên Windows">
               <span class="play"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></span>
               <span><b>Xem video hướng dẫn cài đặt</b><small>Từ lúc tải về đến khi đăng nhập để đồng bộ</small></span>
               <span class="dur">1:23</span>
+            </button>
+            <button type="button" class="dl-video" id="dlMacVideoBtn" data-os="mac" hidden aria-haspopup="dialog" data-video="/install-guide-mac.mp4" data-poster="/install-guide-mac-poster.jpg" data-title="▶ Hướng dẫn cài CLIProxy Usage trên macOS">
+              <span class="play"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></span>
+              <span><b>Xem video cài đặt trên Mac</b><small>Kéo vào Applications, cho phép mở app, đăng nhập để đồng bộ</small></span>
+              <span class="dur">1:36</span>
             </button>
             <button type="button" class="dl-video" id="dlUsageVideoBtn" aria-haspopup="dialog" data-video="/usage-guide.mp4" data-poster="/usage-guide-poster.jpg" data-title="▶ Cấu hình &amp; sử dụng CLIProxy Usage">
               <span class="play"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></span>

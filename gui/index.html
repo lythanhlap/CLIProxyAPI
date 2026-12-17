@@ -17,10 +17,10 @@
     .login-box.show { display: block; }
     .login-url { word-break: break-all; font-family: var(--mono); font-size: 12px; background: var(--surface); padding: 9px 11px; border-radius: 8px; margin: 8px 0; border: 1px solid var(--border); }
     .device-code { font-family: var(--mono); font-size: 22px; font-weight: 700; letter-spacing: 3px; color: var(--accent); margin: 6px 0; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .field { display: flex; flex-direction: column; gap: 6px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .field.full { grid-column: span 2; }
-    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } .field.full { grid-column: span 1; } }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: minmax(0, 1fr); } .field.full { grid-column: span 1; } }
     .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; cursor: pointer; font-weight: 500; color: var(--text-2); }
     .models-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .model-chip { font-family: var(--mono); font-size: 12px; padding: 4px 9px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--border-strong); cursor: pointer; }
@@ -45,7 +45,7 @@
     .tile .v { font-size: 20px; font-weight: 720; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 8px; min-height: 30px; }
     .tile .s { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     @media (max-width: 900px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 1200px) { .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .settings-grid > :last-child { grid-column: span 2; } }
+    @media (max-width: 1200px) { .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .settings-grid > :last-child { grid-column: span 2; } }
     .settings-grid input[type=text], .settings-grid input[type=number], .settings-grid select, .settings-grid textarea { width: 100%; }
     .recent-logs { font-family: var(--mono); font-size: 12px; line-height: 1.6; max-height: 190px; overflow: hidden; }
     .badge { white-space: nowrap; }
@@ -62,8 +62,8 @@
     .qs-num svg { width: 13px; height: 13px; }
     /* Client tiles */
     .clients-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    @media (max-width: 1200px) { .clients-grid { grid-template-columns: 1fr; } }
-    .clients-grid .client-row { border: 1px solid var(--border) !important; border-radius: 12px; padding: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
+    @media (max-width: 1200px) { .clients-grid { grid-template-columns: minmax(0, 1fr); } }
+    .clients-grid .client-row { border: 1px solid var(--border) !important; border-radius: 12px; padding: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .clients-grid .client-act { flex-wrap: wrap; margin-top: auto; }
     .clients-grid .client-act .muted { flex-basis: 100%; }
     /* Wizard */
@@ -75,6 +75,8 @@
     #guideVideo { z-index: 80; }
     .gv-box { width: min(1040px, 100%); padding: 0; overflow: hidden; box-shadow: var(--shadow-pop); }
     .gv-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 10px 16px; font-size: 14px; flex-wrap: wrap; }
+    .gv-head .seg { overflow-x: auto; max-width: 100%; }
+    .gv-head .seg button { white-space: nowrap; }
     .gv-head .seg button .dur { opacity: 0.6; margin-left: 4px; }
     .gv-box video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
     .wizard { width: min(980px, 100%); max-height: min(720px, calc(100vh - 40px)); padding: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr); overflow: hidden; box-shadow: var(--shadow-pop); }
@@ -100,7 +102,8 @@
     .wiz-check .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--accent); animation: spin 0.9s linear infinite; flex: none; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .wiz-body { flex: 1; font-size: 13.5px; color: var(--text-2); display: flex; flex-direction: column; gap: 12px; }
-    .wiz-body p { margin: 0; }
+    .wiz-body p { margin: 0; overflow-wrap: anywhere; }
+    .wiz-body code { overflow-wrap: anywhere; }
     .wiz-body b { color: var(--text); }
     .wiz-body .box { border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px; background: var(--surface-2); }
     .wiz-body .copy { display: flex; gap: 8px; align-items: center; }
@@ -135,8 +138,20 @@
     .settings-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-bottom: 8px; }
     .settings-grid h3 { margin: 0 0 8px; font-size: 13.5px; }
     .settings-grid .field { margin-bottom: 8px; }
-    @media (max-width: 900px) { .settings-grid, .form-grid.three { grid-template-columns: 1fr; } .form-grid.three .field.full { grid-column: span 1; } }
+    @media (max-width: 900px) { .settings-grid, .form-grid.three { grid-template-columns: minmax(0, 1fr); } .settings-grid > :last-child, .form-grid.three .field.full { grid-column: span 1; } }
+    @media (max-width: 560px) {
+      .qs-list { grid-template-columns: minmax(0, 1fr); }
+      .strip { gap: 10px; }
+      .tile { padding: 12px; }
+      .tile .v { font-size: 17px; }
+      .login-bar .field, .login-bar .field.grow { min-width: 0; flex: 1 1 100%; }
+      .login-bar > button { width: 100%; }
+      .client-act { flex-wrap: wrap; }
+      .client-act input { min-width: 0; flex: 1 1 100%; }
+      .wiz-main { padding: 16px; }
+    }
     textarea { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); resize: vertical; }
+    @media (max-width: 640px) { textarea { font-size: 16px; } }
     textarea.code { min-height: 300px; line-height: 1.45; }
     .pill:empty { display: none; }
     .ak-models { max-width: 280px; white-space: normal; word-break: break-word; }
@@ -617,7 +632,8 @@
       <div class="gv-head">
         <div class="seg" id="guideVideoTabs" role="tablist" aria-label="Chọn video">
           <button type="button" role="tab" data-gv="usage" onclick="openGuideVideo('usage')">▶ Cấu hình &amp; sử dụng<span class="dur">1:40</span></button>
-          <button type="button" role="tab" data-gv="install" onclick="openGuideVideo('install')">▶ Cài đặt &amp; đồng bộ<span class="dur">1:23</span></button>
+          <button type="button" role="tab" data-gv="install" onclick="openGuideVideo('install')">▶ Cài trên Windows<span class="dur">1:23</span></button>
+          <button type="button" role="tab" data-gv="install-mac" onclick="openGuideVideo('install-mac')">▶ Cài trên macOS<span class="dur">1:36</span></button>
         </div>
         <button class="ghost icon" onclick="closeGuideVideo()" aria-label="Đóng video">✕</button>
       </div>
@@ -1368,7 +1384,7 @@
     let testResult = null;
     const clientDone = (o) => o.clients.codex || o.clients.claude || o.clients.gemini || localStorage.getItem("obCopied") === "1";
     const STEPS = [
-      { title: "Tìm cli-proxy-api.exe", done: (o) => o.exe.found, ok: (o) => `Đã tìm thấy ${o.exe.file}`, wait: "Đang chờ file cli-proxy-api.exe…" },
+      { title: "Tìm file proxy cli-proxy-api", done: (o) => o.exe.found, ok: (o) => `Đã tìm thấy ${o.exe.file}`, wait: "Đang chờ file proxy cli-proxy-api…" },
       { title: "config.yaml sẵn sàng", done: (o) => o.config.exists && o.config.parses && o.config.hasApiKey, ok: () => "config.yaml hợp lệ và đã có API key", wait: "Đang chờ config.yaml…" },
       { title: "Thêm tài khoản đầu tiên", done: (o) => o.accounts.count > 0, ok: (o) => `Đã có ${o.accounts.count} tài khoản`, wait: "Đang chờ bạn đăng nhập tài khoản đầu tiên…" },
       { title: "Bật proxy", done: (o) => o.proxy.running, ok: (o) => `Proxy đang chạy ở cổng ${o.proxy.port}`, wait: "Proxy đang tắt" },
@@ -1418,6 +1434,7 @@
     const GUIDE_VIDEOS = {
       usage: { src: "/usage-guide.mp4", poster: "/usage-guide-poster.jpg" },
       install: { src: "/install-guide.mp4", poster: "/install-guide-poster.jpg" },
+      "install-mac": { src: "/install-guide-mac.mp4", poster: "/install-guide-mac-poster.jpg" },
     };
     function openGuideVideo(which) {
       const id = GUIDE_VIDEOS[which] ? which : "usage";
@@ -1491,8 +1508,8 @@
         case 0:
           return o.exe.found
             ? `<p>GUI điều khiển file <code>${esc(o.exe.file)}</code> trong thư mục:</p><div class="box"><code>${esc(o.exe.dir)}</code></div><p>Mọi thứ (config.yaml, dữ liệu usage) nằm cạnh file này.</p>`
-            : `<p>Chưa thấy <code>cli-proxy-api.exe</code> trong thư mục <code>${esc(o.exe.dir)}</code>.</p>
-               <div class="box"><p>1. Tải <b>CLIProxyAPI_&lt;phiên bản&gt;_windows_amd64.zip</b> từ trang phát hành.<br>2. Giải nén và chép <code>cli-proxy-api.exe</code> vào thư mục trên.<br>3. Bước này tự chuyển sang ✓.</p></div>
+            : `<p>Chưa thấy <code>${esc(o.exe.file)}</code> trong thư mục <code>${esc(o.exe.dir)}</code>.</p>
+               <div class="box"><p>1. Tải <b>${/\.exe$/i.test(o.exe.file) ? "CLIProxyAPI_&lt;phiên bản&gt;_windows_amd64.zip" : "CLIProxyAPI_&lt;phiên bản&gt;_darwin_aarch64.tar.gz</b> (chip M) hoặc <b>_darwin_amd64.tar.gz</b> (Intel)<b>"}</b> từ trang phát hành.<br>2. Giải nén và chép <code>${esc(o.exe.file)}</code> vào thư mục trên.<br>3. Bước này tự chuyển sang ✓.</p></div>
                <div class="btn-row"><a class="btn primary" href="${RELEASES}" target="_blank" rel="noopener">Mở trang tải về ↗</a></div>`;
         case 1:
           return `<p>File cấu hình: <code>${esc(o.config.path)}</code></p>

@@ -76,6 +76,8 @@ const MEDIA_ASSETS = {
   // Shared with the desktop GUI (gui/), so these live in SHARED_DIR.
   "/install-guide.mp4": ["install-guide.mp4", "video/mp4", SHARED_DIR],
   "/install-guide-poster.jpg": ["install-guide-poster.jpg", "image/jpeg", SHARED_DIR],
+  "/install-guide-mac.mp4": ["install-guide-mac.mp4", "video/mp4", SHARED_DIR],
+  "/install-guide-mac-poster.jpg": ["install-guide-mac-poster.jpg", "image/jpeg", SHARED_DIR],
   "/usage-guide.mp4": ["usage-guide.mp4", "video/mp4", SHARED_DIR],
   "/usage-guide-poster.jpg": ["usage-guide-poster.jpg", "image/jpeg", SHARED_DIR],
 };

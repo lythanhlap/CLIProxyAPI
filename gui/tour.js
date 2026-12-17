@@ -14,7 +14,7 @@
     { title: "Chào mừng đến CLIProxy 👋", text: "Tour này đi qua từng chức năng của bảng điều khiển. Bấm <b>Tiếp</b> (hoặc phím →) để sang bước sau, <b>Esc</b> để thoát bất cứ lúc nào." },
     { el: "#sidebar .nav", title: "Thanh điều hướng", text: "Mỗi mục là một nhóm chức năng: tài khoản, API key, kết nối client, cấu hình, công cụ, nhật ký và đồng bộ cloud. <b>Tổng quan usage</b> ở trên cùng mở trang thống kê token." },
     { view: "overview", el: "#statusStrip", title: "Tóm tắt trạng thái", text: "Proxy đang chạy hay tắt, số tài khoản, token hôm nay và số client đã kết nối. Bấm vào ô nào để tới đúng mục đó." },
-    { view: "overview", el: "#btnStart", up: ".btn-row", title: "Bật / tắt proxy", text: "<b>▶ Khởi động Proxy</b> chạy <code>cli-proxy-api.exe</code>; <b>Dừng</b> và <b>Khởi động lại</b> nằm bên cạnh. <b>Kiểm tra Models</b> liệt kê các model mà proxy đang phục vụ." },
+    { view: "overview", el: "#btnStart", up: ".btn-row", title: "Bật / tắt proxy", text: "<b>▶ Khởi động Proxy</b> chạy file proxy <code>cli-proxy-api</code>; <b>Dừng</b> và <b>Khởi động lại</b> nằm bên cạnh. <b>Kiểm tra Models</b> liệt kê các model mà proxy đang phục vụ." },
     { view: "overview", el: "#cardQuick", title: "Bắt đầu nhanh", text: "Danh sách các bước thiết lập, tự chuyển sang ✓ khi bạn làm xong. Bấm một bước để mở hướng dẫn chi tiết của bước đó." },
     { view: "accounts", el: ".login-bar", title: "Thêm tài khoản AI", text: "Chọn <b>Provider</b> (Codex, Claude, Gemini, Antigravity…) và <b>cách đăng nhập</b>, rồi bấm <b>+ Đăng nhập</b>. Có thể dùng proxy riêng cho bước đăng nhập nếu mạng bị chặn." },
     { view: "accounts", el: "#cardAccounts", title: "Danh sách tài khoản", text: "Mọi tài khoản đã đăng nhập, của mọi provider. Với từng tài khoản bạn có thể bật/tắt, làm mới token, kiểm tra, xem model, quota hoặc xoá. Proxy tự xoay vòng giữa các tài khoản đang bật." },
@@ -110,8 +110,8 @@
     const r = target.getBoundingClientRect();
     const top = Math.max(4, r.top - pad);
     const left = Math.max(4, r.left - pad);
-    const width = Math.min(vw - 8, r.width + pad * 2);
-    const height = Math.min(vh - top - 4, r.height + pad * 2);
+    const width = Math.max(0, Math.min(vw - left - 4, r.width + pad * 2));
+    const height = Math.max(0, Math.min(vh - top - 4, r.height + pad * 2));
     hole.style.cssText = `left:${left}px;top:${top}px;width:${width}px;height:${height}px`;
     if (mobile) {
       card.style.cssText = "";
@@ -152,7 +152,10 @@
     const target = resolve(st);
     state.target = target;
     if (target) {
-      target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      const mobile = window.innerWidth < 640;
+      const inSidebar = Boolean(target.closest && target.closest("#sidebar"));
+      target.scrollIntoView({ block: mobile && !inSidebar ? "start" : "center", inline: "nearest", behavior: "instant" });
+      if (mobile && !inSidebar) window.scrollBy(0, -64);
       await sleep(30);
     }
     const { root } = state;

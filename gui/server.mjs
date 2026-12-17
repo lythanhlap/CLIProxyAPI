@@ -51,6 +51,8 @@ const STATIC_ASSETS = {
 const MEDIA_ASSETS = {
   "/install-guide.mp4": ["install-guide.mp4", "video/mp4"],
   "/install-guide-poster.jpg": ["install-guide-poster.jpg", "image/jpeg"],
+  "/install-guide-mac.mp4": ["install-guide-mac.mp4", "video/mp4"],
+  "/install-guide-mac-poster.jpg": ["install-guide-mac-poster.jpg", "image/jpeg"],
   "/usage-guide.mp4": ["usage-guide.mp4", "video/mp4"],
   "/usage-guide-poster.jpg": ["usage-guide-poster.jpg", "image/jpeg"],
 };

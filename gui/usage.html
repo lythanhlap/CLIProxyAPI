@@ -20,16 +20,6 @@
     .start b { display: block; font-size: 15px; }
     .start p { margin: 2px 0 0; color: var(--text-2); font-size: 13px; }
     .start .btn-row { margin-left: auto; }
-    @media (max-width: 640px) {
-      .start { flex-direction: column; align-items: flex-start; }
-      .start .btn-row { margin-left: 0; }
-      .hero .big { font-size: 36px; }
-      .kpi .v { font-size: 24px; }
-      .compo-legend b { font-size: 14px; }
-      .chart { height: 230px; }
-      .topbar .right .btn span, .topbar .right #clearBtn { font-size: 12px; }
-      .card-header .muted { display: none; }
-    }
     .notice a { color: inherit; font-weight: 600; }
 
     /* Hero */
@@ -48,7 +38,7 @@
 
     .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 28px; height: 100%; align-content: center; }
     @media (max-width: 560px) { .kpis { gap: 20px 16px; } }
-    .kpi { display: flex; flex-direction: column; gap: 6px; }
+    .kpi { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .kpi .k { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-3); font-weight: 600; }
     .kpi .k svg { width: 16px; height: 16px; color: var(--accent); }
     .kpi .v { font-size: 28px; font-weight: 720; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.15; }
@@ -83,9 +73,10 @@
 
     /* Account cards */
     .accs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
-    .acc { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 12px; }
+    .acc { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
     .acc-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
-    .acc-head b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+    .acc-head > div:first-child { flex: 1; }
+    .acc-head b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
     .acc-head span.prov { display: block; font-size: 12px; color: var(--text-3); }
     .acc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .acc-stats div { font-size: 11.5px; color: var(--text-3); }
@@ -95,14 +86,16 @@
     .acc-msg { font-size: 12px; color: var(--text-3); }
 
     /* Quota windows ("Hạn mức còn lại") and plan rows ("Theo gói") */
-    .q-groups { display: grid; gap: 18px; }
-    .q-group h3 { margin: 0 0 8px; font-size: 13px; color: var(--text-2); display: flex; gap: 8px; align-items: center; }
+    .q-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .q-group { min-width: 0; }
+    .q-group h3 { margin: 0 0 8px; font-size: 13px; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .q-group h3 small { font-weight: 500; color: var(--text-3); }
-    .q-rows { display: grid; gap: 8px; }
-    .q-row { display: grid; grid-template-columns: minmax(170px, 260px) 1fr; gap: 16px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+    .q-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .q-row { display: grid; grid-template-columns: minmax(170px, 260px) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); min-width: 0; }
+    .q-who { min-width: 0; }
     .q-who b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .q-who span { display: block; font-size: 11.5px; color: var(--text-3); }
-    .q-wins { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .q-wins { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; min-width: 0; }
     .q-win { min-width: 0; }
     .q-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-2); margin-bottom: 5px; }
     .q-top b { font-size: 14px; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -116,7 +109,7 @@
     .plan-q span { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-2); background: var(--surface); }
     .plan-q span.low { border-color: color-mix(in srgb, var(--bad, #ef4444) 50%, transparent); color: var(--bad, #ef4444); }
     .plan-q span.mid { border-color: color-mix(in srgb, var(--warn, #f59e0b) 50%, transparent); color: var(--warn, #f59e0b); }
-    @media (max-width: 720px) { .q-row { grid-template-columns: 1fr; gap: 10px; } }
+    @media (max-width: 720px) { .q-row { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 
     .filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     .filters label { display: inline-flex; gap: 6px; align-items: center; font-weight: 500; }
@@ -126,6 +119,7 @@
 
     /* Remote control (cloud mode only) */
     .remote-device { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+    .remote-device select { min-width: 0; max-width: 100%; flex: 1; }
     .remote-device[hidden] { display: none; }
     .remote-state { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 13px; color: var(--text-2); margin-bottom: 12px; align-items: center; }
     .remote-state b { color: var(--text); margin-left: 4px; }
@@ -137,6 +131,30 @@
     .modal .field input { width: 100%; }
     .modal-err { font-size: 12.5px; color: var(--critical-text); min-height: 1em; }
     .modal-actions { justify-content: flex-end; }
+    @media (max-width: 640px) {
+      .start { flex-direction: column; align-items: flex-start; }
+      .start .btn-row { margin-left: 0; }
+      .filterbar select { flex: 1 1 100%; width: 100%; }
+      .filterbar .seg { width: 100%; display: flex; }
+      .filterbar .seg button { flex: 1; padding: 7px 6px; font-size: 12px; }
+      .hero .big { font-size: 32px; overflow-wrap: anywhere; }
+      .hero .big small { display: block; margin: 6px 0 0; font-size: 13.5px; }
+      .kpi .v { font-size: 24px; }
+      .compo-legend b { font-size: 14px; }
+      .chart { height: 230px; }
+      .topbar .right .btn span, .topbar .right #clearBtn { font-size: 12px; }
+      .card-header .muted { display: none; }
+      .filters { width: 100%; }
+      .filters select { flex: 1 1 160px; max-width: 100%; }
+      #remoteCard .card-header .btn-row { width: 100%; }
+      #remoteCard .card-header .btn-row button { flex: 1 1 auto; white-space: nowrap; }
+    }
+    @media (max-width: 420px) {
+      .compo-legend { gap: 6px; }
+      .compo-legend div { font-size: 11px; min-width: 0; }
+      .kpis { gap: 16px 12px; }
+      .kpi .v { font-size: 21px; }
+    }
   </style>
 </head>
 <body data-page="usage">
@@ -384,19 +402,26 @@
       el.innerHTML = svg;
 
       const tip = el.querySelector(".tip");
+      const showTip = (r, clientX, clientY) => {
+        const b = series[Number(r.dataset.i)];
+        tip.innerHTML = `<b>${esc(timeLabel(b.t, data.bucketMs))} – ${esc(timeLabel(b.t + data.bucketMs, data.bucketMs))}</b>` +
+          tipRows(b).map((row) => `<div class="row"><span>${row.color ? `<i style="background:${row.color}"></i>` : ""}${esc(row.k)}</span><span>${esc(row.v)}</span></div>`).join("");
+        tip.style.display = "block";
+        const rect = el.getBoundingClientRect();
+        let left = clientX - rect.left + 14;
+        if (left + tip.offsetWidth > rect.width) left = clientX - rect.left - tip.offsetWidth - 14;
+        left = Math.max(4, Math.min(left, rect.width - tip.offsetWidth - 4));
+        const top = Math.max(4, Math.min(clientY - rect.top - tip.offsetHeight / 2, rect.height - tip.offsetHeight - 4));
+        tip.style.left = left + "px";
+        tip.style.top = top + "px";
+      };
       el.querySelectorAll(".hit").forEach((r) => {
         r.addEventListener("mouseenter", () => (r.style.fill = "var(--grid)"));
         r.addEventListener("mouseleave", () => { r.style.fill = "transparent"; tip.style.display = "none"; });
-        r.addEventListener("mousemove", (ev) => {
-          const b = series[Number(r.dataset.i)];
-          tip.innerHTML = `<b>${esc(timeLabel(b.t, data.bucketMs))} – ${esc(timeLabel(b.t + data.bucketMs, data.bucketMs))}</b>` +
-            tipRows(b).map((row) => `<div class="row"><span>${row.color ? `<i style="background:${row.color}"></i>` : ""}${esc(row.k)}</span><span>${esc(row.v)}</span></div>`).join("");
-          tip.style.display = "block";
-          const rect = el.getBoundingClientRect();
-          let left = ev.clientX - rect.left + 14;
-          if (left + tip.offsetWidth > rect.width) left = ev.clientX - rect.left - tip.offsetWidth - 14;
-          tip.style.left = left + "px";
-          tip.style.top = Math.max(0, ev.clientY - rect.top - tip.offsetHeight / 2) + "px";
+        r.addEventListener("mousemove", (ev) => showTip(r, ev.clientX, ev.clientY));
+        r.addEventListener("click", (ev) => {
+          el.querySelectorAll(".hit").forEach((x) => (x.style.fill = x === r ? "var(--grid)" : "transparent"));
+          showTip(r, ev.clientX, ev.clientY);
         });
       });
     }

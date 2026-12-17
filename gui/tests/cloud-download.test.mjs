@@ -126,6 +126,9 @@ test("install guide video is served with byte ranges and linked from the landing
   const html = await (await fetch(base + "/")).text();
   assert.match(html, /id="dlVideoBtn"/);
   assert.match(html, /<source src="\/install-guide\.mp4" type="video\/mp4"/);
+  // The macOS install video belongs to the macOS tab.
+  assert.match(html, /id="dlMacVideoBtn" data-os="mac" hidden[^>]*data-video="\/install-guide-mac\.mp4"/);
+  for (const p of ["/install-guide-mac.mp4", "/install-guide-mac-poster.jpg"]) assert.equal((await fetch(base + p, { method: "HEAD" })).status, 200, p);
   // The configure & use video shares the modal.
   assert.match(html, /id="dlUsageVideoBtn"[^>]*data-video="\/usage-guide\.mp4"/);
   for (const [p, type] of [["/usage-guide.mp4", "video/mp4"], ["/usage-guide-poster.jpg", "image/jpeg"]]) {

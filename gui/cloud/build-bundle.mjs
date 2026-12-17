@@ -31,6 +31,8 @@ const files = [
   [shared, "quota.js"],
   [shared, "install-guide.mp4"],
   [shared, "install-guide-poster.jpg"],
+  [shared, "install-guide-mac.mp4"],
+  [shared, "install-guide-mac-poster.jpg"],
   [shared, "usage-guide.mp4"],
   [shared, "usage-guide-poster.jpg"],
 ];
